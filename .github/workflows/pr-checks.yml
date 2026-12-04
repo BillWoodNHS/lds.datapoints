@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt"}
       - run: pip install -r requirements-dev.txt
       - run: make lint
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt"}
       - run: pip install -r requirements-dev.txt
       - run: make test
@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false, fetch-depth: 0}
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with: {python-version: "3.12", cache: pip, cache-dependency-path: "requirements*.txt"}
       - run: pip install -r requirements.txt
       - run: make scope BASE=origin/${{ github.base_ref }}
