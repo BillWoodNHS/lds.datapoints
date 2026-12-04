@@ -19,6 +19,11 @@
       "uniqueItems": true,
       "items": {"type": "string", "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"}
     },
+    "supersedes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"}
+    },
     "inputs": {
       "type": "array",
       "uniqueItems": true,

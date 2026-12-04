@@ -1,13 +1,13 @@
 version: 2
 
 models:
-  - name: nel_diabetes_frequent_ae
+  - name: nel_segmentation_diabetes_frequent_ae
     config:
       contract: {enforced: true}
       group: icb_nel
       meta:
         dp:
-          id: nel.diabetes_frequent_ae
+          id: nel.segmentation.diabetes_frequent_ae
           type: constellation
           class: local
           owner: nel

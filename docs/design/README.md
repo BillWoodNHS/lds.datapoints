@@ -9,7 +9,7 @@ when a decision changes, and say so in `CHANGELOG.md`.
 | [architecture.md](architecture.md) | How it is built and governed: repo layout, manifest, layers, partner workflow, review tiers, security |
 | [briefing.md](briefing.md) | Hand-over for agents and new engineers: settled decisions, repo map, rules, worked example |
 | [status-endings.md](status-endings.md) | **Proposal:** how statuses end: contesting, progression, regression, expiry, death and departure, and their order relative to convergence, with smoking and CKD scenarios |
-| [structure-and-value-sets.md](structure-and-value-sets.md) | **Proposal:** ids, folders and domains, certification as a new definition, and interim value sets ahead of the ontology project |
+| [structure-and-value-sets.md](structure-and-value-sets.md) | **Adopted (R19); value sets being built:** ids, folders and domains, certification as a new definition, and interim value sets ahead of the ontology project |
 
 **The repository is the source of truth for what is built.** Where it differs from these documents:
 
@@ -20,4 +20,5 @@ when a decision changes, and say so in `CHANGELOG.md`.
 | Deployment | GitHub Actions release workflow with chained sign-off environments | Azure DevOps pipelines first (`azure-pipelines/`); GitHub Actions runs only the Snowflake-free PR checks |
 | Team names | `dp-lds-engineering`, `dp-icb-<name>`, `dp-certification-board` | Placeholders `lds-datapoints-*` in `.github/CODEOWNERS`, not yet connected to real teams (`docs/placeholders.md`) |
 | Required checks | `lint`, `manifest-schema`, `file-allowlist`, `dbt-parse-compare`, `generated-fresh`, `pr-build`, `lineage-check`, `changelog`, ... | Grouped into the jobs in `docs/checks.md`; `partner-quorum`, `comparison-report` and `lineage-check` are not built yet |
+| Folders | `certified/<domain>/<id>/`, `local/<icb>/<id>/`; convergence `.sql` beside its YAML; example id `nel.diabetes_frequent_ae` | Local definitions have a domain level, `local/<icb>/<domain>/<id>/`; convergence SQL is generated into `models/generated/convergence/`; the example is `nel.segmentation.diabetes_frequent_ae` (structure-and-value-sets.md) |
 | New local definition | May enter at stage `local` directly | Same: a new local definition may start at `uat` or `local` |

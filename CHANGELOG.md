@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Structure (R19): local ids and folders gain a domain (`local/<icb>/<domain>/`), the NEL example
+  becomes `nel.segmentation.diabetes_frequent_ae`; the validator checks folder, domain and owner
+  against the id, `supersedes` (certified only) and warns on references to deprecated definitions;
+  convergence SQL is generated into `models/generated/convergence/`; `dpengine generate` writes
+  `docs/catalogue.md`; `dpengine scope` notes new domains. **Breaking for local definitions:** move
+  them under a domain folder and rename their ids.
 - Design proposals for decision: `docs/design/status-endings.md` (how statuses end, worked through
   smoking and CKD scenarios) and `docs/design/structure-and-value-sets.md` (ids, folders, domains,
   certification, interim value sets). Owner decisions recorded as R3 to R7 in

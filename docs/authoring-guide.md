@@ -38,7 +38,7 @@ in `docs/checks.md`. SQL style is checked by sqlfluff (`sqlfluff fix <file>` fix
 - Status `end_reason` must never be `departure_of_entity`; that is applied at presentation, per subscriber.
 
 ## Convergence
-Declare per-source components (`role: component`), then a convergence definition with `rule: any_of | all_of | min_n` (plus `n`). The engine generates its SQL; you do not write it. Components stay visible unless you set `visibility: hidden`.
+Declare per-source components (`role: component`), then a convergence definition with `rule: any_of | all_of | min_n` (plus `n`). The engine generates its SQL into `models/generated/convergence/`; you do not write it. Components stay visible unless you set `visibility: hidden`.
 
 ## Stages
 `uat` builds only in the UAT stream. `local` and `certified` build to production. See `docs/governance-setup.md` for who approves what.

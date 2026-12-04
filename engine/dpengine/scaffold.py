@@ -34,10 +34,17 @@ def new_definition(
     if type_ not in ALL_TYPES:
         raise ValueError(f"unknown type '{type_}'")
     name = id_.replace(".", "_") + (f"_v{version}" if version > 1 else "")
+    parts = id_.split(".")
     if klass == "certified":
-        folder = root / "models/definitions/certified" / (domain or id_.split(".")[0]) / id_.replace(".", "_")
+        if domain and domain != parts[0]:
+            raise ValueError(f"a certified id starts with its domain: '{domain}.<name>', not '{id_}'")
+        folder = root / "models/definitions/certified" / parts[0] / id_.replace(".", "_")
     else:
-        folder = root / "models/definitions/local" / owner / id_.replace(".", "_")
+        if len(parts) < 3 or parts[0] != owner:
+            raise ValueError(
+                f"a local id is <owner>.<domain>.<name>, e.g. '{owner}.renal.ckd_register', not '{id_}'"
+            )
+        folder = root / "models/definitions/local" / owner / parts[1] / id_.replace(".", "_")
     folder.mkdir(parents=True, exist_ok=True)
 
     out_type = "status" if type_ == "convergence" else type_

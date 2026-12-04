@@ -19,13 +19,14 @@ from pathlib import Path, PurePosixPath
 
 _GENERATED_PREFIXES = ("models/canonical/", "models/generated/", "macros/generated/")
 _HAND_WRITTEN = {"models/canonical/schema.yml"}  # tests on the generated tables
+_GENERATED_FILES = {"docs/catalogue.md"}
 _NEUTRAL = {"generated", "changelog"}
 
 
 def classify(path: str) -> str:
     p = PurePosixPath(path)
     s = p.as_posix()
-    if s.startswith(_GENERATED_PREFIXES) and s not in _HAND_WRITTEN:
+    if (s.startswith(_GENERATED_PREFIXES) and s not in _HAND_WRITTEN) or s in _GENERATED_FILES:
         return "generated"
     if s == "CHANGELOG.md":
         return "changelog"
@@ -72,3 +73,29 @@ def changed_files(root: Path, base: str) -> list[str]:
         text=True,
     ).stdout
     return [line for line in out.splitlines() if line.strip()]
+
+
+def _domain_dir(path: str) -> str | None:
+    """The domain folder a definition path sits in, or None."""
+    parts = PurePosixPath(path).parts
+    if parts[:3] == ("models", "definitions", "certified") and len(parts) > 4:
+        return "/".join(parts[:4])
+    if parts[:3] == ("models", "definitions", "local") and len(parts) > 5:
+        return "/".join(parts[:5])
+    return None
+
+
+def new_domains(root: Path, base: str, paths: list[str]) -> list[str]:
+    """Domain folders that the change creates (absent at the base). Reported for the reviewer to check
+    that no existing domain fits; domains are not a fixed list."""
+    out = []
+    for folder in sorted({d for d in (_domain_dir(p) for p in paths) if d}):
+        exists = (
+            subprocess.run(
+                ["git", "cat-file", "-e", f"{base}:{folder}"], cwd=root, capture_output=True
+            ).returncode
+            == 0
+        )
+        if not exists:
+            out.append(folder)
+    return out

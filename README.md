@@ -17,7 +17,7 @@ dbt build --profiles-dir . --vars '{dp_subscriber: sel}'   # the presentation la
 lists every check and guardrail.
 
 ## How it fits together
-- `models/definitions/` : what contributors write. Certified (`certified/<domain>/<id>/`) or local (`local/<icb>/<id>/`). A SQL model plus a `meta.dp` block in the YAML.
+- `models/definitions/` : what contributors write. Certified (`certified/<domain>/<id>/`) or local (`local/<icb>/<domain>/<id>/`). Domains are listed in the generated `docs/catalogue.md`. A SQL model plus a `meta.dp` block in the YAML.
 - `engine/` : `dpengine`, validates definitions and generates the registry, canonical unions, convergence SQL, opt-outs, PMI.
 - `macros/` : contracts (generated), helpers, `dp_converge_status`, `dp_present`.
 - `models/canonical/` : one table per type, prod and uat streams. `models/presented/` : per-subscriber secure views.

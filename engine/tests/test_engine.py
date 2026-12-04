@@ -55,7 +55,11 @@ def _find(project: Path, name: str) -> Path:
 
 
 def test_certified_cannot_be_opted_out(project):
-    _edit(project / "governance/subscriptions/sel.yml", "nel.diabetes_frequent_ae", "qof.diabetes.register")
+    _edit(
+        project / "governance/subscriptions/sel.yml",
+        "nel.segmentation.diabetes_frequent_ae",
+        "qof.diabetes.register",
+    )
     assert any("certified" in e for e in validate_project(project))
 
 
@@ -74,7 +78,7 @@ def test_hidden_only_for_components(project):
 
 
 def test_local_definition_needs_owner_group_and_path(project):
-    _edit(_find(project, "nel_diabetes_frequent_ae.yml"), "owner: nel", "owner: sel")
+    _edit(_find(project, "nel_segmentation_diabetes_frequent_ae.yml"), "owner: nel", "owner: sel")
     assert validate_project(project)
 
 

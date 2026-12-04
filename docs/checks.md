@@ -17,7 +17,7 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | --- | --- | --- | --- |
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
 | `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up) | |
-| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path and owner, one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
+| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path, domain and owner (`certified/<domain>/`, `local/<icb>/<domain>/`), `supersedes` (certified only, naming existing local definitions), no hand-written convergence SQL, one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |

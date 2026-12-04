@@ -10,6 +10,7 @@ import yaml
 ACTIVE_STAGES = ("local", "certified")
 BASE_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
 ALL_TYPES = BASE_TYPES + ("convergence",)
+CONVERGENCE_DIR = "models/generated/convergence"
 
 
 @dataclass
@@ -60,7 +61,12 @@ class Definition:
 
     @property
     def sql_path(self) -> Path:
+        """The model SQL beside the YAML (hand-written definitions)."""
         return self.yml_path.with_name(self.name + ".sql")
+
+    def generated_sql_path(self, root: Path) -> Path:
+        """Where dpengine writes a convergence definition's SQL."""
+        return root / CONVERGENCE_DIR / (self.name + ".sql")
 
 
 def load_definitions(root: Path) -> tuple[list[Definition], list[str]]:

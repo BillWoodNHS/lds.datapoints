@@ -297,7 +297,7 @@ unlisted: accept                    # transitions not listed: accept | ignore (a
 - The platform-wide rules always apply.
 - Which rules a certified group has is part of its certification review.
 
-**On the status row too (OQ32, proposed).** Each status row gets a yes/no column,
+**On the status row too (R20, decided).** Each status row gets a yes/no column,
 `has_quality_flags`: true when any evidence behind that period was remapped or ignored. An analyst
 counting ex-smokers can then see, or filter out, the periods resting on adjusted evidence, without
 having to know about or join the data-quality table. It adds one column to the status contract
@@ -453,4 +453,4 @@ other sources, needs `pooled` for an any-source view.
 | 9 | `demographics.deceased`: an early certified, converged point, not a production prerequisite | **Decided** (R16) |
 | 10 | Implausible evidence: `remap`, `ignore` and `accept` rules with a data-quality table (section 3.8) | **Decided** (R17) |
 | 11 | Death: PDS as the second-ranked source; date from the highest-ranked source; wrong records withdrawn by reading current state | **Decided** (R18); PDS latency to measure |
-| 12 | Add `has_quality_flags` to the status contract | Proposed: yes (OQ32) |
+| 12 | Add `has_quality_flags` to the status contract | Decided: yes (R20) |

@@ -3,12 +3,16 @@
 You are helping a partner analyst author a definition. Their SQL runs in LDS's Snowflake account
 against sensitive data, so CI rejects anything a definition does not need. Read
 `docs/authoring-guide.md` and copy the nearest worked example (the QOF diabetes components and
-convergence in `certified/qof/`, or `local/nel/nel_diabetes_frequent_ae/` for a constellation).
+convergence in `certified/qof/`, or `local/nel/segmentation/nel_segmentation_diabetes_frequent_ae/` for a constellation).
 
 ## Where files go
 
-- Local: `local/<icb>/<id_with_underscores>/`, `owner: <icb>`, `group: icb_<icb>`.
-- Certified: `certified/<domain>/<id_with_underscores>/`.
+- Local: id `<icb>.<domain>.<name>`, folder `local/<icb>/<domain>/<id_with_underscores>/`, `owner: <icb>`,
+  `group: icb_<icb>`.
+- Certified: id `<domain>.<name>`, folder `certified/<domain>/<id_with_underscores>/`.
+- Domains are open: reuse one from `docs/catalogue.md` if it fits; `dpengine scope` notes a new one.
+- A convergence folder holds only the YAML: dpengine generates its SQL into
+  `models/generated/convergence/`.
 - Each folder holds `<model>.sql`, `<model>.yml`, optionally `README.md`, and unit-test CSVs only
   in `fixtures/`. Nothing else.
 - Change one ICB's files per pull request. Platform files (macros, engine, `dbt_project.yml`, other
@@ -16,7 +20,7 @@ convergence in `certified/qof/`, or `local/nel/nel_diabetes_frequent_ae/` for a 
 
 ## Steps
 
-1. Scaffold: `dpengine new-definition --type <t> --class <local|certified> --owner <icb> --id <icb>.<name>`.
+1. Scaffold: `dpengine new-definition --type <t> --class <local|certified> --owner <icb> --id <icb>.<domain>.<name>`.
 2. Write the SQL to the type's contract: the scaffolded YAML lists the columns in order. Do not
    change the column list.
 3. Fill in `meta.dp`: `sources` must equal the `source()` calls; constellations list every `ref()`

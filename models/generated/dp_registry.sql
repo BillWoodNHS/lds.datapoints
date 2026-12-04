@@ -13,7 +13,7 @@ select
   cast(is_active as boolean) as is_active
 from (values
   ('clinical.body_weight', 1, 'clinical_body_weight', 'measurement', 'measurement', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
-  ('nel.diabetes_frequent_ae', 1, 'nel_diabetes_frequent_ae', 'constellation', 'constellation', 'local', 'nel', 'local', 'standalone', 'visible', true),
+  ('nel.segmentation.diabetes_frequent_ae', 1, 'nel_segmentation_diabetes_frequent_ae', 'constellation', 'constellation', 'local', 'nel', 'local', 'standalone', 'visible', true),
   ('pds.registered_practice', 1, 'pds_registered_practice', 'relational', 'relational', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
   ('qof.diabetes.css', 1, 'qof_diabetes_css', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
   ('qof.diabetes.gp', 1, 'qof_diabetes_gp', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),

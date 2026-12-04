@@ -2,4 +2,4 @@
 # Only LOCAL definitions can be excluded; certified definitions cannot.
 subscriber: sel
 exclude:
-  - nel.diabetes_frequent_ae
+  - nel.segmentation.diabetes_frequent_ae

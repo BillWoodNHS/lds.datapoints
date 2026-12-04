@@ -1,6 +1,6 @@
 # Data Points: Repository structure and value sets (proposal v0.1)
 
-Dec 4, 2026. Status: **proposal for decision**. Folds in the owner's answers:
+Dec 4, 2026. Status: **adopted** (R19, 2026-12-04). Sections 1 to 3 are built; value sets (section 4) are being built. Folds in the owner's answers:
 
 - A definition does **not** keep its id when it is certified.
 - The list of domains should **not** be fixed.

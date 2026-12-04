@@ -33,8 +33,6 @@ are in [known-gaps.md](known-gaps.md).
 | OQ27 | **`demographics.deceased`**, an early certified, converged point (R16): sources and rank (civil registration, PDS, GP, admitted care, A&E). | Not built: a patient who dies shows `departure_of_entity` to every commissioner | status-endings.md, section 3.5 |
 | OQ28 | Value sets in a public repository: SNOMED CT and dm+d licensing (codes only, or descriptions too), and files over 500 KB. | Proposed: codes only; large sets wait for the ontology project | structure-and-value-sets.md |
 | OQ29 | Interface with the ontology dbt project (Guy's and St Thomas' AI centre): columns, id format, versioning. | Proposed shape: `value_set_id, value_set_version, code_system, code` | structure-and-value-sets.md |
-| OQ30 | **Structure** ([design/structure-and-value-sets.md](design/structure-and-value-sets.md)): id and folder scheme, certification as a new definition with `supersedes`, folders for status groups and value sets. | Proposal; current layout has no domain level under `local/<icb>/` and no folder checks | owner's questions, Dec 2026 |
-| OQ32 | Add a yes/no `has_quality_flags` column to the status contract: true when any evidence behind a period was remapped or ignored (status-endings.md, section 3.8). | Proposed: yes, before the pilot | status-endings.md |
 | OQ33 | Latency of the PDS date of death in the weekly commissioning PDS refresh, and of the civil registration. | Unknown; measure in the death pilot | owner, Dec 2026 |
 
 ## Resolved
@@ -59,3 +57,5 @@ are in [known-gaps.md](known-gaps.md).
 | R16 | A certified death point is not a production prerequisite, but is an early implementation of the pattern, converging civil registration, GP, A&E and admitted care data. | 2026-12-04 |
 | R17 | Implausible evidence uses declared `remap`, `ignore` and `accept` rules (per status group, plus platform-wide rules), and every rule flags into a data-quality table. | 2026-12-04 |
 | R18 | Death: PDS date of death (weekly commissioning refresh) is a source, ranked second. Wrong death records withdraw themselves: PDS and civil registration are full reloads and GP corrects the same record, so components read current state only: the ingestion `latest` model, leaving out records marked `__is_deleted`. | 2026-12-04 |
+| R19 | Structure (was OQ30): certified ids `<domain>.<name>`, local ids `<icb>.<domain>.<name>`, folders matching, open domains with a generated catalogue, certification as a new definition with `supersedes`, convergence SQL generated outside definition folders. | 2026-12-04 |
+| R20 | The status contract gains a yes/no `has_quality_flags` column (was OQ32). | 2026-12-04 |
