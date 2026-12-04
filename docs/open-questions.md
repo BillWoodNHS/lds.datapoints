@@ -30,16 +30,13 @@ are in [known-gaps.md](known-gaps.md).
 | OQ18 | **Supply chain:** pin GitHub Actions to commit SHAs, and lock transitive Python dependencies (pip-tools or uv)? | Actions by major tag, top-level Python pins; Dependabot for both | setup review, Dec 2026 |
 | OQ19 | Enforce the branch convention `dp/<owner>/<name>`? | Documented, not checked | architecture section 5 |
 | OQ20 | SQL lint renders on DuckDB. Also lint the Snowflake rendering once `dbt-snowflake` compiles without an account? | DuckDB only | setup review, Dec 2026 |
-| OQ21 | **Status endings, remaining details** ([design/status-endings.md](design/status-endings.md), section 7): the convergence rules (`pooled`, `any_of`, `all_of`, `min_n`). The model itself is decided (R8). | Proposal; nothing built. Endings are written per definition and `contesting_groups`, `expiry_days`, `direction` are ignored | owner's questions, Dec 2026 |
-| OQ22 | End date of a contested, progressed or regressed period: the day before the new status starts, or the same day? | Proposed: day before (inclusive end dates, as convergence uses) | status-endings.md |
-| OQ23 | Conflicting evidence *within one source* on the same clinical date (two GP codes on one day). Between sources the higher-ranked source wins (R10). | Proposed: later recorded date wins, then the group's value order | status-endings.md, section 3.3 |
-| OQ24 | Disallowed transitions (never smoked after current smoker). | Proposed: not applied; reported as a data-quality flag | status-endings.md, S2 |
-| OQ25 | Per-source `can_reopen` in a convergence: may a later record from a source such as APC reopen a status another source ended (status-endings.md, section 3.6)? | Proposed: a setting per source, default true; false for APC and SUS on condition registers | status-endings.md, K2 |
-| OQ26 | Expiry counted from the period start (fixed duration, e.g. pregnancy) or from the last evidence (assumed true while re-recorded, e.g. homelessness): status-endings.md, section 3.7. | Proposed: chosen per status group, no default | status-endings.md |
-| OQ27 | **Death source:** a certified `pds.death` point ending every status with `entity_terminated`. | None: a patient who dies shows `departure_of_entity` to every commissioner | status-endings.md, K4 |
+| OQ24 | **Implausible evidence** (status-endings.md, section 3.8): per-group `remap`, `ignore` and `accept` rules, platform-wide rules (nothing after death, before birth or after loading), and a `dp_quality_flags` table presented with the same entitlement. | Proposal; today everything is accepted silently | status-endings.md, S2 |
+| OQ27 | **`demographics.deceased`**, an early certified, converged point (R16): sources and rank (civil registration, PDS, GP, admitted care, A&E). | Not built: a patient who dies shows `departure_of_entity` to every commissioner | status-endings.md, section 3.5 |
 | OQ28 | Value sets in a public repository: SNOMED CT and dm+d licensing (codes only, or descriptions too), and files over 500 KB. | Proposed: codes only; large sets wait for the ontology project | structure-and-value-sets.md |
 | OQ29 | Interface with the ontology dbt project (Guy's and St Thomas' AI centre): columns, id format, versioning. | Proposed shape: `value_set_id, value_set_version, code_system, code` | structure-and-value-sets.md |
 | OQ30 | **Structure** ([design/structure-and-value-sets.md](design/structure-and-value-sets.md)): id and folder scheme, certification as a new definition with `supersedes`, folders for status groups and value sets. | Proposal; current layout has no domain level under `local/<icb>/` and no folder checks | owner's questions, Dec 2026 |
+| OQ31 | Death details: date from the highest-ranked source (`start_from: highest_rank`); is the PDS date of death available to us as a source; how a wrong death record (no registration arrives, activity continues) is withdrawn. | Proposal | status-endings.md, section 3.5 |
+| OQ32 | Show a `has_quality_flags` column on presented status rows (changes the status contract)? | Open | status-endings.md, section 3.8 |
 
 ## Resolved
 
@@ -55,3 +52,9 @@ are in [known-gaps.md](known-gaps.md).
 | R8 | Status endings use the evidence-based model: definitions supply evidence, the engine builds periods and applies contesting, progression, regression, expiry and death (design/status-endings.md). | 2026-12-04 |
 | R9 | Local points may be ended by certified points, provided it works in the build. | 2026-12-04 |
 | R10 | In a convergence, contributing sources are ranked; on a same-day conflict the higher-ranked source wins. | 2026-12-04 |
+| R11 | Convergence rules: `pooled` (pool evidence, then contest), `any_of`, `all_of`, `min_n` (contest within each source, then combine). | 2026-12-04 |
+| R12 | A contested, progressed or regressed period ends, by default, the day before the new status starts. | 2026-12-04 |
+| R13 | Same-day conflicting evidence within one source: the later recorded date wins, then the status group's value order. | 2026-12-04 |
+| R14 | Each source in a convergence has a `can_reopen` setting. | 2026-12-04 |
+| R15 | Each data point sets its own expiry and whether the clock runs from the start or from the last evidence. | 2026-12-04 |
+| R16 | A certified death point is not a production prerequisite, but is an early implementation of the pattern, converging civil registration, GP, A&E and admitted care data. | 2026-12-04 |

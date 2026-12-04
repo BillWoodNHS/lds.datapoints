@@ -1,4 +1,4 @@
-# Data Points: How statuses end (proposal v0.1)
+# Data Points: How statuses end (proposal v0.2)
 
 Dec 4, 2026. Status: **the evidence-based model is adopted** (R8 to R10 in `docs/open-questions.md`);
 the details in section 7 still need decisions. Nothing here is built yet. It answers three
@@ -22,7 +22,7 @@ questions from the owner, with the decisions already given folded in:
 | 1 | **The engine builds status periods; definitions supply evidence.** A status definition emits one row per evidencing record (an *assertion*: entity, value, date). A generated engine step turns assertions into periods and applies every ending rule. Hand-written period logic stays possible for statuses that need it, but contesting, progression, regression, expiry and death are applied by the engine only. |
 | 2 | **Endings are declared in YAML, once per status group, with per-point overrides.** A status group lists its values, and whether they are ordered (so a change up or down is progression or regression) or not (so a change is contested). A definition may add other data points that end it (`ended_by`) and may reorder the default end-reason precedence (`end_precedence`). |
 | 3 | **The ended point declares what ends it.** The owner of a point decides when it ends. That gives the ownership rule directly: a certified point may list only certified points in `ended_by`. A local point may list certified points and its own ICB's local points. **Recommended: yes, local points may be ended by certified points**: the local owner opts in by naming them, the certified owner never has to know, and nobody needs a local clone of a certified point just to end something. |
-| 4 | **Death is platform-wide; departure stays presentation-only.** A certified `pds.death` point ends every status with `entity_terminated` without being declared. Departure of entity is not an end reason in canonical data and is never in a precedence list: the presentation layer applies it per subscriber from the PDS entitlement timeline, only when the departure is strictly earlier than the canonical end. |
+| 4 | **Death is platform-wide; departure stays presentation-only.** A certified, converged `demographics.deceased` point (an early implementation, not a production prerequisite) ends every status with `entity_terminated` without being declared. Departure of entity is not an end reason in canonical data and is never in a precedence list: the presentation layer applies it per subscriber from the PDS entitlement timeline, only when the departure is strictly earlier than the canonical end. |
 | 5 | **Contesting runs before *or* after convergence, depending on what the convergence means, and the rule name says which.** Per-source components are always resolved within their own source. A *pooled* convergence (any source can start, change or end the status) pools assertions from all sources and contests afterwards. A *corroborating* convergence (`all_of`, `min_n`) combines each source's resolved periods, so contesting happens first. The examples in section 5 show why neither order works for every status. |
 | 6 | **Convergence works on a status group, not a single value.** Converging "current smoker" and "ex-smoker" separately produces a patient who is both at once (section 5, scenario S1). |
 
@@ -63,13 +63,12 @@ id: lifestyle.smoking
 class: certified
 values: [never_smoked, current_smoker, ex_smoker]
 ordered: false                       # a change of value ends the old one as contested_or_countermanded
-transitions:                         # optional: allowed changes; others are reported, not applied (OQ24)
+transitions:                         # optional: implausible changes and what to do with them (section 3.8)
   never_smoked: [current_smoker]
   current_smoker: [ex_smoker]
   ex_smoker: [current_smoker]
 end_precedence:                      # default for every point in the group
   [entity_terminated, terminating_clinical_event, contested_or_countermanded, expiry]
-expiry: null                         # see section 3.7
 ```
 
 ```yaml
@@ -99,6 +98,7 @@ meta:
         - {id: renal.ckd_resolved, reason: terminating_clinical_event}
       end_precedence:                # optional: overrides the group's order for this point only
         [entity_terminated, terminating_clinical_event, regression, progression, expiry]
+      expiry: null                   # per data point (section 3.7)
 ```
 
 ```yaml
@@ -114,7 +114,7 @@ meta:
       components:                    # listed in rank order: on a same-day tie the higher source wins
         - {id: renal.ckd_stage.gp}
         - {id: renal.ckd_stage.csds}
-        - {id: renal.ckd_stage.apc, can_reopen: false}   # section 3.6 (OQ25)
+        - {id: renal.ckd_stage.apc, can_reopen: false}   # section 3.6
 ```
 
 - **Two kinds of same-day tie.**
@@ -149,18 +149,39 @@ another ICB's definition, which nobody else reviews.
 
 ### 3.5 Death and departure (the PDS considerations)
 
-- **Death** is a certified, platform-owned point (`pds.death`, from the PDS date of death). The
-  engine applies it to every status as `entity_terminated`, with no declaration needed. A point's
-  `end_precedence` still decides a same-day tie, for example a terminating clinical event on the
-  day of death.
-- **Departure of entity** comes from the same PDS data but means something else: the patient left
-  one commissioner's sphere, not the world. It stays presentation-only and per subscriber
-  (`dp_present`). The presented end is the departure date only when that is strictly earlier than
-  the canonical end; otherwise the canonical end and reason stand. So when PDS removes a
-  registration a few days after a death, the death still shows as `entity_terminated`.
-- **Gap today:** with no death source, a patient who dies shows `departure_of_entity` to every
-  commissioner, because PDS ends their registration. `pds.death` is needed before production
-  (OQ27).
+**Death.** A certified, converged data point, `demographics.deceased`. It is not a prerequisite for
+production (R16), but it should be one of the first built in the pattern, because it exercises
+convergence, ranking and terminal statuses together.
+
+- **Sources, in proposed rank order:**
+  1. the monthly civil registration of deaths;
+  2. the PDS date of death, if available to us (OQ31);
+  3. GP records (death recorded, or deregistration because of death);
+  4. admitted patient care (discharge method: died);
+  5. A&E, from ECDS (attendance outcome: died in department).
+- **Terminal.** Once started it never ends: no `ended_by`, no expiry. Nothing can reopen
+  it, and no evidence can end it.
+- **The date comes from the highest-ranked source that evidences the death,** not the earliest.
+  A hospital record often arrives first, and the civil registration (monthly, weeks later) is
+  authoritative. A new convergence option, `start_from: highest_rank`, does this. The engine
+  recomputes in full, so the date moves when the registration arrives. The point's key is
+  therefore built from the patient and the data point, not the date, so it stays stable.
+- **Evidence after death.** Any assertion in any group dated after the date of death is implausible
+  (section 3.8). It is ignored and flagged, so it can't reopen or start a status. This also catches
+  records that were mis-linked to the patient. A record of a death that later proves wrong (activity
+  carries on, and no registration ever arrives) needs a rule of its own (OQ31).
+- **Effect on other statuses.** The engine ends every open status at the date of death with
+  `entity_terminated`. A point's `end_precedence` still decides a same-day tie, for example a
+  terminating clinical event on the day of death.
+
+**Departure of entity** comes from the PDS registration and residence histories and means something
+else: the patient left one commissioner's sphere, not the world. It stays presentation-only and per
+subscriber (`dp_present`). The presented end is the departure date only when that is strictly
+earlier than the canonical end; otherwise the canonical end and reason stand. So when PDS removes a
+registration a few days after a death, the death still shows as `entity_terminated`.
+
+**Until `demographics.deceased` exists,** a patient who dies shows `departure_of_entity` to every
+commissioner, because PDS ends their registration. This is a known limitation, not a blocker.
 
 ### 3.6 Whether a source may reopen a status
 
@@ -190,19 +211,86 @@ no records to stage values. No setting is needed.
 
 ### 3.7 Expiry
 
-Some statuses have no ending evidence and are assumed to end after a time: the group's `expiry`.
-There are two kinds, and they behave differently when more evidence arrives during the period:
+Some statuses have no ending evidence and are assumed to end after a time. **Each data point sets
+its own expiry and its own clock** (R15): `expiry: {days: N, from: start | last_evidence}`, or
+`expiry: null` for none. The two clocks behave differently when more evidence arrives during the
+period:
 
-| Kind | Example | Setting | Behaviour |
+| Clock | Example | Setting | Behaviour |
 | --- | --- | --- | --- |
-| **Fixed duration** from onset | Pregnancy (about 300 days); a post-operative recovery period | `expiry: {days: 300, from: start}` | Expires 300 days after the period started, however many further pregnancy codes arrive. A new code *after* expiry starts a new period (a new pregnancy) |
-| **Assumed true while it keeps being recorded** | Homelessness or a carer role, re-recorded at reviews; "seen in the past 12 months" statuses | `expiry: {days: 365, from: last_evidence}` | Each new record restarts the clock. Expires 365 days after the most recent record |
+| **From the start** (a fixed duration from onset) | Pregnancy; a post-operative recovery period | `expiry: {days: 300, from: start}` | Expires 300 days after the period started, however many further codes arrive |
+| **From the last evidence** (true while it keeps being recorded) | Homelessness or a carer role, re-recorded at reviews; "seen in the past 12 months" statuses | `expiry: {days: 365, from: last_evidence}` | Each new record restarts the clock. Expires 365 days after the most recent record |
 
-With pregnancy codes on 10 Jan and 1 Jun 2024: `from: start` expires on 5 Nov 2024 (correct for
-pregnancy). `from: last_evidence` would run until 28 Mar 2025 (wrong). With homelessness recorded on
-10 Jan 2024 and again on 1 Jan 2025, `from: start` would expire it on 9 Jan 2025 despite the new
-record (wrong), and `from: last_evidence` keeps it until 1 Jan 2026 (correct). Each status group
-chooses one (OQ26).
+With pregnancy codes on 10 Jan and 1 Jun 2024: from the start, it expires on 5 Nov 2024 (correct).
+From the last evidence, it would run until 28 Mar 2025 (wrong). With homelessness recorded on 10 Jan
+2024 and again on 1 Jan 2025: from the start, it would expire on 9 Jan 2025 despite the new record
+(wrong); from the last evidence, it lasts until 1 Jan 2026 (correct).
+
+**More than one pregnancy, including within nine months.** Expiry is only the fallback. The
+pregnancy point should be ended by outcome evidence: `ended_by` points for delivery, miscarriage and
+termination, each with its own end reason. Once a pregnancy has ended, the next pregnancy record
+starts a new period, so a second pregnancy soon after a loss is a second period. Two refinements
+make this work on real data:
+- **Start from gestation where it is recorded** (`derivation = inferred`, as the requirements
+  describe). A record at 12 weeks then starts the period 12 weeks earlier, not on the day it was
+  recorded.
+- **Late records of the earlier pregnancy.** A record dated after an outcome that still refers to
+  the ended pregnancy (an antenatal code entered late, say) must not start a new one. That is an
+  implausibility rule (section 3.8), for example "no new pregnancy evidence within 14 days of an
+  outcome unless its gestation places onset after the outcome".
+
+Without outcome evidence, a second pregnancy within 300 days of the first start is absorbed into
+the first period until it expires. Outcome sources (maternity services, hospital delivery and
+miscarriage coding, GP) should be part of the pregnancy pilot.
+
+### 3.8 Implausible evidence
+
+Impossible or implausible evidence is common in the data we receive. Examples:
+- "never smoked" after "current smoker";
+- CKD stage 5, then stage 1 a week later;
+- GP activity after a registered death;
+- a record dated before the patient's birth, or in the future.
+
+The engine should not silently accept or silently drop any of these. **Proposal:** declarative
+rules applied to the pooled evidence, in date order, before contesting. Every rule both *acts* and
+*flags*.
+
+**Actions:**
+
+| Action | Effect | Example |
+| --- | --- | --- |
+| `remap` | Read the assertion as another value | "never smoked" after any smoking record is read as "ex-smoker". This is a common convention in smoking-status algorithms |
+| `ignore` | Leave it out of the periods; keep it in lineage, marked ignored | Stage 5 to stage 1 within 30 days; any record after the date of death |
+| `accept` | Apply it as recorded | Ex-smoker to current smoker (a relapse) |
+
+**Flags.** Whatever the action, the record goes into a generated data-quality table
+(`dp_quality_flags`): patient, data point, source, record keys, rule and action. It is presented with
+the same entitlement as the data points, so each ICB can count problems by source and practice and
+feed them back to suppliers.
+
+**Where rules live:**
+- **Per status group**, for clinical rules. Transitions (allowed, remapped or ignored); for ordered
+  groups, the implausible jumps (`max_regression: {steps: 2, within_days: 30}`); minimum gaps (a new
+  pregnancy soon after an outcome).
+- **Platform-wide**, for every status: nothing after the date of death, nothing before birth, nothing
+  dated after it was loaded.
+
+```yaml
+# status_groups/certified/lifestyle.smoking.yml (extract)
+transitions:
+  - {from: [current_smoker, ex_smoker], to: never_smoked, action: remap, as: ex_smoker}
+  - {from: never_smoked, to: ex_smoker, action: accept}      # the earlier "never" was wrong
+  - {from: ex_smoker, to: current_smoker, action: accept}
+unlisted: accept                    # transitions not listed: accept | ignore (always flagged when listed rules exist)
+```
+
+**Defaults:**
+- A group with no rules accepts everything and flags nothing, as today.
+- The platform-wide rules always apply.
+- Which rules a certified group has is part of its certification review.
+
+Open: whether a presented status row should also show that its evidence was flagged, as a
+`has_quality_flags` column. That would change the status contract (OQ32).
 
 ## 4. Assertions, not periods
 
@@ -243,7 +331,7 @@ before the next status starts (OQ22).
 Pooled resolution has to decide what "never smoked" means after "current smoker". Either it is
 rejected because the transition isn't allowed (status stays current smoker, with a data-quality
 flag), or it is read as ex-smoker. Per-source first doesn't see the conflict at all. **Shows:**
-pooled resolution needs transition rules (OQ24), and they belong to the group, not the source.
+pooled resolution needs transition rules, and they belong to the group, not the source (section 3.8).
 
 **S3. A same-day conflict.**
 - GP: ex-smoker 2022-04-05.
@@ -286,11 +374,16 @@ which source holds which view. **Shows:** `all_of` and `min_n` must contest with
 
 **K4. Death and departure.**
 - GP: CKD5 2022-03-01.
-- PDS: date of death 2024-02-03; registration ended 2024-02-10.
+- Admitted care: discharge method "died", 2024-02-03. Civil registration (a month later): date of
+  death 2024-02-02. PDS: registration ended 2024-02-10.
+- GP: a medication review coded 2024-02-20 (a record mis-linked, or entered late).
 
-Canonical: ended 2024-02-03, `entity_terminated`. Presented: the departure (2024-02-10) is later
-than the canonical end, so the canonical end stands for every commissioner. Without `pds.death`,
-every commissioner would see `departure_of_entity` on 2024-02-10.
+Canonical: `demographics.deceased` from 2024-02-02, the registration date, because it ranks highest.
+Until the registration arrives, the admitted care date (2024-02-03) is used. CKD5 ends 2024-02-02,
+`entity_terminated`. The GP record of 2024-02-20 is ignored and flagged (section 3.8). Presented:
+the departure (2024-02-10) is later than the canonical end, so the canonical end stands for every
+commissioner. Without `demographics.deceased`, every commissioner would see `departure_of_entity`
+on 2024-02-10.
 
 ### What the scenarios show
 
@@ -341,10 +434,12 @@ other sources, needs `pooled` for an any-source view.
 | 1 | Adopt the model: assertions, engine-built periods, status group files, `ended_by`, per-point precedence | **Decided** (R8) |
 | 2 | Local points may be ended by certified points | **Decided: yes, if it works in the build** (R9) |
 | 3 | Same-day conflicts between sources in a convergence: the higher-ranked source wins | **Decided** (R10) |
-| 4 | Convergence rules `pooled`, `any_of`, `all_of`, `min_n` | Proposed |
-| 5 | End date of a contested period: the day before the new status starts, or the same day | Proposed: day before (OQ22) |
-| 6 | Same-day conflicts *within* one source | Proposed: later recorded date, then the group's value order (OQ23) |
-| 7 | Disallowed transitions (never smoked after current smoker) | Proposed: not applied; reported as a data-quality flag (OQ24) |
-| 8 | Per-source `can_reopen` in a convergence (section 3.6) | Proposed: yes, default true (OQ25) |
-| 9 | Expiry from the start or from the last evidence, chosen per status group (section 3.7) | Proposed: per group, no default (OQ26) |
-| 10 | `pds.death` as a certified platform point, required before production | Proposed: yes (OQ27) |
+| 4 | Convergence rules `pooled`, `any_of`, `all_of`, `min_n` | **Decided** (R11) |
+| 5 | A contested period ends, by default, the day before the new status starts | **Decided** (R12) |
+| 6 | Same-day conflicts within one source: later recorded date, then the group's value order | **Decided** (R13) |
+| 7 | Per-source `can_reopen` in a convergence | **Decided** (R14) |
+| 8 | Expiry and its clock (`from: start` or `last_evidence`) set per data point | **Decided** (R15) |
+| 9 | `demographics.deceased`: an early certified, converged point, not a production prerequisite | **Decided** (R16) |
+| 10 | Implausible evidence: `remap`, `ignore` and `accept` rules with a data-quality table (section 3.8) | Proposed (OQ24) |
+| 11 | Death: date from the highest-ranked source, PDS as a source, and how a wrong death record is withdrawn | Proposed (OQ31) |
+| 12 | Show `has_quality_flags` on presented status rows | Open (OQ32) |

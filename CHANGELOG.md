@@ -8,6 +8,9 @@
 - Status endings: evidence-based model adopted (R8), local points may be ended by certified points
   (R9), sources ranked for same-day ties in convergence (R10); `can_reopen` and expiry kinds
   explained (sections 3.6 and 3.7).
+- Status endings v0.2: decisions R11 to R16 (convergence rules, contested end date, same-source
+  ties, `can_reopen`, per-point expiry, death as an early converged point); proposals for
+  implausible evidence (section 3.8) and death (section 3.5).
 
 ## Unreleased
 - Docs: design documents in `docs/design/` with the repo's differences listed; `docs/checks.md`,
