@@ -26,6 +26,7 @@ select
   min(d) as recorded_date,
   min(d) as presumed_start,
   cast(null as date) as presumed_end,
-  cast(null as varchar) as end_reason
+  cast(null as varchar) as end_reason,
+  false as has_quality_flags
 from contacts
 group by patient_id

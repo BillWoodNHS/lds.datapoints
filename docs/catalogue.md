@@ -10,6 +10,33 @@ existing domain fits.
 | --- | --- | --- | --- | --- | --- | --- |
 | `clinical.body_weight` | 1 | measurement | certified | lds | certified | standalone |
 
+## demographics
+
+| Id | Version | Type | Class | Owner | Stage | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| `demographics.deceased` | 1 | convergence (status) | certified | lds | certified | standalone |
+| `demographics.deceased.apc` | 1 | status | certified | lds | certified | component |
+| `demographics.deceased.civil_registration` | 1 | status | certified | lds | certified | component |
+| `demographics.deceased.ecds` | 1 | status | certified | lds | certified | component |
+| `demographics.deceased.gp` | 1 | status | certified | lds | certified | component |
+| `demographics.deceased.pds` | 1 | status | certified | lds | certified | component |
+
+## lifestyle
+
+| Id | Version | Type | Class | Owner | Stage | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lifestyle.smoking` | 1 | convergence (status) | certified | lds | certified | standalone |
+| `lifestyle.smoking.csds` | 1 | status | certified | lds | certified | component |
+| `lifestyle.smoking.gp` | 1 | status | certified | lds | certified | component |
+| `lifestyle.smoking.mhsds` | 1 | status | certified | lds | certified | component |
+
+## maternity
+
+| Id | Version | Type | Class | Owner | Stage | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| `maternity.pregnancy.gp` | 1 | status | certified | lds | certified | standalone |
+| `maternity.pregnancy_outcome.gp` | 1 | status | certified | lds | certified | standalone |
+
 ## pds
 
 | Id | Version | Type | Class | Owner | Stage | Role |
@@ -27,11 +54,29 @@ existing domain fits.
 | `qof.diabetes.register_min2` | 1 | convergence (status) | certified | lds | uat | standalone |
 | `qof.diabetes.sus` | 1 | status | certified | lds | certified | component |
 
+## renal
+
+| Id | Version | Type | Class | Owner | Stage | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| `renal.ckd_register` | 1 | convergence (status) | certified | lds | certified | standalone |
+| `renal.ckd_register.apc` | 1 | status | certified | lds | certified | component |
+| `renal.ckd_register.gp` | 1 | status | certified | lds | certified | component |
+| `renal.ckd_register_corroborated` | 1 | convergence (status) | certified | lds | certified | standalone |
+| `renal.ckd_stage` | 1 | convergence (status) | certified | lds | certified | standalone |
+| `renal.ckd_stage.csds` | 1 | status | certified | lds | certified | component |
+| `renal.ckd_stage.gp` | 1 | status | certified | lds | certified | component |
+
 ## segmentation
 
 | Id | Version | Type | Class | Owner | Stage | Role |
 | --- | --- | --- | --- | --- | --- | --- |
 | `nel.segmentation.diabetes_frequent_ae` | 1 | constellation | local | nel | local | standalone |
+
+## social
+
+| Id | Version | Type | Class | Owner | Stage | Role |
+| --- | --- | --- | --- | --- | --- | --- |
+| `social.homeless.gp` | 1 | status | certified | lds | certified | standalone |
 
 ## urgent_care
 

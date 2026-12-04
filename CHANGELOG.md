@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Status engine (R22, docs/design/status-endings.md): status groups in `status_groups/`; status
+  definitions in `mode: assertions` emit evidence and dpengine generates their resolution
+  (`macros/dp_resolve_status.sql`, models in `models/generated/status/`): same-day ties, transition
+  rules (`remap`, `ignore`, `accept`), `max_regression`, terminal values, `ended_by` with
+  `end_precedence`, per-point `expiry` from the start or the last evidence, and death from
+  `governance/platform.yml`. New convergence rule `pooled` with ranked components, `can_reopen` and
+  `start_from: highest_rank`. Rules that fire go to `dp_quality_flags`. Worked examples with
+  expected results: smoking (S1 to S3), CKD stage and register (K1 to K4), `demographics.deceased`
+  from five ranked sources, pregnancy (ended by outcomes, expiry from start) and homelessness
+  (expiry from last evidence). New synthetic sources (placeholders): MHSDS, civil registration of
+  deaths, PDS date of death, APC discharge and ECDS discharge status columns.
+- **Breaking:** the status contract gains `has_quality_flags` (boolean, R20); every status
+  definition adds the column (`false` for hand-written periods). The status scaffold now writes
+  `mode: assertions`.
 - Value sets (R21): interim value sets as seeds in `seeds/value_sets/`, read with
   `{{ dp_value_set('<id>') }}` at the version pinned in `meta.dp.terminology`, unioned by the
   generated `dp_value_sets` model (the shape agreed for the ontology project). The validator checks

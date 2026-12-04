@@ -15,5 +15,8 @@ later), so keep it self-contained: depend only on `pyyaml` and `jsonschema`.
 - `guards.py` is a security control on untrusted SQL. Loosen a guard only with a test showing the
   valid SQL it was rejecting, and keep it erring towards rejection. Update `docs/checks.md` and
   `models/definitions/CLAUDE.md` with any change to what a definition may contain.
+- `status_groups.py`, `macros/dp_resolve_status.sql` and the generators in `generate.py` are the status
+  engine; its behaviour is specified by `seeds/expected/expected_status_resolution.csv` and
+  `expected_quality_flags.csv`. Change them with a worked example.
 - `scope.py` decides who owns a path; keep it in step with `.github/CODEOWNERS` and `docs/checks.md`.
 - Style: `ruff format` and `ruff check` (configured in `engine/pyproject.toml`), Python 3.10+.

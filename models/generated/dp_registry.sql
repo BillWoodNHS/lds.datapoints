@@ -13,6 +13,18 @@ select
   cast(is_active as boolean) as is_active
 from (values
   ('clinical.body_weight', 1, 'clinical_body_weight', 'measurement', 'measurement', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
+  ('demographics.deceased', 1, 'demographics_deceased', 'convergence', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
+  ('demographics.deceased.apc', 1, 'demographics_deceased_apc', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('demographics.deceased.civil_registration', 1, 'demographics_deceased_civil_registration', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('demographics.deceased.ecds', 1, 'demographics_deceased_ecds', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('demographics.deceased.gp', 1, 'demographics_deceased_gp', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('demographics.deceased.pds', 1, 'demographics_deceased_pds', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('lifestyle.smoking', 1, 'lifestyle_smoking', 'convergence', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
+  ('lifestyle.smoking.csds', 1, 'lifestyle_smoking_csds', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('lifestyle.smoking.gp', 1, 'lifestyle_smoking_gp', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('lifestyle.smoking.mhsds', 1, 'lifestyle_smoking_mhsds', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('maternity.pregnancy.gp', 1, 'maternity_pregnancy_gp', 'status', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
+  ('maternity.pregnancy_outcome.gp', 1, 'maternity_pregnancy_outcome_gp', 'status', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
   ('nel.segmentation.diabetes_frequent_ae', 1, 'nel_segmentation_diabetes_frequent_ae', 'constellation', 'constellation', 'local', 'nel', 'local', 'standalone', 'visible', true),
   ('pds.registered_practice', 1, 'pds_registered_practice', 'relational', 'relational', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
   ('qof.diabetes.css', 1, 'qof_diabetes_css', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
@@ -21,5 +33,13 @@ from (values
   ('qof.diabetes.register_all', 1, 'qof_diabetes_register_all', 'convergence', 'status', 'certified', 'lds', 'uat', 'standalone', 'visible', false),
   ('qof.diabetes.register_min2', 1, 'qof_diabetes_register_min2', 'convergence', 'status', 'certified', 'lds', 'uat', 'standalone', 'visible', false),
   ('qof.diabetes.sus', 1, 'qof_diabetes_sus', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('renal.ckd_register', 1, 'renal_ckd_register', 'convergence', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
+  ('renal.ckd_register.apc', 1, 'renal_ckd_register_apc', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('renal.ckd_register.gp', 1, 'renal_ckd_register_gp', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('renal.ckd_register_corroborated', 1, 'renal_ckd_register_corroborated', 'convergence', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
+  ('renal.ckd_stage', 1, 'renal_ckd_stage', 'convergence', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
+  ('renal.ckd_stage.csds', 1, 'renal_ckd_stage_csds', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('renal.ckd_stage.gp', 1, 'renal_ckd_stage_gp', 'status', 'status', 'certified', 'lds', 'certified', 'component', 'visible', true),
+  ('social.homeless.gp', 1, 'social_homeless_gp', 'status', 'status', 'certified', 'lds', 'certified', 'standalone', 'visible', true),
   ('urgent_care.ae_attendances_12m', 1, 'urgent_care_ae_attendances_12m', 'accounting', 'accounting', 'certified', 'lds', 'certified', 'standalone', 'visible', true)
 ) as t(data_point_id, definition_version, model_name, type, output_type, class, owner, stage, role, visibility, is_active)

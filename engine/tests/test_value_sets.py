@@ -60,7 +60,7 @@ def _errors(project: Path) -> list[str]:
 def test_example_value_sets_load_cleanly():
     sets, errors = load_value_sets(ROOT)
     assert errors == []
-    assert {s.id for s in sets} == {"qof.diabetes_dx", "qof.diabetes_resolved"}
+    assert {"qof.diabetes_dx", "qof.diabetes_resolved", "renal.ckd_icd10"} <= {s.id for s in sets}
 
 
 def test_generated_model_unions_every_value_set():

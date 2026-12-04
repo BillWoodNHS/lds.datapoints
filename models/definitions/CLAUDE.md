@@ -24,7 +24,8 @@ convergence in `certified/qof/`, or `local/nel/segmentation/nel_segmentation_dia
 2. Write the SQL to the type's contract: the scaffolded YAML lists the columns in order. Do not
    change the column list.
 3. Fill in `meta.dp`: `sources` must equal the `source()` calls; constellations list every `ref()`
-   in `inputs`; status points need `status.group` and `contesting_groups`.
+   in `inputs`; status points use `mode: assertions` and a `status.group` from `status_groups/`
+   (one row per evidencing record; the engine builds the periods: `docs/authoring-guide.md`).
 4. `make generate`, then `make check` and `make build`, and `make lint` (`sqlfluff fix <file>`
    fixes most layout findings).
 5. New definitions start at stage `uat` or `local`. Changing the rules of an existing definition

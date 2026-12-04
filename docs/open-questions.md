@@ -30,10 +30,12 @@ are in [known-gaps.md](known-gaps.md).
 | OQ18 | **Supply chain:** pin GitHub Actions to commit SHAs, and lock transitive Python dependencies (pip-tools or uv)? | Actions by major tag, top-level Python pins; Dependabot for both | setup review, Dec 2026 |
 | OQ19 | Enforce the branch convention `dp/<owner>/<name>`? | Documented, not checked | architecture section 5 |
 | OQ20 | SQL lint renders on DuckDB. Also lint the Snowflake rendering once `dbt-snowflake` compiles without an account? | DuckDB only | setup review, Dec 2026 |
-| OQ27 | **`demographics.deceased`**, an early certified, converged point (R16): sources and rank (civil registration, PDS, GP, admitted care, A&E). | Not built: a patient who dies shows `departure_of_entity` to every commissioner | status-endings.md, section 3.5 |
 | OQ28 | Value sets in a public repository: SNOMED CT and dm+d licensing (codes only, or descriptions too), and files over 500 KB. | Proposed: codes only; large sets wait for the ontology project | structure-and-value-sets.md |
 | OQ29 | Interface with the ontology dbt project (Guy's and St Thomas' AI centre): columns, id format, versioning. | Proposed shape: `value_set_id, value_set_version, code_system, code` | structure-and-value-sets.md |
 | OQ33 | Latency of the PDS date of death in the weekly commissioning PDS refresh, and of the civil registration. | Unknown; measure in the death pilot | owner, Dec 2026 |
+| OQ34 | Presenting `dp_quality_flags` per subscriber: same entitlement as the data points, and which columns (record keys)? | Foundation table only (known-gaps.md, item 19) | status-endings.md, section 3.8 |
+| OQ35 | Move the QOF diabetes examples to assertion mode and a `pooled` register (status-endings.md, section 6), changing their expected results? | Hand-written periods; `any_of`, `all_of`, `min_n` as before | status engine build, Dec 2026 |
+| OQ36 | Confirm the v0 status-resolution choices in known-gaps.md, items 10 to 18 (end dates, same-day order, flags, `can_reopen`, expiry). | Built as described there | status engine build, Dec 2026 |
 
 ## Resolved
 
@@ -60,3 +62,4 @@ are in [known-gaps.md](known-gaps.md).
 | R19 | Structure (was OQ30): certified ids `<domain>.<name>`, local ids `<icb>.<domain>.<name>`, folders matching, open domains with a generated catalogue, certification as a new definition with `supersedes`, convergence SQL generated outside definition folders. | 2026-12-04 |
 | R20 | The status contract gains a yes/no `has_quality_flags` column (was OQ32). | 2026-12-04 |
 | R21 | Interim value sets: seeds in `seeds/value_sets/` behind `dp_value_set()` and the generated `dp_value_sets` model; pinned versions are immutable (proposal decision 4, accepted with "go ahead"). | 2026-12-04 |
+| R22 | Status engine built (was OQ27 for death): status groups, assertion mode, `ended_by`, `end_precedence`, per-point expiry, `pooled` convergence with rank and `can_reopen`, implausible-evidence rules with `dp_quality_flags`, and `demographics.deceased` applied platform-wide, with smoking, CKD, death, pregnancy and expiry worked examples. | 2026-12-04 |

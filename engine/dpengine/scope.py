@@ -4,9 +4,11 @@ One pull request changes one owner's files. That keeps review routing (CODEOWNER
 partner-quorum check) unambiguous and stops a partner change from carrying platform changes with it.
 
 Scopes:
-  local:<icb>         models/definitions/local/<icb>/**, seeds/value_sets/local/<icb>/**
+  local:<icb>         models/definitions/local/<icb>/**, seeds/value_sets/local/<icb>/**,
+                      status_groups/local/<icb>/**
   subscription:<icb>  governance/subscriptions/<icb>.yml
-  certified           models/definitions/certified/**, seeds/value_sets/certified/**
+  certified           models/definitions/certified/**, seeds/value_sets/certified/**,
+                      status_groups/certified/**
   generated           dpengine output (checked by `dpengine generate --check`, not owned)
   changelog           CHANGELOG.md
   platform            everything else (engine, macros, foundation, presented, CI, governance, docs)
@@ -38,6 +40,10 @@ def classify(path: str) -> str:
     if parts[:3] in (_LOCAL, _VS_LOCAL) and len(parts) > 4:
         return f"local:{parts[3]}"
     if parts[:3] in (_CERTIFIED, _VS_CERTIFIED):
+        return "certified"
+    if parts[:2] == ("status_groups", "local") and len(parts) > 3:
+        return f"local:{parts[2]}"
+    if parts[:2] == ("status_groups", "certified"):
         return "certified"
     if parts[:2] == ("governance", "subscriptions") and len(parts) == 3 and p.suffix == ".yml":
         return f"subscription:{p.stem}"

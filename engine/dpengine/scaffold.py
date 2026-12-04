@@ -8,7 +8,7 @@ from . import contracts
 from .registry import ALL_TYPES
 
 _SQL_HINTS = {
-    "status": "-- One row per entity per period the status is presumed true.\n-- Set presumed_end to null while the status is open; use a valid end_reason when it ends.\n",
+    "status": "-- One row per evidencing record (an assertion): presumed_start = the clinical date, status_value\n-- one of the group's values, presumed_end and end_reason null, has_quality_flags false. The engine\n-- builds the periods and applies every ending (docs/design/status-endings.md).\n",
     "measurement": "-- One row per measurement. Keep the original value/unit and add the UCUM/SI standardised value/unit.\n",
     "relational": "-- One row per relationship: entity_key is the source entity, target_entity_key the target.\n",
     "accounting": "-- One row per entity per window. Anchor rolling windows on var('dp_as_of_date').\n",
@@ -51,7 +51,13 @@ def new_definition(
     group = f"      group: icb_{owner}\n" if klass == "local" else ""
     extra = ""
     if type_ == "status":
-        extra = "          status:\n            group: change_me\n            contesting_groups: [change_me]\n            expiry_days: null\n"
+        extra = (
+            "          status:\n"
+            "            group: change.me           # a status group in status_groups/\n"
+            "            mode: assertions           # one row per evidencing record; the engine builds periods\n"
+            "            # ended_by: [{id: change.me.ender, reason: terminating_clinical_event}]\n"
+            "            # expiry: {days: 365, from: last_evidence}   # or from: start\n"
+        )
     if type_ == "convergence":
         extra = (
             "          converges: status\n"

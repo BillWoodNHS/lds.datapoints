@@ -29,6 +29,7 @@ with src as (
     entity_type, entity_key, data_point_key,
     clinically_first_dated, recorded_date, lds_first_seen,
     presumed_start, presumed_end, end_reason,
+    case when has_quality_flags then 1 else 0 end as flagged,
     coalesce(presumed_end, {{ dp_far() }}) as eff_end
   from {{ ref(c.model) }}
   {{ 'union all' if not loop.last }}
@@ -71,6 +72,7 @@ comp as (
     min(recorded_date) as recorded_date,
     min(lds_first_seen) as lds_first_seen,
     max(case when eff_end = grp_end then end_reason end) as end_reason,
+    max(flagged) as flagged,
     {{ dbt.listagg('data_point_key', "'\",\"'") }} as point_keys
   from c_end
   group by component_id, entity_type, entity_key, grp
@@ -125,7 +127,7 @@ joined as (
   select
     o.entity_type, o.entity_key, o.out_start, o.out_end,
     c.component_id, c.e as comp_end, c.point_keys,
-    c.clinically_first_dated, c.recorded_date, c.lds_first_seen, c.end_reason
+    c.clinically_first_dated, c.recorded_date, c.lds_first_seen, c.end_reason, c.flagged
   from out_iv o
   join comp c
     on c.entity_type = o.entity_type
@@ -154,7 +156,8 @@ select
   min(recorded_date) as recorded_date,
   out_start as presumed_start,
   out_end as presumed_end,
-  case when out_end is not null then max(case when comp_end = out_end then end_reason end) end as end_reason
+  case when out_end is not null then max(case when comp_end = out_end then end_reason end) end as end_reason,
+  max(flagged) = 1 as has_quality_flags
 from joined
 group by entity_type, entity_key, out_start, out_end
 {% endmacro %}

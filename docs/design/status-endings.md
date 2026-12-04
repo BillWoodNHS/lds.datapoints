@@ -1,7 +1,10 @@
 # Data Points: How statuses end (proposal v0.2)
 
-Dec 4, 2026. Status: **the evidence-based model is adopted** (R8 to R10 in `docs/open-questions.md`);
-the details in section 7 still need decisions. Nothing here is built yet. It answers three
+Dec 4, 2026. Status: **adopted and built in v0** (R8 to R22 in `docs/open-questions.md`). The engine
+is `macros/dp_resolve_status.sql` (generated per point by `dpengine generate`), the worked examples
+are in `models/definitions/certified/` with expected results in `seeds/expected/`, and the choices
+made while building it are listed in `docs/known-gaps.md` (items 10 to 20). Where the build differs
+from this text, see section 8. It answers three
 questions from the owner, with the decisions already given folded in:
 
 1. Which end reason wins when several apply on the same day?
@@ -454,3 +457,18 @@ other sources, needs `pooled` for an any-source view.
 | 10 | Implausible evidence: `remap`, `ignore` and `accept` rules with a data-quality table (section 3.8) | **Decided** (R17) |
 | 11 | Death: PDS as the second-ranked source; date from the highest-ranked source; wrong records withdrawn by reading current state | **Decided** (R18); PDS latency to measure |
 | 12 | Add `has_quality_flags` to the status contract | Decided: yes (R20) |
+
+## 8. As built (v0)
+
+- **Endings by `ended_by`** end the status on the date the ender starts (as `qof_diabetes_gp` did
+  with its resolved code), not the day before. Contesting ends the day before (R12).
+- **Flags for unlisted transitions** (section 3.8 said "always flagged when listed rules exist"):
+  only when the group sets `unlisted: ignore`. With `unlisted: accept` an unlisted transition is an
+  ordinary change, such as quitting smoking, and flagging it would bury the real problems.
+- **Event-like enders** (pregnancy outcomes) are status points with a short expiry, so each event
+  starts its own period: `maternity.pregnancy_outcome.gp` expires 42 days after it starts.
+- **Ending settings of a pooled convergence** (`ended_by`, `end_precedence`, `expiry`) sit in its
+  `converge:` block; a definition's sit in its `status:` block.
+- **Death** comes from `governance/platform.yml` (`death_point`), and the death point is resolved
+  with `start_from: highest_rank` and a data point key without a date.
+- Everything else in known-gaps.md, items 10 to 20.

@@ -1,0 +1,6 @@
+# Platform-wide settings for the status engine (docs/design/status-endings.md).
+#
+# death_point: the certified data point whose start is an entity's date of death. Every status the
+# engine resolves ends on that date with entity_terminated, and evidence dated after it is ignored
+# and flagged. Leave it out to apply no death. The point itself, and its components, are exempt.
+death_point: demographics.deceased

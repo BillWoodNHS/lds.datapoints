@@ -14,9 +14,11 @@ from .registry import (
     CONVERGENCE_DIR,
     Definition,
     load_definitions,
+    load_platform,
     load_subscribers,
     load_subscriptions,
 )
+from .status_groups import load_status_groups
 from .value_sets import check_definitions as check_value_set_use
 from .value_sets import load_value_sets
 
@@ -39,6 +41,9 @@ def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]
     errors += _check_governance(root, by_id)
     errors += _check_superseded_ids(by_id)
     errors += guards.check_definition_files(root, {d.name for d in defs})
+    groups, group_errors = load_status_groups(root)
+    errors += group_errors
+    errors += _check_status_resolution(root, defs, by_id, groups)
     value_sets, vs_errors = load_value_sets(root)
     errors += vs_errors
     errors += check_value_set_use(root, defs, value_sets)
@@ -160,8 +165,8 @@ def _check_superseded_ids(by_id: dict[str, list[Definition]]) -> list[str]:
 def _references(d: Definition) -> list[tuple[str, str]]:
     """(kind, id) of every definition this one depends on."""
     refs = [("input", i) for i in d.dp.get("inputs", [])]
-    refs += [("component", c) for c in (d.dp.get("converge") or {}).get("components", [])]
-    refs += [("ended_by", e["id"]) for e in (d.dp.get("status") or {}).get("ended_by", [])]
+    refs += [("component", c) for c in d.component_ids]
+    refs += [("ended_by", e["id"]) for e in d.endings["ended_by"] or []]
     return refs
 
 
@@ -215,7 +220,7 @@ def _check_convergence(defs: list[Definition], by_id: dict[str, list[Definition]
             continue
         c = d.dp["converge"]
         where = f"{d.yml_path.name} [{d.name}]"
-        for comp in c["components"]:
+        for comp in d.component_ids:
             versions = by_id.get(comp)
             if not versions:
                 errs.append(f"{where}: component '{comp}' does not exist")
@@ -234,13 +239,133 @@ def _check_convergence(defs: list[Definition], by_id: dict[str, list[Definition]
             n = c.get("n")
             if n is None:
                 errs.append(f"{where}: rule min_n requires n")
-            elif n > len(c["components"]):
+            elif n > len(d.component_ids):
                 errs.append(f"{where}: n={n} exceeds the number of components")
         elif "n" in c:
             errs.append(f"{where}: n is only valid with rule min_n")
-        if d.id in c["components"]:
+        if d.id in d.component_ids:
             errs.append(f"{where}: a convergence cannot be its own component")
     return errs
+
+
+_LEGACY_STATUS_KEYS = ("contesting_groups", "expiry_days", "direction")
+_ENDING_KEYS = ("ended_by", "end_precedence", "expiry")
+
+
+def _may_use(user: Definition, owner_class: str, owner: str) -> bool:
+    """Certified points use certified things only; local points use certified ones or their own ICB's."""
+    if owner_class == "certified":
+        return True
+    return user.klass == "local" and owner == user.dp.get("owner")
+
+
+def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, groups: dict) -> list[str]:
+    """Status groups, assertion mode, endings and pooled convergence (docs/design/status-endings.md)."""
+    errs: list[str] = []
+    for d in defs:
+        where = f"{d.yml_path.name} [{d.name}]"
+        status = d.dp.get("status") or {}
+        conv = d.converge
+        if d.type == "status" and not d.is_assertions:
+            for k in _ENDING_KEYS:
+                if k in status:
+                    errs.append(f"{where}: status.{k} needs mode: assertions (the engine applies endings)")
+        if d.type == "convergence" and not d.is_pooled:
+            for k in (*_ENDING_KEYS, "group", "start_from"):
+                if k in conv:
+                    errs.append(f"{where}: converge.{k} is only for rule: pooled")
+            if any(isinstance(c, dict) and "can_reopen" in c for c in conv.get("components", [])):
+                errs.append(f"{where}: can_reopen is only for rule: pooled")
+        if not d.resolves:
+            if d.type == "convergence":
+                errs += _check_per_value_convergence(where, d, by_id, groups)
+            continue
+        if d.is_assertions:
+            for k in _LEGACY_STATUS_KEYS:
+                if k in status:
+                    errs.append(
+                        f"{where}: status.{k} is replaced by the status group file in mode: assertions"
+                    )
+        group = groups.get(d.status_group)
+        if group is None:
+            errs.append(f"{where}: status group '{d.status_group}' does not exist (status_groups/)")
+            continue
+        if not _may_use(d, group.klass, group.owner):
+            errs.append(
+                f"{where}: status group '{group.id}' belongs to {group.owner}; use a certified or your own"
+            )
+        endings = d.endings
+        if group.terminal and (endings["ended_by"] or endings["expiry"]):
+            errs.append(
+                f"{where}: group '{group.id}' is terminal: nothing may end it (no ended_by, no expiry)"
+            )
+        for e in endings["ended_by"] or []:
+            enders = by_id.get(e["id"])
+            if not enders:
+                errs.append(f"{where}: ended_by '{e['id']}' does not exist")
+                continue
+            x = enders[0]
+            if x.id == d.id:
+                errs.append(f"{where}: a point cannot end itself")
+            elif x.output_type != "status":
+                errs.append(
+                    f"{where}: ended_by '{x.id}' is a {x.output_type} point; only status points end others"
+                )
+            elif not _may_use(d, x.klass, x.dp.get("owner")):
+                errs.append(
+                    f"{where}: ended_by '{x.id}': a certified point may be ended only by certified points, "
+                    "a local point by certified points or its own ICB's"
+                )
+        if d.is_pooled:
+            if conv.get("start_from") == "highest_rank" and not group.terminal:
+                errs.append(
+                    f"{where}: start_from: highest_rank needs a terminal group (once started, never ends)"
+                )
+            for comp in d.component_ids:
+                versions = by_id.get(comp)
+                if versions and not versions[0].is_assertions:
+                    errs.append(
+                        f"{where}: pooled component '{comp}' must be a status definition in mode: assertions"
+                    )
+                elif versions and versions[0].status_group != group.id:
+                    errs.append(
+                        f"{where}: pooled component '{comp}' is in group '{versions[0].status_group}', not '{group.id}'"
+                    )
+                if versions and not _may_use(d, versions[0].klass, versions[0].dp.get("owner")):
+                    errs.append(f"{where}: component '{comp}' may not be used by a {d.klass} convergence")
+    errs += _check_death_point(root, by_id, groups)
+    return errs
+
+
+def _check_per_value_convergence(where: str, d: Definition, by_id: dict, groups: dict) -> list[str]:
+    """any_of / all_of / min_n converge one value: wrong for a group with several values (S1, K1)."""
+    for comp in d.component_ids:
+        versions = by_id.get(comp)
+        if versions and versions[0].is_assertions:
+            group = groups.get(versions[0].status_group)
+            if group is not None and len(group.values) > 1:
+                return [
+                    f"{where}: group '{group.id}' has several values; converging per value gives contradictory "
+                    "periods: use rule: pooled"
+                ]
+    return []
+
+
+def _check_death_point(root: Path, by_id: dict, groups: dict) -> list[str]:
+    death_id = load_platform(root).get("death_point")
+    if not death_id:
+        return []
+    where = f"governance/platform.yml: death_point '{death_id}'"
+    versions = by_id.get(death_id)
+    if not versions:
+        return [f"{where} does not exist"]
+    d = versions[0]
+    if d.klass != "certified" or not d.resolves:
+        return [f"{where} must be a certified status point resolved by the engine (assertions or pooled)"]
+    group = groups.get(d.status_group)
+    if group is not None and not group.terminal:
+        return [f"{where} must be in a terminal group"]
+    return []
 
 
 def _check_constellation(defs: list[Definition], by_id: dict[str, list[Definition]]) -> list[str]:

@@ -26,6 +26,7 @@ types:
     - {name: presumed_start,          data_type: date,    description: "Date the status is presumed to commence."}
     - {name: presumed_end,            data_type: date,    description: "Date the status is presumed to end. Null means open."}
     - {name: end_reason,              data_type: varchar, description: "progression | regression | contested_or_countermanded | entity_terminated | expiry | terminating_clinical_event | terminating_non_clinical_event. Null while open. Never 'departure_of_entity' (presentation only)."}
+    - {name: has_quality_flags,       data_type: boolean, description: "True when evidence behind the period was remapped or ignored by an implausible-evidence rule (dp_quality_flags)."}
 
   measurement:
     - {name: measurement_type,        data_type: varchar,   description: "Measurement type id (for example body_weight)."}

@@ -49,6 +49,7 @@ select
   min(rec_date) as recorded_date,
   min(d) as presumed_start,
   end_d as presumed_end,
-  case when end_d is not null then 'regression' end as end_reason
+  case when end_d is not null then 'regression' end as end_reason,
+  false as has_quality_flags
 from paired
 group by patient_id, end_d
