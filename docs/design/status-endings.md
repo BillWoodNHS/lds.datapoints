@@ -155,7 +155,7 @@ convergence, ranking and terminal statuses together.
 
 - **Sources, in proposed rank order:**
   1. the monthly civil registration of deaths;
-  2. the PDS date of death, if available to us (OQ31);
+  2. the PDS date of death (in the commissioning PDS data, refreshed weekly; latency to be measured);
   3. GP records (death recorded, or deregistration because of death);
   4. admitted patient care (discharge method: died);
   5. A&E, from ECDS (attendance outcome: died in department).
@@ -168,8 +168,16 @@ convergence, ranking and terminal statuses together.
   therefore built from the patient and the data point, not the date, so it stays stable.
 - **Evidence after death.** Any assertion in any group dated after the date of death is implausible
   (section 3.8). It is ignored and flagged, so it can't reopen or start a status. This also catches
-  records that were mis-linked to the patient. A record of a death that later proves wrong (activity
-  carries on, and no registration ever arrives) needs a rule of its own (OQ31).
+  records that were mis-linked to the patient.
+- **A wrong death record withdraws itself (R18).** The sources correct themselves: PDS and the civil
+  registration are fully reloaded each week, so a wrong record is simply absent from the next
+  load; GP data corrects the same record (business key), setting the death to null. The data point
+  needs no withdrawal logic of its own, provided every component reads the **current state** of
+  each record: the ingestion engine's `latest` model, leaving out records marked `__is_deleted`.
+  It must never read a history model (`continuum`). At the next full recompute the death
+  disappears, and the statuses it ended reopen. The ingestion history still holds the withdrawn
+  version, so a "death withdrawn" data-quality flag is possible later, by comparing `continuum` with
+  `latest`.
 - **Effect on other statuses.** The engine ends every open status at the date of death with
   `entity_terminated`. A point's `end_precedence` still decides a same-day tie, for example a
   terminating clinical event on the day of death.
@@ -289,8 +297,11 @@ unlisted: accept                    # transitions not listed: accept | ignore (a
 - The platform-wide rules always apply.
 - Which rules a certified group has is part of its certification review.
 
-Open: whether a presented status row should also show that its evidence was flagged, as a
-`has_quality_flags` column. That would change the status contract (OQ32).
+**On the status row too (OQ32, proposed).** Each status row gets a yes/no column,
+`has_quality_flags`: true when any evidence behind that period was remapped or ignored. An analyst
+counting ex-smokers can then see, or filter out, the periods resting on adjusted evidence, without
+having to know about or join the data-quality table. It adds one column to the status contract
+(every status table), which is cheapest to do before the pilot.
 
 ## 4. Assertions, not periods
 
@@ -440,6 +451,6 @@ other sources, needs `pooled` for an any-source view.
 | 7 | Per-source `can_reopen` in a convergence | **Decided** (R14) |
 | 8 | Expiry and its clock (`from: start` or `last_evidence`) set per data point | **Decided** (R15) |
 | 9 | `demographics.deceased`: an early certified, converged point, not a production prerequisite | **Decided** (R16) |
-| 10 | Implausible evidence: `remap`, `ignore` and `accept` rules with a data-quality table (section 3.8) | Proposed (OQ24) |
-| 11 | Death: date from the highest-ranked source, PDS as a source, and how a wrong death record is withdrawn | Proposed (OQ31) |
-| 12 | Show `has_quality_flags` on presented status rows | Open (OQ32) |
+| 10 | Implausible evidence: `remap`, `ignore` and `accept` rules with a data-quality table (section 3.8) | **Decided** (R17) |
+| 11 | Death: PDS as the second-ranked source; date from the highest-ranked source; wrong records withdrawn by reading current state | **Decided** (R18); PDS latency to measure |
+| 12 | Add `has_quality_flags` to the status contract | Proposed: yes (OQ32) |

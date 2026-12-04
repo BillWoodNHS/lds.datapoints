@@ -11,6 +11,8 @@
 - Status endings v0.2: decisions R11 to R16 (convergence rules, contested end date, same-source
   ties, `can_reopen`, per-point expiry, death as an early converged point); proposals for
   implausible evidence (section 3.8) and death (section 3.5).
+- Status endings: implausible-evidence rules adopted (R17); death withdrawal by reading current
+  state (R18); `has_quality_flags` proposed (OQ32).
 
 ## Unreleased
 - Docs: design documents in `docs/design/` with the repo's differences listed; `docs/checks.md`,

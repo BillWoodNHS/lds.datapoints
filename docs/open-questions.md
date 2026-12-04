@@ -30,13 +30,12 @@ are in [known-gaps.md](known-gaps.md).
 | OQ18 | **Supply chain:** pin GitHub Actions to commit SHAs, and lock transitive Python dependencies (pip-tools or uv)? | Actions by major tag, top-level Python pins; Dependabot for both | setup review, Dec 2026 |
 | OQ19 | Enforce the branch convention `dp/<owner>/<name>`? | Documented, not checked | architecture section 5 |
 | OQ20 | SQL lint renders on DuckDB. Also lint the Snowflake rendering once `dbt-snowflake` compiles without an account? | DuckDB only | setup review, Dec 2026 |
-| OQ24 | **Implausible evidence** (status-endings.md, section 3.8): per-group `remap`, `ignore` and `accept` rules, platform-wide rules (nothing after death, before birth or after loading), and a `dp_quality_flags` table presented with the same entitlement. | Proposal; today everything is accepted silently | status-endings.md, S2 |
 | OQ27 | **`demographics.deceased`**, an early certified, converged point (R16): sources and rank (civil registration, PDS, GP, admitted care, A&E). | Not built: a patient who dies shows `departure_of_entity` to every commissioner | status-endings.md, section 3.5 |
 | OQ28 | Value sets in a public repository: SNOMED CT and dm+d licensing (codes only, or descriptions too), and files over 500 KB. | Proposed: codes only; large sets wait for the ontology project | structure-and-value-sets.md |
 | OQ29 | Interface with the ontology dbt project (Guy's and St Thomas' AI centre): columns, id format, versioning. | Proposed shape: `value_set_id, value_set_version, code_system, code` | structure-and-value-sets.md |
 | OQ30 | **Structure** ([design/structure-and-value-sets.md](design/structure-and-value-sets.md)): id and folder scheme, certification as a new definition with `supersedes`, folders for status groups and value sets. | Proposal; current layout has no domain level under `local/<icb>/` and no folder checks | owner's questions, Dec 2026 |
-| OQ31 | Death details: date from the highest-ranked source (`start_from: highest_rank`); is the PDS date of death available to us as a source; how a wrong death record (no registration arrives, activity continues) is withdrawn. | Proposal | status-endings.md, section 3.5 |
-| OQ32 | Show a `has_quality_flags` column on presented status rows (changes the status contract)? | Open | status-endings.md, section 3.8 |
+| OQ32 | Add a yes/no `has_quality_flags` column to the status contract: true when any evidence behind a period was remapped or ignored (status-endings.md, section 3.8). | Proposed: yes, before the pilot | status-endings.md |
+| OQ33 | Latency of the PDS date of death in the weekly commissioning PDS refresh, and of the civil registration. | Unknown; measure in the death pilot | owner, Dec 2026 |
 
 ## Resolved
 
@@ -58,3 +57,5 @@ are in [known-gaps.md](known-gaps.md).
 | R14 | Each source in a convergence has a `can_reopen` setting. | 2026-12-04 |
 | R15 | Each data point sets its own expiry and whether the clock runs from the start or from the last evidence. | 2026-12-04 |
 | R16 | A certified death point is not a production prerequisite, but is an early implementation of the pattern, converging civil registration, GP, A&E and admitted care data. | 2026-12-04 |
+| R17 | Implausible evidence uses declared `remap`, `ignore` and `accept` rules (per status group, plus platform-wide rules), and every rule flags into a data-quality table. | 2026-12-04 |
+| R18 | Death: PDS date of death (weekly commissioning refresh) is a source, ranked second. Wrong death records withdraw themselves: PDS and civil registration are full reloads and GP corrects the same record, so components read current state only (`latest`, not `__is_deleted`). | 2026-12-04 |
