@@ -1,0 +1,9 @@
+# Runtime: the engine and dbt, pinned so every build (laptop, CI, pipelines) uses the same versions.
+# Dependabot proposes upgrades; run the full checks (`make ci`) before merging one.
+-e ./engine
+dbt-core==1.12.8
+dbt-duckdb==1.11.1
+duckdb==2.0.1
+PyYAML==6.0.4
+jsonschema==4.26.0
+# Snowflake targets add requirements-snowflake.txt.

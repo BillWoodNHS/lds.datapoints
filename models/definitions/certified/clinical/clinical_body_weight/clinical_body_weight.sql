@@ -25,5 +25,6 @@ select
   cast(null as varchar) as measuring_clinician,
   cast(null as varchar) as measuring_organisation
 from {{ source('olids', 'observation') }}
-where cast(snomed_code as varchar) = '27113001'
+where
+  cast(snomed_code as varchar) = '27113001'
   and result_unit in ('kg', 'lb')

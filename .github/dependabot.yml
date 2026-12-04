@@ -1,0 +1,13 @@
+# Weekly upgrade proposals for the pinned Python tools and the GitHub Actions. Each arrives as a
+# pull request and must pass the full checks like any other change.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: weekly}
+    groups:
+      dbt: {patterns: ["dbt-*", "duckdb"]}
+      lint: {patterns: ["ruff", "sqlfluff*", "yamllint", "pre-commit*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}

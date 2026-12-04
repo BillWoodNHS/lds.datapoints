@@ -4,3 +4,15 @@ logs/
 __pycache__/
 *.egg-info/
 .pytest_cache/
+.venv/
+.env
+*.duckdb
+*.duckdb.wal
+.coverage
+coverage.xml
+.ruff_cache/
+# dbt writes an anonymous user id here; it is per machine
+.user.yml
+# never commit keys
+*.p8
+*.pem

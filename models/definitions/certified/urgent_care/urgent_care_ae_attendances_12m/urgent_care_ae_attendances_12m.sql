@@ -1,9 +1,14 @@
 -- urgent_care.ae_attendances_12m (accounting, v1): A&E attendances in the 12 months to the as-of date.
 {% set as_of = "cast('" ~ var('dp_as_of_date') ~ "' as date)" %}
 with att as (
-  select id, patient_id, cast(arrival_date as date) as d, cast(loaded_at as timestamp) as loaded_at
+  select
+    id,
+    patient_id,
+    cast(arrival_date as date) as d,
+    cast(loaded_at as timestamp) as loaded_at
   from {{ source('ecds', 'attendances') }}
 )
+
 select
   {{ dp_key("'urgent_care.ae_attendances_12m'", 'patient_id', "cast(" ~ as_of ~ " as varchar)") }} as data_point_key,
   'urgent_care.ae_attendances_12m' as data_point_id,

@@ -1,13 +1,15 @@
 -- qof.diabetes.css (status, v1): diabetes evidenced by a community services contact coded with the QOF diabetes value set.
 with contacts as (
   select
-    c.id, c.patient_id,
+    c.id,
+    c.patient_id,
     cast(c.contact_date as date) as d,
     cast(c.loaded_at as timestamp) as loaded_at
-  from {{ source('css', 'contacts') }} c
-  join {{ source('reference', 'value_sets') }} v
+  from {{ source('css', 'contacts') }} as c
+  inner join {{ source('reference', 'value_sets') }} as v
     on v.code = cast(c.snomed_code as varchar) and v.value_set = 'qof_diabetes' and v.kind = 'dx'
 )
+
 select
   {{ dp_key("'qof.diabetes.css'", 'patient_id', 'cast(min(d) as varchar)') }} as data_point_key,
   'qof.diabetes.css' as data_point_id,

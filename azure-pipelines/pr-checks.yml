@@ -1,19 +1,31 @@
 # Azure DevOps PR validation (first home of the pipelines; mirrors .github/workflows/pr-checks.yml).
-# Snowflake-free: DuckDB and synthetic data. Make this a required build policy on main.
+# Snowflake-free: DuckDB and synthetic data, no variable groups, no secrets. Make this a required
+# build policy on main. Both pipelines call the Makefile, so the checks cannot drift apart.
 trigger: none
 pr:
   branches: {include: [main]}
 pool: {vmImage: ubuntu-latest}
+variables:
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
 steps:
+  - checkout: self
+    fetchDepth: 0                      # scope diffs against the target branch
+    persistCredentials: false
   - task: UsePythonVersion@0
     inputs: {versionSpec: "3.12"}
-  - script: pip install -e "engine[dev]" dbt-core dbt-duckdb pytest
-    displayName: Install
-  - script: pytest engine/tests -q
-    displayName: Engine tests
-  - script: dpengine generate --check && dpengine validate
-    displayName: Generated files current and definitions valid
-  - script: dbt build --profiles-dir . --target dev
-    displayName: Build on DuckDB
-  - script: dpengine validate --manifest target/manifest.json
-    displayName: Declared sources match dbt manifest
+  - script: pip install -r requirements-dev.txt
+    displayName: Install pinned tools
+  - script: make lint
+    displayName: Lint (ruff, sqlfluff, yamllint, hygiene, dpengine)
+  - script: make test
+    displayName: Engine tests with coverage floor
+  - script: make check
+    displayName: Generated files current; definitions, governance and guards valid
+  - script: make build
+    displayName: Build on DuckDB as nel; declared sources match the SQL
+  - script: make build-sel
+    displayName: Build on DuckDB as sel
+  - script: |
+      TARGET="$(System.PullRequest.TargetBranch)"
+      make scope BASE="origin/${TARGET#refs/heads/}"
+    displayName: One owner per change, with a CHANGELOG entry
