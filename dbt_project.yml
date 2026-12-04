@@ -1,0 +1,44 @@
+name: lds_datapoints
+version: 0.1.0
+config-version: 2
+profile: lds_datapoints
+
+model-paths: [models, sources]
+seed-paths: [seeds]
+test-paths: [tests]
+macro-paths: [macros]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # Anchor date for rolling accounting windows. In production the orchestrator passes the build date.
+  dp_as_of_date: "2026-12-01"
+  # LOCAL DEV ONLY: which subscriber's presented views to build on the DuckDB target.
+  # On Snowflake the subscriber is derived from CURRENT_ACCOUNT().
+  dp_subscriber: "nel"
+  # PLACEHOLDER for the per-subscriber key remap. Replace with the LDS mapping table (see docs/known-gaps.md).
+  dp_key_salt: "dev-salt-not-for-production"
+
+seeds:
+  lds_datapoints:
+    +schema: dp_expected
+    +quote_columns: false
+
+models:
+  lds_datapoints:
+    +materialized: table
+    foundation:
+      +schema: dp_foundation
+    generated:
+      +schema: dp_foundation
+    definitions:
+      +schema: dp_work
+    canonical:
+      +schema: dp_canonical
+    presented:
+      +materialized: view
+      +secure: true        # Snowflake secure views; ignored by DuckDB
+      prod:
+        +schema: dp_presented
+      uat:
+        +schema: dp_presented_uat

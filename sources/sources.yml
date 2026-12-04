@@ -1,0 +1,36 @@
+version: 2
+
+# In production these are the LDS Snowflake schemas. On the DuckDB dev target each table is a CSV in
+# data/synthetic via dbt-duckdb's external_location, so analysts can build and test without Snowflake.
+sources:
+  - name: olids
+    tables:
+      - name: observation
+        meta: {external_location: "data/synthetic/olids/observation.csv"}
+  - name: sus
+    tables:
+      - name: apc_spells
+        meta: {external_location: "data/synthetic/sus/apc_spells.csv"}
+  - name: css
+    tables:
+      - name: contacts
+        meta: {external_location: "data/synthetic/css/contacts.csv"}
+  - name: ecds
+    tables:
+      - name: attendances
+        meta: {external_location: "data/synthetic/ecds/attendances.csv"}
+  - name: pds
+    tables:
+      - name: patient_practice_history
+        meta: {external_location: "data/synthetic/pds/patient_practice_history.csv"}
+      - name: patient_lsoa_history
+        meta: {external_location: "data/synthetic/pds/patient_lsoa_history.csv"}
+  - name: reference
+    description: Reference data supplied by separate processes. Practice-to-ICB and LSOA-to-ICB are the CURRENT mappings.
+    tables:
+      - name: practice_icb
+        meta: {external_location: "data/synthetic/reference/practice_icb.csv"}
+      - name: lsoa_icb
+        meta: {external_location: "data/synthetic/reference/lsoa_icb.csv"}
+      - name: value_sets
+        meta: {external_location: "data/synthetic/reference/value_sets.csv"}

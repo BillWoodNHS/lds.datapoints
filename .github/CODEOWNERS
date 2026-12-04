@@ -1,0 +1,19 @@
+# Ownership. Branch rulesets require code-owner review; GitHub treats multi-team lines as ANY-ONE, so
+# "all partners must approve" is enforced by the partner-quorum check (governance/quorum.yml), not here.
+*                                   @lds-org/lds-datapoints-engine
+/engine/                            @lds-org/lds-datapoints-engine
+/macros/                            @lds-org/lds-datapoints-engine
+/governance/                        @lds-org/lds-datapoints-engine
+/azure-pipelines/                   @lds-org/lds-datapoints-engine
+/.github/                           @lds-org/lds-datapoints-engine
+/models/definitions/certified/      @lds-org/lds-datapoints-certifiers
+/models/definitions/local/nel/      @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
+/models/definitions/local/ncl/      @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
+/models/definitions/local/nwl/      @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
+/models/definitions/local/sel/      @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
+/models/definitions/local/swl/      @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
+/governance/subscriptions/nel.yml   @lds-org/lds-datapoints-nel
+/governance/subscriptions/ncl.yml   @lds-org/lds-datapoints-ncl
+/governance/subscriptions/nwl.yml   @lds-org/lds-datapoints-nwl
+/governance/subscriptions/sel.yml   @lds-org/lds-datapoints-sel
+/governance/subscriptions/swl.yml   @lds-org/lds-datapoints-swl

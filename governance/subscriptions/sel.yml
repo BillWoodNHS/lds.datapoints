@@ -1,0 +1,5 @@
+# SEL chooses not to receive NEL's local definition (worked example of a subscriber-owned opt-out).
+# Only LOCAL definitions can be excluded; certified definitions cannot.
+subscriber: sel
+exclude:
+  - nel.diabetes_frequent_ae

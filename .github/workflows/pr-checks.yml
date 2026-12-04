@@ -1,0 +1,20 @@
+# Snowflake-free pull request checks. Runs on DuckDB with synthetic data. Deployment stays in Azure DevOps for now.
+# Untrusted SQL guard: use pull_request (never pull_request_target), no secrets, read-only token.
+name: pr-checks
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e "engine[dev]" dbt-core dbt-duckdb pytest
+      - run: pytest engine/tests -q
+      - run: dpengine generate --check
+      - run: dpengine validate
+      - run: dbt build --profiles-dir . --target dev
+      - run: dpengine validate --manifest target/manifest.json

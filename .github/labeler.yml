@@ -1,0 +1,4 @@
+certified: ["models/definitions/certified/**"]
+local: ["models/definitions/local/**"]
+engine: ["engine/**", "macros/**"]
+governance: ["governance/**", ".github/**", "azure-pipelines/**"]

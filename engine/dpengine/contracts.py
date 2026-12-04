@@ -1,0 +1,30 @@
+"""Access to the column contracts."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+
+_PATH = Path(__file__).with_name("contracts.yml")
+_DOC = yaml.safe_load(_PATH.read_text())
+
+
+def envelope() -> list[dict]:
+    return list(_DOC["envelope"])
+
+
+def payload(type_: str) -> list[dict]:
+    return list(_DOC["types"][type_])
+
+
+def contract_columns(type_: str) -> list[dict]:
+    """Full column list for a base type (envelope first, then payload)."""
+    return envelope() + payload(type_)
+
+
+def canonical_metadata() -> list[dict]:
+    return list(_DOC["canonical_metadata"])
+
+
+def visibility_bound(type_: str) -> str:
+    return _DOC["visibility_bound"][type_]

@@ -1,0 +1,22 @@
+-- nel.diabetes_frequent_ae (constellation, v1), owner NEL: an open diabetes register status together with
+-- two or more A&E attendances in the last 12 months. Combines two other data points, so both are ref()'d.
+select
+  {{ dp_key("'nel.diabetes_frequent_ae'", 'st.entity_key') }} as data_point_key,
+  'nel.diabetes_frequent_ae' as data_point_id,
+  1 as definition_version,
+  'patient' as entity_type,
+  st.entity_key as entity_key,
+  'inferred' as derivation,
+  cast(null as double) as confidence,
+  '[[{"ref":"qof.diabetes.register","keys":["' || st.data_point_key || '"]},'
+    || '{"ref":"urgent_care.ae_attendances_12m","keys":["' || ae.data_point_key || '"]}]]' as lineage_evidence,
+  cast(greatest(st.lds_first_seen, ae.lds_first_seen) as timestamp) as lds_first_seen,
+  'flag' as result_kind,
+  'diabetes_with_frequent_ae' as result_value,
+  cast(null as double) as result_score,
+  cast('{{ var("dp_as_of_date") }}' as date) as valid_from,
+  cast(null as date) as valid_to
+from {{ ref('qof_diabetes_register') }} st
+join {{ ref('urgent_care_ae_attendances_12m') }} ae on ae.entity_key = st.entity_key
+where st.presumed_end is null
+  and ae.tally_value >= 2

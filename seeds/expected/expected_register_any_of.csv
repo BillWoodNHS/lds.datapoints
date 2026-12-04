@@ -1,0 +1,8 @@
+entity_key,presumed_start,presumed_end,end_reason
+p1,2018-03-01,,
+p2,2019-01-15,,
+p3,2022-09-09,,
+p5,2023-02-01,,
+p6,2015-01-01,2017-06-30,regression
+p6,2021-04-01,,
+p7,2021-05-01,,

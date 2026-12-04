@@ -1,0 +1,80 @@
+# Column contracts for every data point type (v0 DRAFT, semver'd with the engine).
+#
+# Every definition model must produce exactly these columns, in this order,
+# with these types. dbt enforces them with `contract: {enforced: true}`.
+# A convergence definition produces the contract of the type it converges.
+#
+# Types use portable names accepted by both DuckDB (local dev) and Snowflake.
+
+envelope:
+  - {name: data_point_key,     data_type: varchar,   description: "Stable surrogate key for the row (hash of definition id, entity, and the type's natural key)."}
+  - {name: data_point_id,      data_type: varchar,   description: "Definition id (meta.dp.id)."}
+  - {name: definition_version, data_type: integer,   description: "Version of the definition that produced the row."}
+  - {name: entity_type,        data_type: varchar,   description: "Entity type. 'patient' to start with."}
+  - {name: entity_key,         data_type: varchar,   description: "Core pseudonym of the entity. Remapped per subscriber at presentation."}
+  - {name: derivation,         data_type: varchar,   description: "observed | inferred | induced | converged."}
+  - {name: confidence,         data_type: double,    description: "Optional confidence marker, 0 to 1."}
+  - {name: lineage_evidence,   data_type: varchar,   description: "JSON array of evidence sets. Each set is an array of {ref, keys}. See docs/lineage.md."}
+  - {name: lds_first_seen,     data_type: timestamp, description: "When LDS first loaded the source record(s) evidencing the point. Derived from source load metadata, never from build time."}
+
+types:
+  status:
+    - {name: status_group,            data_type: varchar, description: "Status group (also the contesting group unless declared otherwise)."}
+    - {name: status_value,            data_type: varchar, description: "Status value within the group."}
+    - {name: clinically_first_dated,  data_type: date,    description: "Earliest clinical effective date of the evidence."}
+    - {name: recorded_date,           data_type: date,    description: "When the source system recorded the evidence."}
+    - {name: presumed_start,          data_type: date,    description: "Date the status is presumed to commence."}
+    - {name: presumed_end,            data_type: date,    description: "Date the status is presumed to end. Null means open."}
+    - {name: end_reason,              data_type: varchar, description: "progression | regression | contested_or_countermanded | entity_terminated | expiry | terminating_clinical_event | terminating_non_clinical_event. Null while open. Never 'departure_of_entity' (presentation only)."}
+
+  measurement:
+    - {name: measurement_type,        data_type: varchar,   description: "Measurement type id (for example body_weight)."}
+    - {name: original_value,          data_type: double,    description: "Value as recorded."}
+    - {name: original_unit,           data_type: varchar,   description: "Unit as recorded."}
+    - {name: std_value,               data_type: double,    description: "Value converted to UCUM/SI."}
+    - {name: std_unit,                data_type: varchar,   description: "UCUM/SI unit of std_value."}
+    - {name: numerator,               data_type: double,    description: "Numerator where the value is a ratio."}
+    - {name: denominator,             data_type: double,    description: "Denominator where the value is a ratio."}
+    - {name: multiplier,              data_type: double,    description: "Multiplier where relevant."}
+    - {name: measured_at,             data_type: timestamp, description: "When the measure was taken."}
+    - {name: recorded_at,             data_type: timestamp, description: "When the measure was recorded."}
+    - {name: measuring_clinician,     data_type: varchar,   description: "Optional measuring clinician or team."}
+    - {name: measuring_organisation,  data_type: varchar,   description: "Optional organisation responsible for the measurement."}
+
+  relational:
+    - {name: target_entity_type,      data_type: varchar, description: "Type of the target entity."}
+    - {name: target_entity_key,       data_type: varchar, description: "Key of the target entity. entity_key is the source entity."}
+    - {name: relationship_type,       data_type: varchar, description: "Relationship type. Direction is source (entity_key) to target."}
+    - {name: start_date,              data_type: date,    description: "Start of the relationship."}
+    - {name: end_date,                data_type: date,    description: "End of the relationship. Null means open."}
+
+  accounting:
+    - {name: measure,                 data_type: varchar, description: "What is tallied (for example ae_attendances_12m)."}
+    - {name: window_start,            data_type: date,    description: "Start of the window."}
+    - {name: window_end,              data_type: date,    description: "End of the window (the as-of date for rolling windows)."}
+    - {name: tally_value,             data_type: double,  description: "Count or sum."}
+    - {name: tally_unit,              data_type: varchar, description: "Unit of the tally."}
+
+  constellation:
+    - {name: result_kind,             data_type: varchar, description: "flag | segment | score."}
+    - {name: result_value,            data_type: varchar, description: "Flag name or segment label."}
+    - {name: result_score,            data_type: double,  description: "Score where result_kind is score."}
+    - {name: valid_from,              data_type: date,    description: "Start of validity."}
+    - {name: valid_to,                data_type: date,    description: "End of validity. Null means open."}
+
+# Columns the engine appends in the canonical tables (not part of definition models).
+canonical_metadata:
+  - {name: definition_class,      data_type: varchar}
+  - {name: definition_owner,      data_type: varchar}
+  - {name: definition_stage,      data_type: varchar}
+  - {name: definition_role,       data_type: varchar}
+  - {name: definition_visibility, data_type: varchar}
+
+# Date column used to test a point against the end of a patient's relationship
+# to a commissioner (visibility bound). See docs/known-gaps.md, item 1.
+visibility_bound:
+  status:        presumed_start
+  measurement:   "cast(measured_at as date)"
+  relational:    start_date
+  accounting:    window_end
+  constellation: valid_from

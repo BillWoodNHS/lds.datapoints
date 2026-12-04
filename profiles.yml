@@ -1,0 +1,51 @@
+# Use with:  dbt <command> --profiles-dir .
+#
+# dev  : local DuckDB with the synthetic data in data/synthetic. No credentials needed.
+# pr   : LDS Snowflake account, schema per pull request (set DP_PR_SCHEMA), restricted sample data.
+# uat  : LDS Snowflake account, UAT stream.
+# prod : LDS Snowflake account, production stream.
+#
+# The Snowflake targets are placeholders for the pipelines in azure-pipelines/ and have not been
+# run against a real account yet (see docs/known-gaps.md).
+
+lds_datapoints:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: target/dev.duckdb
+      schema: dev
+      threads: 4
+
+    pr:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'LDS_DP_PR_BUILD') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'LDS_DP_PR_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'LDS_DATAPOINTS') }}"
+      schema: "{{ env_var('DP_PR_SCHEMA', 'pr_sandbox') }}"
+      threads: 4
+
+    uat:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'LDS_DP_BUILD') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'LDS_DP_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'LDS_DATAPOINTS') }}"
+      schema: dp
+      threads: 8
+
+    prod:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'LDS_DP_BUILD') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'LDS_DP_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'LDS_DATAPOINTS') }}"
+      schema: dp
+      threads: 8

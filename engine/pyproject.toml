@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dpengine"
+version = "0.1.0"
+description = "Validator, generators and scaffolder for the lds.datapoints dbt project (v0, vendored; to move to lds.core.engine)."
+requires-python = ">=3.10"
+dependencies = ["pyyaml>=6", "jsonschema>=4.18"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+dpengine = "dpengine.cli:main"
+
+[tool.setuptools]
+packages = ["dpengine"]
+
+[tool.setuptools.package-data]
+dpengine = ["contracts.yml", "dp_meta.schema.json"]

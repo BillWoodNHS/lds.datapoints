@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meta.dp block of a data point definition",
+  "type": "object",
+  "required": ["id", "type", "class", "owner", "version", "stage"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"},
+    "type": {"enum": ["status", "measurement", "relational", "accounting", "constellation", "convergence"]},
+    "class": {"enum": ["local", "certified"]},
+    "owner": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "version": {"type": "integer", "minimum": 1},
+    "stage": {"enum": ["uat", "local", "certified", "deprecated"]},
+    "role": {"enum": ["component", "standalone"]},
+    "visibility": {"enum": ["visible", "hidden"]},
+    "description": {"type": "string"},
+    "sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"}
+    },
+    "inputs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"}
+    },
+    "terminology": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["system", "value_set", "pinned_version"],
+        "additionalProperties": false,
+        "properties": {
+          "system": {"type": "string"},
+          "value_set": {"type": "string"},
+          "pinned_version": {"type": "string"}
+        }
+      }
+    },
+    "time_columns": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clinical_date": {"type": "string"},
+        "recorded_date": {"type": "string"}
+      }
+    },
+    "status": {
+      "type": "object",
+      "required": ["group"],
+      "additionalProperties": false,
+      "properties": {
+        "group": {"type": "string"},
+        "contesting_groups": {"type": "array", "items": {"type": "string"}},
+        "expiry_days": {"type": ["integer", "null"], "minimum": 1},
+        "direction": {"type": "string"}
+      }
+    },
+    "converges": {"enum": ["status"]},
+    "converge": {
+      "type": "object",
+      "required": ["components", "rule"],
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"}
+        },
+        "rule": {"enum": ["any_of", "all_of", "min_n"]},
+        "n": {"type": "integer", "minimum": 2},
+        "output": {
+          "type": "object",
+          "required": ["status_group", "status_value"],
+          "additionalProperties": false,
+          "properties": {
+            "status_group": {"type": "string"},
+            "status_value": {"type": "string"}
+          }
+        }
+      }
+    },
+    "pmi": {
+      "type": "object",
+      "required": ["promote"],
+      "additionalProperties": false,
+      "properties": {
+        "promote": {"type": "boolean"},
+        "columns": {
+          "type": "array",
+          "items": {"enum": ["status_value", "presumed_start", "clinically_first_dated"]}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"type": {"const": "status"}}, "required": ["type"]},
+      "then": {"required": ["status", "sources"]}
+    },
+    {
+      "if": {"properties": {"type": {"enum": ["measurement", "relational", "accounting"]}}, "required": ["type"]},
+      "then": {"required": ["sources"]}
+    },
+    {
+      "if": {"properties": {"type": {"const": "constellation"}}, "required": ["type"]},
+      "then": {"required": ["inputs"]}
+    },
+    {
+      "if": {"properties": {"type": {"const": "convergence"}}, "required": ["type"]},
+      "then": {"required": ["converges", "converge"], "properties": {"converge": {"required": ["output"]}}}
+    },
+    {
+      "if": {"properties": {"class": {"const": "local"}}, "required": ["class"]},
+      "then": {"properties": {"stage": {"enum": ["uat", "local", "deprecated"]}}}
+    },
+    {
+      "if": {"properties": {"class": {"const": "certified"}}, "required": ["class"]},
+      "then": {"properties": {"stage": {"enum": ["uat", "certified", "deprecated"]}}}
+    }
+  ]
+}

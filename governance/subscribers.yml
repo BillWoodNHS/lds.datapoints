@@ -1,0 +1,9 @@
+# Subscribers (partner ICBs). v0 PLACEHOLDERS: commissioner ids must match the ids used in the PDS commissioning
+# data and in reference.practice_icb / reference.lsoa_icb; account names are the subscriber Snowflake accounts
+# that call the presented views (matched with CURRENT_ACCOUNT()).
+subscribers:
+  - {id: nel, name: North East London ICB,   commissioner_id: NEL, accounts: [NEL_ICB_ACCOUNT], github_team: lds-datapoints-nel}
+  - {id: ncl, name: North Central London ICB, commissioner_id: NCL, accounts: [NCL_ICB_ACCOUNT], github_team: lds-datapoints-ncl}
+  - {id: nwl, name: North West London ICB,   commissioner_id: NWL, accounts: [NWL_ICB_ACCOUNT], github_team: lds-datapoints-nwl}
+  - {id: sel, name: South East London ICB,   commissioner_id: SEL, accounts: [SEL_ICB_ACCOUNT], github_team: lds-datapoints-sel}
+  - {id: swl, name: South West London ICB,   commissioner_id: SWL, accounts: [SWL_ICB_ACCOUNT], github_team: lds-datapoints-swl}

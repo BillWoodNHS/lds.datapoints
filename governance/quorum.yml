@@ -1,0 +1,7 @@
+# Which partner teams must approve which kind of change (read by the partner-quorum check; v0 placeholder).
+certify_new_definition:
+  required_teams: all_subscribers     # every subscriber team must approve
+change_existing_certified_rule:
+  required_teams: all_subscribers
+local_definition:
+  required_teams: [owner]             # the owning subscriber's team plus LDS data engineering

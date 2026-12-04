@@ -1,0 +1,11 @@
+version: 2
+seeds:
+  - name: expected_register_any_of
+    config: &cfg
+      column_types: {entity_key: varchar, presumed_start: date, presumed_end: date, end_reason: varchar}
+  - name: expected_register_min2
+    config: *cfg
+  - name: expected_register_all
+    config: *cfg
+  - name: expected_nel_register_presented
+    config: *cfg

@@ -1,0 +1,19 @@
+# Azure DevOps PR validation (first home of the pipelines; mirrors .github/workflows/pr-checks.yml).
+# Snowflake-free: DuckDB and synthetic data. Make this a required build policy on main.
+trigger: none
+pr:
+  branches: {include: [main]}
+pool: {vmImage: ubuntu-latest}
+steps:
+  - task: UsePythonVersion@0
+    inputs: {versionSpec: "3.12"}
+  - script: pip install -e "engine[dev]" dbt-core dbt-duckdb pytest
+    displayName: Install
+  - script: pytest engine/tests -q
+    displayName: Engine tests
+  - script: dpengine generate --check && dpengine validate
+    displayName: Generated files current and definitions valid
+  - script: dbt build --profiles-dir . --target dev
+    displayName: Build on DuckDB
+  - script: dpengine validate --manifest target/manifest.json
+    displayName: Declared sources match dbt manifest

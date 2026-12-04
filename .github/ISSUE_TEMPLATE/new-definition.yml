@@ -1,0 +1,15 @@
+name: Propose a data point definition
+description: Start the conversation before building.
+body:
+  - type: input
+    attributes: {label: Proposed id (dotted, lowercase), placeholder: qof.diabetes.register}
+    validations: {required: true}
+  - type: dropdown
+    attributes: {label: Type, options: [status, measurement, relational, accounting, constellation, convergence]}
+    validations: {required: true}
+  - type: dropdown
+    attributes: {label: Class, options: [local, certified]}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: Clinical or analytic purpose and contributing datasets}
+    validations: {required: true}

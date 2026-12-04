@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: urgent_care_ae_attendances_12m
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: urgent_care.ae_attendances_12m
+          type: accounting
+          class: certified
+          owner: lds
+          version: 1
+          stage: certified
+          role: standalone
+          visibility: visible   # visible | hidden (hidden: building block only)
+          sources: [ecds.attendances]
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: measure
+        data_type: varchar
+      - name: window_start
+        data_type: date
+      - name: window_end
+        data_type: date
+      - name: tally_value
+        data_type: double
+      - name: tally_unit
+        data_type: varchar

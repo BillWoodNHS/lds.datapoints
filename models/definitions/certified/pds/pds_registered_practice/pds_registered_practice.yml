@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: pds_registered_practice
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: pds.registered_practice
+          type: relational
+          class: certified
+          owner: lds
+          version: 1
+          stage: certified
+          role: standalone
+          visibility: visible   # visible | hidden (hidden: building block only)
+          sources: [pds.patient_practice_history]
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: target_entity_type
+        data_type: varchar
+      - name: target_entity_key
+        data_type: varchar
+      - name: relationship_type
+        data_type: varchar
+      - name: start_date
+        data_type: date
+      - name: end_date
+        data_type: date

@@ -1,0 +1,33 @@
+# Streams are selected by folder, because the generated canonical unions already contain
+# exactly the definitions that belong in each stream:
+#   prod : only versions in stage local/certified
+#   uat  : those plus versions in stage uat (candidates), built into *_uat schemas
+# Not using state:modified, in line with the existing platform decision (dynamic table cost,
+# learning curve).
+
+selectors:
+  - name: prod_stream
+    description: "Production: foundation, active definitions, canonical unions, presented views."
+    definition:
+      union:
+        - method: path
+          value: models/foundation
+        - method: path
+          value: models/canonical/prod
+          parents: true
+        - method: path
+          value: models/presented/prod
+          parents: true
+
+  - name: uat_stream
+    description: "UAT: foundation, every non-deprecated definition, UAT canonical unions and presented views."
+    definition:
+      union:
+        - method: path
+          value: models/foundation
+        - method: path
+          value: models/canonical/uat
+          parents: true
+        - method: path
+          value: models/presented/uat
+          parents: true

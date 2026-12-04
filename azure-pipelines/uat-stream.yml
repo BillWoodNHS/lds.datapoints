@@ -1,0 +1,11 @@
+# Builds the UAT stream (candidate definitions) in the LDS UAT database on merge to main. PLACEHOLDER connection values.
+trigger: {branches: {include: [main]}}
+pool: {vmImage: ubuntu-latest}
+variables:
+  - group: lds-datapoints-uat      # SNOWFLAKE_* secrets live in the variable group, not the repo
+steps:
+  - task: UsePythonVersion@0
+    inputs: {versionSpec: "3.12"}
+  - script: pip install -e engine dbt-core dbt-snowflake
+  - script: dbt build --profiles-dir . --target uat --selector uat_stream
+    displayName: dbt build (UAT stream)
