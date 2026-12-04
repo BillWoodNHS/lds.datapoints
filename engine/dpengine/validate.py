@@ -1,4 +1,5 @@
 """Validation of definitions, governance files and (optionally) the dbt manifest."""
+
 from __future__ import annotations
 
 import json
@@ -7,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from . import contracts
+from . import contracts, guards
 from .registry import (
     ACTIVE_STAGES,
     Definition,
@@ -33,6 +34,7 @@ def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]
     errors += _check_convergence(defs, by_id)
     errors += _check_constellation(defs, by_id)
     errors += _check_governance(root, by_id)
+    errors += guards.check_definition_files(root, {d.name for d in defs})
 
     if manifest_path is not None:
         errors += _check_manifest(defs, manifest_path)
@@ -68,7 +70,9 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
     if d.version > 1:
         expected += f"_v{d.version}"
     if d.name != expected:
-        errs.append(f"{where}: model name must be '{expected}' (id with dots as underscores, _v<N> for version > 1)")
+        errs.append(
+            f"{where}: model name must be '{expected}' (id with dots as underscores, _v<N> for version > 1)"
+        )
 
     # Contract columns
     out_type = d.output_type
@@ -80,9 +84,11 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
             f"(expected {[c['name'] for c in want]}, found {[c['name'] for c in have]})"
         )
     else:
-        for h, w in zip(have, want):
+        for h, w in zip(have, want, strict=True):
             if h["data_type"] != w["data_type"]:
-                errs.append(f"{where}: column '{h['name']}' type '{h['data_type']}' != contract '{w['data_type']}'")
+                errs.append(
+                    f"{where}: column '{h['name']}' type '{h['data_type']}' != contract '{w['data_type']}'"
+                )
 
     # Status extras
     if d.type == "status":
@@ -116,7 +122,9 @@ def _check_versions(defs: list[Definition]) -> list[str]:
             errs.append(f"{id_}: duplicate version numbers {sorted(versions)}")
         active = [d for d in group if d.stage in ACTIVE_STAGES]
         if len(active) > 1:
-            errs.append(f"{id_}: more than one active version ({[d.version for d in active]}); exactly one local/certified version allowed")
+            errs.append(
+                f"{id_}: more than one active version ({[d.version for d in active]}); exactly one local/certified version allowed"
+            )
         for attr, label in (("type", "type"), ("klass", "class"), ("output_type", "converged type")):
             if len({getattr(d, attr) for d in group}) > 1:
                 errs.append(f"{id_}: versions disagree on {label}")
@@ -139,7 +147,9 @@ def _check_convergence(defs: list[Definition], by_id: dict[str, list[Definition]
                 errs.append(f"{where}: component '{comp}' does not exist")
                 continue
             if versions[0].type != d.dp["converges"]:
-                errs.append(f"{where}: component '{comp}' is '{versions[0].type}', expected '{d.dp['converges']}'")
+                errs.append(
+                    f"{where}: component '{comp}' is '{versions[0].type}', expected '{d.dp['converges']}'"
+                )
             if versions[0].role != "component":
                 errs.append(f"{where}: component '{comp}' must have role: component")
             if d.is_active and not any(v.is_active for v in versions):
@@ -183,7 +193,9 @@ def _check_governance(root: Path, by_id: dict[str, list[Definition]]) -> list[st
             if not versions:
                 errs.append(f"governance/subscriptions/{sub}.yml: '{id_}' is not a defined data point")
             elif any(v.klass != "local" for v in versions):
-                errs.append(f"governance/subscriptions/{sub}.yml: '{id_}' is certified and cannot be excluded")
+                errs.append(
+                    f"governance/subscriptions/{sub}.yml: '{id_}' is certified and cannot be excluded"
+                )
     return errs
 
 
@@ -196,7 +208,9 @@ def _check_manifest(defs: list[Definition], manifest_path: Path) -> list[str]:
     for d in defs:
         if d.type == "convergence":
             continue
-        node = next((n for n in nodes.values() if n["resource_type"] == "model" and n["name"] == d.name), None)
+        node = next(
+            (n for n in nodes.values() if n["resource_type"] == "model" and n["name"] == d.name), None
+        )
         if node is None:
             errs.append(f"{d.name}: not found in dbt manifest (run `dbt parse` first)")
             continue

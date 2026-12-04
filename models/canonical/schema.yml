@@ -1,19 +1,50 @@
 version: 2
 
+# Hand-written tests on the generated canonical tables. They enforce two rules for every
+# definition at once: lineage on every row, and no departure_of_entity in canonical data
+# (it is applied only at presentation, per subscriber).
 models:
   - name: dp_canonical_status
+    columns: &status
+      - name: data_point_key
+        data_tests: [not_null]
+      - name: entity_key
+        data_tests: [not_null]
+      - name: lineage_evidence
+        data_tests: [not_null]
+      - name: end_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - progression
+                  - regression
+                  - contested_or_countermanded
+                  - entity_terminated
+                  - expiry
+                  - terminating_clinical_event
+                  - terminating_non_clinical_event
+  - name: dp_canonical_status_uat
+    columns: *status
+  - name: dp_canonical_measurement
     columns: &keys
       - name: data_point_key
-        tests: [not_null]
+        data_tests: [not_null]
       - name: entity_key
-        tests: [not_null]
-  - name: dp_canonical_status_uat
-    columns: *keys
-  - name: dp_canonical_measurement
+        data_tests: [not_null]
+      - name: lineage_evidence
+        data_tests: [not_null]
+  - name: dp_canonical_measurement_uat
     columns: *keys
   - name: dp_canonical_relational
     columns: *keys
+  - name: dp_canonical_relational_uat
+    columns: *keys
   - name: dp_canonical_accounting
     columns: *keys
+  - name: dp_canonical_accounting_uat
+    columns: *keys
   - name: dp_canonical_constellation
+    columns: *keys
+  - name: dp_canonical_constellation_uat
     columns: *keys

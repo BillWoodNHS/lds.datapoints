@@ -2,12 +2,14 @@
 -- Hospital data has no resolution event, so the period is open from the first spell.
 with spells as (
   select
-    id, patient_id,
+    id,
+    patient_id,
     cast(admission_date as date) as d,
     cast(loaded_at as timestamp) as loaded_at
   from {{ source('sus', 'apc_spells') }}
   where substr(primary_diagnosis_icd10, 1, 3) in ('E10', 'E11', 'E12', 'E13', 'E14')
 )
+
 select
   {{ dp_key("'qof.diabetes.sus'", 'patient_id', 'cast(min(d) as varchar)') }} as data_point_key,
   'qof.diabetes.sus' as data_point_id,

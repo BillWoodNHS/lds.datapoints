@@ -1,4 +1,5 @@
 """Access to the column contracts."""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,0 +1,81 @@
+# Every hook runs a tool pinned in requirements-dev.txt from your active virtualenv (`make setup`),
+# so local runs and CI (`make lint`) use the same versions. Generated files are excluded from the
+# fixers: `dpengine generate --check` owns them.
+default_install_hook_types: [pre-commit]
+exclude: ^(target|logs|dbt_packages|\.venv)/
+repos:
+  - repo: local
+    hooks:
+      # ---- hygiene and secrets
+      - id: check-added-large-files
+        name: no files over 500 KB
+        entry: check-added-large-files --maxkb=500
+        language: system
+      - id: detect-private-key
+        name: no private keys
+        entry: detect-private-key
+        language: system
+        types: [text]
+      - id: check-merge-conflict
+        name: no merge conflict markers
+        entry: check-merge-conflict
+        language: system
+        types: [text]
+      - id: check-case-conflict
+        name: no file names that differ only by case
+        entry: check-case-conflict
+        language: system
+      - id: end-of-file-fixer
+        name: files end with one newline
+        entry: end-of-file-fixer
+        language: system
+        types: [text]
+        exclude: ^(data|seeds)/|^models/canonical/(prod|uat)/|^models/generated/|^macros/generated/
+      - id: trailing-whitespace
+        name: no trailing whitespace
+        entry: trailing-whitespace-fixer --markdown-linebreak-ext=md
+        language: system
+        types: [text]
+        exclude: ^(data|seeds)/|^models/canonical/(prod|uat)/|^models/generated/|^macros/generated/
+      - id: mixed-line-ending
+        name: LF line endings
+        entry: mixed-line-ending --fix=lf
+        language: system
+        types: [text]
+      # ---- Python (engine)
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types: [python]
+      # ---- YAML and SQL
+      - id: yamllint
+        name: yamllint
+        entry: yamllint --strict
+        language: system
+        types: [yaml]
+      - id: sqlfluff
+        name: sqlfluff lint (hand-written models)
+        entry: sqlfluff lint
+        language: system
+        files: ^models/.*\.sql$
+        exclude: ^models/(canonical|generated)/
+        require_serial: true
+      # ---- dpengine
+      - id: dpengine-generate-check
+        name: generated files are current
+        entry: dpengine generate --check
+        language: system
+        pass_filenames: false
+        files: ^(models|macros|governance|engine)/
+      - id: dpengine-validate
+        name: definitions, governance and guards
+        entry: dpengine validate
+        language: system
+        pass_filenames: false
+        files: ^(models|governance|engine|data)/

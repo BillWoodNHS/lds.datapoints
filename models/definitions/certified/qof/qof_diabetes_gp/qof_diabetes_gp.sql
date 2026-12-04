@@ -2,23 +2,37 @@
 -- A diagnosis code starts a period; the next resolved code after it ends the period (regression).
 with obs as (
   select
-    o.id, o.patient_id,
+    o.id,
+    o.patient_id,
     cast(o.clinical_effective_date as date) as d,
     cast(o.recorded_date as date) as rec_date,
     cast(o.loaded_at as timestamp) as loaded_at,
     v.kind
-  from {{ source('olids', 'observation') }} o
-  join {{ source('reference', 'value_sets') }} v
+  from {{ source('olids', 'observation') }} as o
+  inner join {{ source('reference', 'value_sets') }} as v
     on v.code = cast(o.snomed_code as varchar) and v.value_set = 'qof_diabetes'
 ),
-dx as (select * from obs where kind = 'dx'),
-res as (select * from obs where kind = 'resolved'),
+
+dx as (
+  select * from obs
+  where kind = 'dx'
+),
+
+res as (
+  select * from obs
+  where kind = 'resolved'
+),
+
 paired as (
   select
     dx.*,
-    (select min(r.d) from res r where r.patient_id = dx.patient_id and r.d > dx.d) as end_d
+    (
+      select min(r.d) from res as r
+      where r.patient_id = dx.patient_id and r.d > dx.d
+    ) as end_d
   from dx
 )
+
 select
   {{ dp_key("'qof.diabetes.gp'", 'patient_id', 'cast(min(d) as varchar)') }} as data_point_key,
   'qof.diabetes.gp' as data_point_id,

@@ -1,12 +1,14 @@
 # Ownership. Branch rulesets require code-owner review; GitHub treats multi-team lines as ANY-ONE, so
 # "all partners must approve" is enforced by the partner-quorum check (governance/quorum.yml), not here.
+# PLACEHOLDER team names: not connected until the repository is in its organisation
+# (docs/placeholders.md, docs/open-questions.md OQ1 and OQ3). Keep in step with engine/dpengine/scope.py.
 *                                   @lds-org/lds-datapoints-engine
 /engine/                            @lds-org/lds-datapoints-engine
 /macros/                            @lds-org/lds-datapoints-engine
 /governance/                        @lds-org/lds-datapoints-engine
 /azure-pipelines/                   @lds-org/lds-datapoints-engine
 /.github/                           @lds-org/lds-datapoints-engine
-/models/definitions/certified/      @lds-org/lds-datapoints-certifiers
+/models/definitions/certified/      @lds-org/lds-datapoints-certifiers @lds-org/lds-datapoints-engine
 /models/definitions/local/nel/      @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
 /models/definitions/local/ncl/      @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
 /models/definitions/local/nwl/      @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine

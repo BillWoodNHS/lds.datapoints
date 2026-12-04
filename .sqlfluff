@@ -1,0 +1,40 @@
+# SQL lint for hand-written models. The dbt templater renders against the DuckDB dev target
+# (no Snowflake connection is needed), so the duckdb dialect parses what it renders.
+# Generated folders are excluded in .sqlfluffignore; generated convergence models are rendered
+# from an engine macro and linted like any other model.
+[sqlfluff]
+templater = dbt
+dialect = duckdb
+max_line_length = 120
+# Rule codes are listed in docs/linting.md. All rules apply; exceptions are below.
+
+[sqlfluff:templater:dbt]
+project_dir = .
+profiles_dir = .
+profile = lds_datapoints
+target = dev
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 2
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit
+[sqlfluff:rules:ambiguous.join]
+fully_qualify_join_types = both
+
+[sqlfluff:rules:layout.long_lines]
+ignore_comment_lines = True

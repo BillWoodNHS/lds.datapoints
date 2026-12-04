@@ -3,6 +3,7 @@
 Generated files are committed. CI runs `dpengine generate --check` and fails if
 the committed output differs from what the engine would write now.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -41,7 +42,9 @@ def _values_select(columns: list[tuple[str, str]], rows: list[tuple]) -> str:
             return str(v)
         return _q(v)
 
-    body = ",\n  ".join("(" + ", ".join(lit(v, t) for v, (_, t) in zip(r, columns)) + ")" for r in rows)
+    body = ",\n  ".join(
+        "(" + ", ".join(lit(v, t) for v, (_, t) in zip(r, columns, strict=True)) + ")" for r in rows
+    )
     names = ", ".join(n for n, _ in columns)
     casts = ",\n  ".join(f"cast({n} as {t}) as {n}" for n, t in columns)
     return f"select\n  {casts}\nfrom (values\n  {body}\n) as t({names})\n"
@@ -60,7 +63,8 @@ def render_contract_macros() -> str:
 
     names = {t: "[" + ", ".join(_q(c["name"]) for c in cs) + "]" for t, cs in cols.items()}
     types = {
-        t: "{" + ", ".join(f"{_q(c['name'])}: {_q(c['data_type'])}" for c in cs) + "}" for t, cs in cols.items()
+        t: "{" + ", ".join(f"{_q(c['name'])}: {_q(c['data_type'])}" for c in cs) + "}"
+        for t, cs in cols.items()
     }
     return (
         HEADER_JINJA
@@ -71,7 +75,9 @@ def render_contract_macros() -> str:
         + f"  {{{{ return({jdict(types)}[type]) }}}}\n"
         + "{% endmacro %}\n\n"
         + "{% macro dp_metadata_columns() %}\n"
-        + "  {{ return([" + ", ".join(_q(m["name"]) for m in meta) + "]) }}\n"
+        + "  {{ return(["
+        + ", ".join(_q(m["name"]) for m in meta)
+        + "]) }}\n"
         + "{% endmacro %}\n\n"
         + "{% macro dp_visibility_bound(type) %}\n"
         + f"  {{{{ return({jdict({t: _q(b) for t, b in bounds.items()})}[type]) }}}}\n"
@@ -106,7 +112,19 @@ def render_registry(defs: list[Definition]) -> str:
         ("is_active", "boolean"),
     ]
     rows = [
-        (d.id, d.version, d.name, d.type, d.output_type, d.klass, d.dp["owner"], d.stage, d.role, d.visibility, d.is_active)
+        (
+            d.id,
+            d.version,
+            d.name,
+            d.type,
+            d.output_type,
+            d.klass,
+            d.dp["owner"],
+            d.stage,
+            d.role,
+            d.visibility,
+            d.is_active,
+        )
         for d in sorted(defs, key=lambda d: (d.id, d.version))
     ]
     return HEADER_SQL + _values_select(columns, rows)
@@ -151,10 +169,8 @@ def _stream_defs(defs: list[Definition], stream: str) -> list[Definition]:
 
 
 def render_canonical(defs: list[Definition], type_: str, stream: str) -> str:
-    suffix = "" if stream == "prod" else "_uat"
     schema = "dp_canonical" if stream == "prod" else "dp_canonical_uat"
     cols = [c["name"] for c in contracts.contract_columns(type_)]
-    meta = [m["name"] for m in contracts.canonical_metadata()]
     members = [d for d in _stream_defs(defs, stream) if d.output_type == type_]
 
     head = HEADER_SQL + f"{{{{ config(schema='{schema}') }}}}\n\n"
@@ -289,8 +305,4 @@ def write_all(root: Path) -> list[Path]:
 
 def check_all(root: Path) -> list[Path]:
     """Paths whose committed content differs from what would be generated."""
-    return [
-        path
-        for path, text in render_all(root).items()
-        if not path.exists() or path.read_text() != text
-    ]
+    return [path for path, text in render_all(root).items() if not path.exists() or path.read_text() != text]

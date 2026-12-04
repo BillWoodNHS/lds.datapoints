@@ -18,7 +18,7 @@ stages:
                 - checkout: self
                 - task: UsePythonVersion@0
                   inputs: {versionSpec: "3.12"}
-                - script: pip install -e engine dbt-core dbt-snowflake
+                - script: pip install -r requirements-snowflake.txt
                 - script: dpengine generate --check && dpengine validate
                 - script: |
                     AS_OF=$(date -u +%F)

@@ -1,0 +1,19 @@
+# dpengine: notes for agents
+
+The validator, generators, scaffolder, guards and scope check for this repository. It stays in
+this repository for now (it will not move into `lds.core.engine`; it may become its own repository
+later), so keep it self-contained: depend only on `pyyaml` and `jsonschema`.
+
+- Fix a bug with a test that fails first (`engine/tests/`). Run `make test`; never lower
+  `fail_under` in `engine/pyproject.toml`.
+- After any generator or contract change, run `make generate` from the repository root and commit
+  the regenerated files with the change, then `make build` and `make build-sel`: the seeds in
+  `seeds/expected/` are the specification.
+- `contracts.yml` and `dp_meta.schema.json` are the contract with every partner. A change that
+  removes or retypes a column, or tightens the schema, breaks existing definitions: say so in the
+  CHANGELOG and in the PR, and update `docs/authoring-guide.md`.
+- `guards.py` is a security control on untrusted SQL. Loosen a guard only with a test showing the
+  valid SQL it was rejecting, and keep it erring towards rejection. Update `docs/checks.md` and
+  `models/definitions/CLAUDE.md` with any change to what a definition may contain.
+- `scope.py` decides who owns a path; keep it in step with `.github/CODEOWNERS` and `docs/checks.md`.
+- Style: `ruff format` and `ruff check` (configured in `engine/pyproject.toml`), Python 3.10+.

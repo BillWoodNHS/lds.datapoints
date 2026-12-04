@@ -1,4 +1,5 @@
 """dpengine command line."""
+
 from __future__ import annotations
 
 import argparse
@@ -9,6 +10,7 @@ from . import __version__
 from .generate import check_all, write_all
 from .registry import ALL_TYPES, load_definitions
 from .scaffold import new_definition
+from .scope import changed_files, check_scope
 from .validate import validate_project
 
 
@@ -37,6 +39,13 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--id", required=True, help="definition id, e.g. qof.diabetes.register")
     n.add_argument("--domain", help="certified folder domain (defaults to first id segment)")
     n.add_argument("--version", type=int, default=1)
+
+    sc = sub.add_parser("scope", help="which owners' files a change touches; fail if it mixes them")
+    sc.add_argument("--project-dir", default=".")
+    src = sc.add_mutually_exclusive_group(required=True)
+    src.add_argument("--base", help="git ref to diff against, e.g. origin/main")
+    src.add_argument("--files", nargs="+", help="changed paths, relative to the project")
+    sc.add_argument("--require-changelog", action="store_true", help="fail without a CHANGELOG.md change")
 
     ls = sub.add_parser("list", help="list definitions")
     ls.add_argument("--project-dir", default=".")
@@ -71,14 +80,27 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "new-definition":
         written = new_definition(
-            root, type_=args.type, klass=args.klass, owner=args.owner, id_=args.id,
-            domain=args.domain, version=args.version,
+            root,
+            type_=args.type,
+            klass=args.klass,
+            owner=args.owner,
+            id_=args.id,
+            domain=args.domain,
+            version=args.version,
         )
         for w in written:
             print(f"created {w.relative_to(root)}")
         if args.type == "convergence":
             print("Edit the YAML, then run `dpengine generate` to create the model SQL.")
         return 0
+
+    if args.cmd == "scope":
+        paths = args.files if args.files else changed_files(root, args.base)
+        scopes, errors = check_scope(paths, require_changelog=args.require_changelog)
+        print(f"scope: {', '.join(scopes) or 'none'}")
+        for e in errors:
+            print(f"ERROR {e}")
+        return 1 if errors else 0
 
     if args.cmd == "list":
         defs, errs = load_definitions(root)

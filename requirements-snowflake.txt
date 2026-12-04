@@ -1,0 +1,4 @@
+# Snowflake pipelines (uat, prod, and the pr sandbox once built). Not needed for DuckDB development.
+# Resolved against the dbt-core pin; not yet run against an account (docs/known-gaps.md).
+-r requirements.txt
+dbt-snowflake==1.12.6

@@ -1,0 +1,17 @@
+# YAML lint (run by pre-commit and CI). Catches indentation, duplicate keys and syntax before the
+# meta.dp JSON Schema check runs.
+extends: default
+ignore: |
+  target/
+  dbt_packages/
+  .venv/
+rules:
+  document-start: disable
+  line-length: disable              # descriptions and comments are prose
+  truthy:
+    check-keys: false               # GitHub Actions' `on:` key
+  commas: {max-spaces-after: -1}    # aligned flow mappings in governance/ are deliberate
+  colons: {max-spaces-after: -1}
+  braces: {max-spaces-inside: 1}
+  brackets: {max-spaces-inside: 1}
+  comments: {min-spaces-from-content: 1}
