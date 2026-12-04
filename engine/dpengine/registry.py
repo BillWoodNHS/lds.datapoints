@@ -1,4 +1,5 @@
 """Load definitions, subscribers and subscriptions from the repository."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -13,10 +14,10 @@ ALL_TYPES = BASE_TYPES + ("convergence",)
 
 @dataclass
 class Definition:
-    name: str                 # dbt model name
+    name: str  # dbt model name
     yml_path: Path
-    dp: dict                  # the meta.dp block
-    columns: list             # [{name, data_type}, ...] as declared in the YAML
+    dp: dict  # the meta.dp block
+    columns: list  # [{name, data_type}, ...] as declared in the YAML
     contract_enforced: bool
     group: str | None
 
@@ -71,6 +72,9 @@ def load_definitions(root: Path) -> tuple[list[Definition], list[str]]:
             doc = yaml.safe_load(yml.read_text()) or {}
         except yaml.YAMLError as exc:  # pragma: no cover - message path
             errors.append(f"{yml}: invalid YAML: {exc}")
+            continue
+        if not isinstance(doc, dict):
+            errors.append(f"{yml}: expected a YAML mapping with 'models:'")
             continue
         for model in doc.get("models", []) or []:
             config = model.get("config", {}) or {}

@@ -1,4 +1,5 @@
 """`dpengine new-definition`: write a contract-conformant skeleton."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -17,9 +18,7 @@ _SQL_HINTS = {
 
 def _columns_yaml(type_: str) -> str:
     cols = contracts.contract_columns(type_)
-    return "\n".join(
-        f"      - name: {c['name']}\n        data_type: {c['data_type']}" for c in cols
-    )
+    return "\n".join(f"      - name: {c['name']}\n        data_type: {c['data_type']}" for c in cols)
 
 
 def new_definition(
