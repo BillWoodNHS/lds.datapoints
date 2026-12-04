@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+- Docs: design documents in `docs/design/` with the repo's differences listed; `docs/checks.md`,
+  `docs/principles.md`, `docs/open-questions.md`, `docs/placeholders.md`.
+- Claude Code context: `CLAUDE.md` at the root and in `models/definitions/`, `engine/`,
+  `governance/`; `.claude/settings.json` with a hook that blocks edits to generated files and deny
+  rules for Snowflake targets and key files.
+- Tooling: pinned `requirements.txt`, `requirements-dev.txt`, `requirements-snowflake.txt`;
+  `Makefile` shared by GitHub Actions and Azure DevOps; pre-commit with ruff, sqlfluff (dbt
+  templater on DuckDB), yamllint and hygiene hooks; Dependabot; CodeQL; dependency review.
+- Engine: guards on partner files (`dpengine validate`): file allowlist, forbidden Jinja, single
+  select, reads only through `source()`/`ref()`/CTEs, definition YAML shape. New `dpengine scope`:
+  one owner per change, CHANGELOG entry. Registry no longer crashes on YAML that is not a mapping.
+  Coverage floor 80%.
+- Tests: canonical tables now test `lineage_evidence` is not null and that `end_reason` never holds
+  `departure_of_entity`.
+- SQL in the worked examples brought to the lint rules (layout and aliasing only; results unchanged).
+- `.user.yml` (dbt's per-machine id) removed from git and ignored.
+
 ## 0.1.0 (v0 scaffold)
 - Engine: validation, generation, scaffolding.
 - Contracts for five base types plus convergence (status).

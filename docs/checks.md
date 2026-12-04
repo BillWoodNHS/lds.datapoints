@@ -1,0 +1,107 @@
+# Checks and guardrails
+
+What runs on every pull request, what it protects, and how to run it yourself. Every check is a
+`Makefile` target, and both `.github/workflows/pr-checks.yml` and `azure-pipelines/pr-checks.yml`
+call those targets, so the two pipelines run the same commands.
+
+```bash
+make setup            # once: .venv, pinned tools (requirements-dev.txt), the pre-commit hook
+. .venv/bin/activate
+make ci               # lint, test, check, build (nel), build-sel: the definition of done
+make scope            # one owner per change, with a CHANGELOG entry (BASE=origin/main)
+```
+
+## Pull request checks
+
+| Job (GitHub) / step (ADO) | Make target | What it does | Design doc check |
+| --- | --- | --- | --- |
+| `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
+| `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up) | |
+| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path and owner, one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
+| | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
+| | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
+| `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
+| `dependency-review` | | Fails on dependencies with known moderate-or-worse vulnerabilities | |
+| `codeql` (separate workflow) | | Static analysis of the engine and of the workflows | |
+
+Not built yet: `partner-quorum` (needs the GitHub teams), `comparison-report` (old against new for
+a changed rule), and a `lineage-check` that inspects evidence-set structure (today the canonical
+tables test that lineage is not null, and that `end_reason` never holds `departure_of_entity`). See `docs/known-gaps.md`.
+
+## Lint (pre-commit)
+
+`.pre-commit-config.yaml`. Every hook runs a tool pinned in `requirements-dev.txt`, from your
+virtualenv, so local runs and CI agree. Generated files are excluded from fixers and linters:
+`dpengine generate --check` owns them.
+
+| Hook | Scope | Notes |
+| --- | --- | --- |
+| Large files (500 KB), private keys, merge markers, case conflicts | all files | Backs up GitHub secret scanning; stops extracts being committed by accident |
+| End of file, trailing whitespace, LF endings | text files except `data/`, `seeds/` and generated files | |
+| `ruff check`, `ruff format` | `engine/` | Same rule set as `lds.core.engine` (`E, F, I, B, UP`) |
+| `yamllint --strict` | all YAML | `.yamllint.yml`. Aligned flow mappings in `governance/` are allowed |
+| `sqlfluff lint` | hand-written models under `models/` | `.sqlfluff`. dbt templater on the DuckDB dev target (no Snowflake connection). Lower-case keywords and identifiers, 2-space indent, explicit `as` for table and column aliases, explicit join types (`inner join`), 120-character lines |
+| `dpengine generate --check`, `dpengine validate` | when models, macros, governance or engine change | |
+
+`sqlfluff fix <file>` fixes most layout findings for you.
+
+## Guards on partner SQL (`dpengine validate`)
+
+Partner SQL runs in LDS's Snowflake account against sensitive data, so a pull request is untrusted
+code. `engine/dpengine/guards.py` rejects anything a definition does not need. These checks are
+lexical and deliberately strict; **they are defence in depth, not the boundary**. The boundary is
+the least-privilege build role, which can read only the declared source schemas and create objects
+only in `dp_*` (and `pr_<number>`) schemas.
+
+| Guard | Rejects |
+| --- | --- |
+| File allowlist | In `models/definitions/`: anything but `.sql`, `.yml`, `.md`, and `.csv` inside a `fixtures/` folder. A `.sql` with no registered `meta.dp` definition. In `data/`: anything but CSVs under `data/synthetic/` |
+| Jinja | Tags other than `set`, `if`, `for` (so no `macro`, `call`, `do`); `run_query`, `statement`, `adapter`, `env_var`, `config`, `execute`, `api`, `target`, `graph`, `load_result`, `load_relation`, `modules`, `flags`, `context`, `builtins`, `return`; `__` attribute access; `var()` other than `dp_as_of_date`. Jinja inside SQL comments is checked too, because dbt still renders it |
+| Statements | Anything but one select: `;`, `create`, `alter`, `drop`, `grant`, `revoke`, `insert`, `update`, `delete`, `merge`, `truncate`, `copy`, `call`, `execute`, `undrop` |
+| Reads | `from` or `join` of anything but `{{ source() }}`, `{{ ref() }}`, a CTE in the same model, a subquery, or `unnest` / `flatten` / `generate_series` / `range`. No comma joins, no `identifier()` |
+| Properties YAML | Top-level keys other than `version`, `models`, `unit_tests` (so no `sources:` that point at new tables); model `config` other than `contract`, `group`, `meta`, `tags`, `docs` (so no hooks, materialisation, schema, database, alias or grants); unit-test fixtures with `format: sql` |
+
+A false positive (valid SQL rejected) is a bug in the guard: raise an issue with the snippet, and
+the fix comes with a test in `engine/tests/test_guards.py`.
+
+## One owner per change (`dpengine scope`)
+
+`engine/dpengine/scope.py` classifies each changed path and fails when a pull request mixes owners.
+It needs no GitHub teams, so it works before the teams are connected.
+
+| Scope | Paths |
+| --- | --- |
+| `local:<icb>` | `models/definitions/local/<icb>/**` |
+| `subscription:<icb>` | `governance/subscriptions/<icb>.yml` |
+| `certified` | `models/definitions/certified/**` |
+| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**` (not owned) |
+| `platform` | everything else |
+
+Fails when a change touches more than one ICB, mixes an ICB's files with platform files, or carries
+a subscription change with anything but that ICB's local definitions. Allowed: one ICB's
+definitions with its own subscription file; local plus certified (a promotion); platform plus
+certified (an engine change with its worked examples). A `CHANGELOG.md` line is required.
+
+A platform-wide change that has to touch partner files (a lint or contract change applied to every
+definition, as in the first hardening change) fails `scope` by design. Merge it through the
+ruleset's bypass list, given to the engineering team for pull requests only, so the exception is
+visible in the audit log. Do not add a label or branch-name escape: partners with write access
+could use either.
+
+## GitHub settings these checks rely on
+
+These are settings, not files. Apply them once the repository is in its organisation
+(`docs/governance-setup.md`):
+
+- Ruleset on `main`: pull request required, code-owner review, stale approvals dismissed, most
+  recent push approved, conversations resolved, required checks `lint`, `test-and-build`, `scope`,
+  `dependency-review`, `analyse (python)`, `analyse (actions)`; merge queue; linear history; bypass
+  only for the engineering team, in pull requests only (for platform-wide changes, above).
+- Secret scanning with push protection; Dependabot alerts and security updates; private
+  vulnerability reporting.
+- Actions: allow GitHub-owned and verified actions only; workflow token read-only by default;
+  require approval for workflows from outside collaborators.
+- No repository or organisation secrets that `pull_request` workflows could read. Snowflake
+  credentials live only in environments restricted to `main` or release tags (or in ADO variable
+  groups), and a PR sandbox credential, when built, sits behind an environment that needs an LDS
+  reviewer's approval.

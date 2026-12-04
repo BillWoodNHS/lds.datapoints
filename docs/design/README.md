@@ -1,0 +1,21 @@
+# Design documents
+
+The design intent for Data Points, as agreed so far. They are records of decisions: change them only
+when a decision changes, and say so in `CHANGELOG.md`.
+
+| Document | What it holds |
+| --- | --- |
+| [requirements.md](requirements.md) | What the service must do: types, envelope, time semantics, entitlement, lineage, PMI, open decisions |
+| [architecture.md](architecture.md) | How it is built and governed: repo layout, manifest, layers, partner workflow, review tiers, security |
+| [briefing.md](briefing.md) | Hand-over for agents and new engineers: settled decisions, repo map, rules, worked example |
+
+**The repository is the source of truth for what is built.** Where it differs from these documents:
+
+| Topic | Design documents | Repository |
+| --- | --- | --- |
+| Versions | `meta.dp.versions:` list per definition | One model per definition version: `meta.dp.version` and `meta.dp.stage`, model name suffixed `_vN` above 1 |
+| Engine | `lds.core.engine` as a git submodule | `dpengine`, a package in `engine/` in this repository. It will not move into `lds.core.engine`; it may become its own repository later |
+| Deployment | GitHub Actions release workflow with chained sign-off environments | Azure DevOps pipelines first (`azure-pipelines/`); GitHub Actions runs only the Snowflake-free PR checks |
+| Team names | `dp-lds-engineering`, `dp-icb-<name>`, `dp-certification-board` | Placeholders `lds-datapoints-*` in `.github/CODEOWNERS`, not yet connected to real teams (`docs/placeholders.md`) |
+| Required checks | `lint`, `manifest-schema`, `file-allowlist`, `dbt-parse-compare`, `generated-fresh`, `pr-build`, `lineage-check`, `changelog`, ... | Grouped into the jobs in `docs/checks.md`; `partner-quorum`, `comparison-report` and `lineage-check` are not built yet |
+| New local definition | May enter at stage `local` directly | Same: a new local definition may start at `uat` or `local` |

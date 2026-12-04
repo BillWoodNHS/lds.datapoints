@@ -9,12 +9,12 @@ status, measurement, relational, accounting, constellation (different concepts c
 
 ## Quick start
 ```bash
-pip install -e "engine[dev]" dbt-core dbt-duckdb
-dpengine validate                 # definitions, governance files, contracts
-dpengine generate --check         # generated files are current
-dbt build --profiles-dir .        # builds on DuckDB with synthetic data, runs all tests
-dbt build --profiles-dir . --vars '{dp_subscriber: sel}'   # see the presentation layer as another subscriber
+make setup && . .venv/bin/activate   # pinned tools (requirements-dev.txt) and the pre-commit hook
+make ci                              # lint, engine tests, guards, DuckDB build as nel and sel
+dbt build --profiles-dir . --vars '{dp_subscriber: sel}'   # the presentation layer as another subscriber
 ```
+`make help` lists every target. `CONTRIBUTING.md` is the contributor workflow; `docs/checks.md`
+lists every check and guardrail.
 
 ## How it fits together
 - `models/definitions/` : what contributors write. Certified (`certified/<domain>/<id>/`) or local (`local/<icb>/<id>/`). A SQL model plus a `meta.dp` block in the YAML.
@@ -23,6 +23,8 @@ dbt build --profiles-dir . --vars '{dp_subscriber: sel}'   # see the presentatio
 - `models/canonical/` : one table per type, prod and uat streams. `models/presented/` : per-subscriber secure views.
 - `governance/` : subscribers, quorum rules, subscriber-owned opt-outs.
 - `data/synthetic/`, `seeds/expected/`, `tests/` : worked examples with expected results.
+- `docs/design/` : the requirements, architecture and briefing documents. `docs/principles.md`, `docs/open-questions.md`, `docs/placeholders.md` : rules with their checks, undecided questions, placeholder values.
+- `CLAUDE.md` (and scoped ones in `models/definitions/`, `engine/`, `governance/`), `.claude/settings.json` : context and guardrails for Claude Code.
 
 Start with `docs/authoring-guide.md` and the QOF diabetes example (three component sources plus convergence).
 

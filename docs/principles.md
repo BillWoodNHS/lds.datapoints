@@ -1,0 +1,45 @@
+# Principles
+
+The rules this repository is built to, each with what enforces it. Where a check enforces a
+principle, a change that breaks it fails CI. Where only review does, the row says so: those are the
+first candidates for a new check. Add a row (and its check) when a new principle can be tested.
+
+Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
+
+## Data points
+
+| Principle | Enforced by |
+| --- | --- |
+| **Column contracts are law.** Every definition produces exactly its type's columns, in order, with the contract's types. A convergence produces the status contract. | `dpengine validate` (YAML columns against `engine/dpengine/contracts.yml`); dbt model contracts in `make build` |
+| **One active version per definition.** Stage `local` or `certified`, exactly one per id. | `dpengine validate` (`_check_versions`); `engine/tests/test_engine.py::test_two_active_versions_rejected` |
+| **Sources by `source()`, data points by `ref()`.** A definition reads nothing it has not declared. | `dpengine validate --manifest` (declared `sources`/`inputs` against the SQL); the read guard in `guards.py`; the build role's grants (not yet built) |
+| **Lineage on every row,** at record level, with evidence sets. | `not_null` on `lineage_evidence` in every canonical table (`models/canonical/schema.yml`); evidence-set structure: review only (`lineage-check` not built) |
+| **`lds_first_seen` comes from source load metadata,** never build time. | Review only. Known exception: `pds.registered_practice` (open-questions.md, OQ8) |
+| **No `departure_of_entity` in canonical data.** Applied only in `dp_present`, per subscriber. | `accepted_values` on `end_reason` in the canonical status tables (`models/canonical/schema.yml`); `tests/test_departure_closure_nel.sql` for the presented side |
+| **Opt-outs apply to local definitions only,** and belong to the subscriber who opts out. | `dpengine validate` (`_check_governance`); `tests/test_certified_cannot_be_hidden_by_optout.sql`; CODEOWNERS on `governance/subscriptions/` |
+| **Expected results are the specification.** Every behaviour change comes with a worked example and an expected-results seed. | `seeds/expected/` and the singular tests in `tests/`; adding them: review |
+| **Portable SQL.** Everything runs on DuckDB and Snowflake. | DuckDB: `make build`. Snowflake: not verified (known-gaps.md) |
+
+## Generation
+
+| Principle | Enforced by |
+| --- | --- |
+| **Never hand-edit generated files.** Change definitions, governance files or the engine and run `dpengine generate`. | `dpengine generate --check` in `make check` and pre-commit; the Claude Code hook in `.claude/hooks/` |
+| **Convergence SQL is generated,** never written. | `dpengine validate` (header check) and `generate --check` (content) |
+
+## Untrusted SQL
+
+| Principle | Enforced by |
+| --- | --- |
+| **A definition is one select over declared inputs.** No hooks, macros, side effects, environment access or direct table reads. | `engine/dpengine/guards.py` in `dpengine validate`; `engine/tests/test_guards.py` |
+| **Only definition files in definition folders.** | File allowlist in `guards.py` |
+| **Least privilege.** The build role reads only declared source schemas and writes only `dp_*` / `pr_*` schemas. | Not built (Snowflake spike) |
+| **PR checks hold no secrets.** `pull_request`, never `pull_request_target`; read-only token. | `.github/workflows/pr-checks.yml`; GitHub settings in checks.md; review of `.github/` by CODEOWNERS |
+| **One owner per change.** | `dpengine scope` (`make scope`); `engine/tests/test_scope.py` |
+
+## Public repository
+
+| Principle | Enforced by |
+| --- | --- |
+| **Synthetic data only,** placeholder ids and account names. Never real patient-level data or credentials. | File allowlist (`data/synthetic/*.csv` only); large-file and private-key hooks; GitHub secret scanning with push protection; review |
+| **Pinned tools.** Every build uses the versions in `requirements*.txt`. | The pipelines install from the requirements files; Dependabot proposes upgrades |
