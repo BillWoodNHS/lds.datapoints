@@ -1,6 +1,7 @@
 # Data Points: How statuses end (proposal v0.1)
 
-Dec 4, 2026. Status: **proposal for decision**. Nothing here is built yet. It answers three
+Dec 4, 2026. Status: **the evidence-based model is adopted** (R8 to R10 in `docs/open-questions.md`);
+the details in section 7 still need decisions. Nothing here is built yet. It answers three
 questions from the owner, with the decisions already given folded in:
 
 1. Which end reason wins when several apply on the same day?
@@ -68,7 +69,7 @@ transitions:                         # optional: allowed changes; others are rep
   ex_smoker: [current_smoker]
 end_precedence:                      # default for every point in the group
   [entity_terminated, terminating_clinical_event, contested_or_countermanded, expiry]
-same_day: latest_recorded            # conflicting assertions on one clinical date (OQ23)
+expiry: null                         # see section 3.7
 ```
 
 ```yaml
@@ -110,15 +111,20 @@ meta:
     converge:
       group: renal.ckd_stage
       rule: pooled                   # pooled | any_of | all_of | min_n
-      components:
-        - {id: renal.ckd_stage.gp,   role: [start, change, end]}
-        - {id: renal.ckd_stage.csds, role: [start, change, end]}
-        - {id: renal.ckd_stage.apc,  role: [confirm]}   # may not start or reopen (OQ25)
+      components:                    # listed in rank order: on a same-day tie the higher source wins
+        - {id: renal.ckd_stage.gp}
+        - {id: renal.ckd_stage.csds}
+        - {id: renal.ckd_stage.apc, can_reopen: false}   # section 3.6 (OQ25)
 ```
 
-- **Tie-breaking.** Where several endings fall on the same date, the reason earliest in the point's
-  `end_precedence` wins; the others stay in lineage. This answers question 1 per data point, as you
-  proposed.
+- **Two kinds of same-day tie.**
+  - *Several endings on one date:* the reason earliest in the point's `end_precedence` wins, and the
+    others stay in lineage.
+  - *Conflicting evidence from different sources on one date,* such as GP ex-smoker and MHSDS
+    current smoker: in a convergence, the higher-ranked source wins (decided, R10). Components are
+    listed in rank order.
+  - *Conflicting evidence within one source on one date:* the later recorded date wins; if that
+    also ties, the group's value order decides (OQ23).
 - **Validator rules:**
   - every `ended_by` id exists;
   - a certified point lists only certified points;
@@ -155,6 +161,48 @@ another ICB's definition, which nobody else reviews.
 - **Gap today:** with no death source, a patient who dies shows `departure_of_entity` to every
   commissioner, because PDS ends their registration. `pds.death` is needed before production
   (OQ27).
+
+### 3.6 Whether a source may reopen a status
+
+Ranking settles conflicts *on the same day*. A different question arises when sources disagree on
+*different* days: may a later record from source B overturn an ending that source A recorded
+earlier?
+
+Sources record different things:
+- A GP record of "CKD resolved" is a clinician's statement that the condition ended.
+- A hospital admission record lists the conditions coded for that admission. Chronic conditions are
+  often carried forward from the history, and hospital data never records that a condition ended.
+
+So an APC code for CKD in 2021 is good evidence that the patient *has had* CKD. It is weak evidence
+that CKD *came back* in 2021 after the GP recorded it as resolved in 2020. Scenario K2 shows the
+difference.
+
+`can_reopen: false` on a component says: evidence from this source may start a status for a patient
+with no history in the group, and may confirm an open one (it is kept in lineage), but it may not
+reopen a status that another source has ended. Ranking alone can't express this. In S1, MHSDS ranks
+below GP, but its record of a relapse *should* overturn the GP's earlier ex-smoker record. So the
+setting is per source, per convergence: MHSDS may reopen smoking status, while APC may not reopen
+the CKD register.
+
+This is separate from whether a source can specify a stage at all. A source that records only "has
+CKD" (an unspecified code such as ICD-10 N18.9) simply emits no stage evidence: its component maps
+no records to stage values. No setting is needed.
+
+### 3.7 Expiry
+
+Some statuses have no ending evidence and are assumed to end after a time: the group's `expiry`.
+There are two kinds, and they behave differently when more evidence arrives during the period:
+
+| Kind | Example | Setting | Behaviour |
+| --- | --- | --- | --- |
+| **Fixed duration** from onset | Pregnancy (about 300 days); a post-operative recovery period | `expiry: {days: 300, from: start}` | Expires 300 days after the period started, however many further pregnancy codes arrive. A new code *after* expiry starts a new period (a new pregnancy) |
+| **Assumed true while it keeps being recorded** | Homelessness or a carer role, re-recorded at reviews; "seen in the past 12 months" statuses | `expiry: {days: 365, from: last_evidence}` | Each new record restarts the clock. Expires 365 days after the most recent record |
+
+With pregnancy codes on 10 Jan and 1 Jun 2024: `from: start` expires on 5 Nov 2024 (correct for
+pregnancy). `from: last_evidence` would run until 28 Mar 2025 (wrong). With homelessness recorded on
+10 Jan 2024 and again on 1 Jan 2025, `from: start` would expire it on 9 Jan 2025 despite the new
+record (wrong), and `from: last_evidence` keeps it until 1 Jan 2026 (correct). Each status group
+chooses one (OQ26).
 
 ## 4. Assertions, not periods
 
@@ -201,8 +249,8 @@ pooled resolution needs transition rules (OQ24), and they belong to the group, n
 - GP: ex-smoker 2022-04-05.
 - MHSDS: current smoker 2022-04-05.
 
-Only pooled resolution meets this, and it needs the group's `same_day` rule. For example, the
-later recorded date wins, then a declared source preference (OQ23).
+Only pooled resolution meets this. The convergence ranks its sources (decided, R10). With GP ranked
+above MHSDS, the patient is an ex-smoker from 2022-04-05; the MHSDS record stays in lineage.
 
 ### Chronic kidney disease (GP, CSDS, admitted patient care)
 
@@ -214,7 +262,8 @@ later recorded date wins, then a declared source preference (OQ23).
 | --- | --- | --- |
 | Per-source first, then any_of per stage | GP: 3a to 2022-01-31 (progression), 3b to 2023-08-31 (progression), 4 open. APC: 4 from 2021-03-10, open (APC has no endings). Stage 4 open from 2021 *and* stage 3b in 2022 | **Wrong:** two stages at once |
 | Pooled | 3a to 2021-03-09 (progression); 4 2021-03-10 to 2022-01-31 (regression); 3b to 2023-08-31 (progression); 4 from 2023-09-01 | **Coherent**, but the "regression" may be an artefact: stage coded during an acute admission (AKI on CKD) |
-| Pooled, APC as `confirm` only | 3a to 2022-01-31 (progression); 3b to 2023-08-31 (progression); 4 from 2023-09-01. The APC record is kept in lineage as corroboration | **Probably what clinicians expect**, and a choice the definition makes per source |
+| Pooled, APC ranked last | 3a to 2021-03-09 (progression); 4 2021-03-10 to 2022-01-31 (regression); 3b to 2023-08-31; 4 from 2023-09-01. Ranking doesn't help: the APC record is on a different day from the GP's | The admission-coded stage still causes a false regression |
+| Stage component for APC left out | 3a to 2022-01-31 (progression); 3b to 2023-08-31 (progression); 4 from 2023-09-01. APC still contributes to the CKD register | **Probably what clinicians expect**: the author decides which sources may evidence stage |
 
 **K2. Register (CKD stage 3 to 5), resolved in primary care, carried forward by hospital coding.**
 - GP: CKD3 2017-01-10, then "CKD resolved" (or a stage 2 recode) 2020-04-01.
@@ -224,7 +273,7 @@ later recorded date wins, then a declared source preference (OQ23).
 | --- | --- | --- |
 | Per-source first, then any_of (today's behaviour) | GP 2017-01-10 to 2020-04-01; APC open from 2019-06-01; union: open from 2017-01-10 | **Wrong:** the GP resolution is lost, because APC never ends |
 | Pooled, APC may start | Open 2017-01-10, ended 2020-04-01; reopened from 2021-11-20 | Reopened on carried-forward hospital coding: a clinical choice |
-| Pooled, APC as `confirm` only | Open 2017-01-10, ended 2020-04-01; stays ended | GP resolution respected |
+| Pooled, APC `can_reopen: false` | Open 2017-01-10, ended 2020-04-01; stays ended. The 2019 APC record confirms the open period | GP resolution respected |
 
 **K3. Corroborated register ("CKD evidenced by both GP and APC").**
 - GP: CKD3 2017-01-10 to 2020-04-01.
@@ -254,16 +303,16 @@ every commissioner would see `departure_of_entity` on 2024-02-10.
    express agreement.
 4. **Per-source components are always resolved within their source.** They are visible by
    default, as "what this source says", and that view must be internally consistent.
-5. **It also depends on the source, not only the data point** (K1, K2): the same source can be
-   trusted to start a status in one group and only to confirm it in another. That belongs in the
-   convergence YAML as a per-component role.
+5. **It also depends on the source, not only the data point** (K1, K2). One source can be good
+   evidence of a stage while another isn't: the author includes it or not. One source can be
+   trusted to reopen a status in one group but not in another: `can_reopen` (section 3.6).
 
 So the answer to question 3 is "it depends", but on the *meaning of the convergence*, which the
 rule states:
 
 | Rule | Meaning | Order |
 | --- | --- | --- |
-| `pooled` (new) | Any source can start, change or end the status, subject to its role | Pool assertions, then contest |
+| `pooled` (new) | Any source can start, change or end the status; same-day ties go to the higher-ranked source; `can_reopen` limits reopening | Pool assertions, then contest |
 | `any_of` | Union of periods; kept for single-value groups where no source ends another | Contest within each source, then union |
 | `all_of`, `min_n` | Sources must agree | Contest within each source, then intersect |
 
@@ -272,11 +321,11 @@ other sources, needs `pooled` for an any-source view.
 
 ## 6. Effect on what exists
 
-- **Worked example:** the QOF diabetes register becomes a `pooled` convergence over GP (start,
-  end), SUS (start or confirm) and CSDS (start), plus the existing `all_of` and `min_n` variants.
+- **Worked example:** the QOF diabetes register becomes a `pooled` convergence over GP, CSDS and SUS
+  in that rank, with SUS `can_reopen: false`, plus the existing `all_of` and `min_n` variants.
   Expected-results seeds are updated with the new behaviour and a K2-style patient added.
 - **Contract:** unchanged for presented and canonical status tables. `meta.dp.status` gains `mode`,
-  `ended_by`, `end_precedence`; `converge` gains `group`, `pooled` and per-component `role`.
+  `ended_by`, `end_precedence`; `converge` gains `group`, `pooled`, rank order and `can_reopen`.
   `contesting_groups` and `direction` are replaced by the status group file.
 - **PMI:** picks the current value per status group, not per definition; with pooled resolution
   there is at most one.
@@ -285,16 +334,17 @@ other sources, needs `pooled` for an any-source view.
 - **New worked examples:** smoking (S1 to S3) and CKD stage (K1, K2) with expected results, before
   the QOF pilot.
 
-## 7. Decisions needed
+## 7. Decisions
 
-| # | Decision | Proposed default |
+| # | Decision | Status |
 | --- | --- | --- |
-| 1 | Adopt the model: assertions, engine-built periods, status group files, `ended_by`, per-point precedence | Yes |
-| 2 | Local points may be ended by certified points | Yes (section 3.4) |
-| 3 | Convergence rules `pooled`, `any_of`, `all_of`, `min_n`, with per-component roles | Yes |
-| 4 | End date of a contested period: the day before the new status starts, or the same day | Day before (inclusive end dates, as convergence already uses) (OQ22) |
-| 5 | Same-day conflicting assertions | Later recorded date wins, then declared source preference (OQ23) |
-| 6 | Disallowed transitions (never smoked after current smoker) | Not applied; reported as a data-quality flag (OQ24) |
-| 7 | May a confirm-only source reopen an ended status? | No (OQ25) |
-| 8 | Expiry counted from the period start or from the last supporting assertion | Last supporting assertion (OQ26) |
-| 9 | `pds.death` as a certified platform point, required before production | Yes (OQ27) |
+| 1 | Adopt the model: assertions, engine-built periods, status group files, `ended_by`, per-point precedence | **Decided** (R8) |
+| 2 | Local points may be ended by certified points | **Decided: yes, if it works in the build** (R9) |
+| 3 | Same-day conflicts between sources in a convergence: the higher-ranked source wins | **Decided** (R10) |
+| 4 | Convergence rules `pooled`, `any_of`, `all_of`, `min_n` | Proposed |
+| 5 | End date of a contested period: the day before the new status starts, or the same day | Proposed: day before (OQ22) |
+| 6 | Same-day conflicts *within* one source | Proposed: later recorded date, then the group's value order (OQ23) |
+| 7 | Disallowed transitions (never smoked after current smoker) | Proposed: not applied; reported as a data-quality flag (OQ24) |
+| 8 | Per-source `can_reopen` in a convergence (section 3.6) | Proposed: yes, default true (OQ25) |
+| 9 | Expiry from the start or from the last evidence, chosen per status group (section 3.7) | Proposed: per group, no default (OQ26) |
+| 10 | `pds.death` as a certified platform point, required before production | Proposed: yes (OQ27) |

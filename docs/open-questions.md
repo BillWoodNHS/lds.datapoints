@@ -30,12 +30,12 @@ are in [known-gaps.md](known-gaps.md).
 | OQ18 | **Supply chain:** pin GitHub Actions to commit SHAs, and lock transitive Python dependencies (pip-tools or uv)? | Actions by major tag, top-level Python pins; Dependabot for both | setup review, Dec 2026 |
 | OQ19 | Enforce the branch convention `dp/<owner>/<name>`? | Documented, not checked | architecture section 5 |
 | OQ20 | SQL lint renders on DuckDB. Also lint the Snowflake rendering once `dbt-snowflake` compiles without an account? | DuckDB only | setup review, Dec 2026 |
-| OQ21 | **Status endings model** ([design/status-endings.md](design/status-endings.md)): assertions with engine-built periods, status group files, `ended_by` with per-point precedence, `pooled` convergence with per-component roles. | Proposal; nothing built. Endings are written per definition and `contesting_groups`, `expiry_days`, `direction` are ignored | owner's questions, Dec 2026 |
+| OQ21 | **Status endings, remaining details** ([design/status-endings.md](design/status-endings.md), section 7): the convergence rules (`pooled`, `any_of`, `all_of`, `min_n`). The model itself is decided (R8). | Proposal; nothing built. Endings are written per definition and `contesting_groups`, `expiry_days`, `direction` are ignored | owner's questions, Dec 2026 |
 | OQ22 | End date of a contested, progressed or regressed period: the day before the new status starts, or the same day? | Proposed: day before (inclusive end dates, as convergence uses) | status-endings.md |
-| OQ23 | Conflicting assertions on the same clinical date (ex-smoker in GP, current smoker in MHSDS). | Proposed: later recorded date wins, then declared source preference | status-endings.md, S3 |
+| OQ23 | Conflicting evidence *within one source* on the same clinical date (two GP codes on one day). Between sources the higher-ranked source wins (R10). | Proposed: later recorded date wins, then the group's value order | status-endings.md, section 3.3 |
 | OQ24 | Disallowed transitions (never smoked after current smoker). | Proposed: not applied; reported as a data-quality flag | status-endings.md, S2 |
-| OQ25 | May a confirm-only source (APC, SUS) reopen an ended status? | Proposed: no | status-endings.md, K1 and K2 |
-| OQ26 | Expiry counted from the period start or from the last supporting assertion? | Proposed: last supporting assertion | status-endings.md |
+| OQ25 | Per-source `can_reopen` in a convergence: may a later record from a source such as APC reopen a status another source ended (status-endings.md, section 3.6)? | Proposed: a setting per source, default true; false for APC and SUS on condition registers | status-endings.md, K2 |
+| OQ26 | Expiry counted from the period start (fixed duration, e.g. pregnancy) or from the last evidence (assumed true while re-recorded, e.g. homelessness): status-endings.md, section 3.7. | Proposed: chosen per status group, no default | status-endings.md |
 | OQ27 | **Death source:** a certified `pds.death` point ending every status with `entity_terminated`. | None: a patient who dies shows `departure_of_entity` to every commissioner | status-endings.md, K4 |
 | OQ28 | Value sets in a public repository: SNOMED CT and dm+d licensing (codes only, or descriptions too), and files over 500 KB. | Proposed: codes only; large sets wait for the ontology project | structure-and-value-sets.md |
 | OQ29 | Interface with the ontology dbt project (Guy's and St Thomas' AI centre): columns, id format, versioning. | Proposed shape: `value_set_id, value_set_version, code_system, code` | structure-and-value-sets.md |
@@ -52,3 +52,6 @@ are in [known-gaps.md](known-gaps.md).
 | R5 | A definition does not keep its id when it is certified. | 2026-12-04 |
 | R6 | Domains are not a fixed list. | 2026-12-04 |
 | R7 | Value sets are both certified and local. They become a source from a separate ontology dbt project; until then an interim, replaceable approach is used (OQ29). | 2026-12-04 |
+| R8 | Status endings use the evidence-based model: definitions supply evidence, the engine builds periods and applies contesting, progression, regression, expiry and death (design/status-endings.md). | 2026-12-04 |
+| R9 | Local points may be ended by certified points, provided it works in the build. | 2026-12-04 |
+| R10 | In a convergence, contributing sources are ranked; on a same-day conflict the higher-ranked source wins. | 2026-12-04 |

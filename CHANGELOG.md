@@ -5,6 +5,9 @@
   smoking and CKD scenarios) and `docs/design/structure-and-value-sets.md` (ids, folders, domains,
   certification, interim value sets). Owner decisions recorded as R3 to R7 in
   `docs/open-questions.md`; new questions OQ21 to OQ30.
+- Status endings: evidence-based model adopted (R8), local points may be ended by certified points
+  (R9), sources ranked for same-day ties in convergence (R10); `can_reopen` and expiry kinds
+  explained (sections 3.6 and 3.7).
 
 ## Unreleased
 - Docs: design documents in `docs/design/` with the repo's differences listed; `docs/checks.md`,
