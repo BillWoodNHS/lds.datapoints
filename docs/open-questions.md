@@ -30,6 +30,16 @@ are in [known-gaps.md](known-gaps.md).
 | OQ18 | **Supply chain:** pin GitHub Actions to commit SHAs, and lock transitive Python dependencies (pip-tools or uv)? | Actions by major tag, top-level Python pins; Dependabot for both | setup review, Dec 2026 |
 | OQ19 | Enforce the branch convention `dp/<owner>/<name>`? | Documented, not checked | architecture section 5 |
 | OQ20 | SQL lint renders on DuckDB. Also lint the Snowflake rendering once `dbt-snowflake` compiles without an account? | DuckDB only | setup review, Dec 2026 |
+| OQ21 | **Status endings model** ([design/status-endings.md](design/status-endings.md)): assertions with engine-built periods, status group files, `ended_by` with per-point precedence, `pooled` convergence with per-component roles. | Proposal; nothing built. Endings are written per definition and `contesting_groups`, `expiry_days`, `direction` are ignored | owner's questions, Dec 2026 |
+| OQ22 | End date of a contested, progressed or regressed period: the day before the new status starts, or the same day? | Proposed: day before (inclusive end dates, as convergence uses) | status-endings.md |
+| OQ23 | Conflicting assertions on the same clinical date (ex-smoker in GP, current smoker in MHSDS). | Proposed: later recorded date wins, then declared source preference | status-endings.md, S3 |
+| OQ24 | Disallowed transitions (never smoked after current smoker). | Proposed: not applied; reported as a data-quality flag | status-endings.md, S2 |
+| OQ25 | May a confirm-only source (APC, SUS) reopen an ended status? | Proposed: no | status-endings.md, K1 and K2 |
+| OQ26 | Expiry counted from the period start or from the last supporting assertion? | Proposed: last supporting assertion | status-endings.md |
+| OQ27 | **Death source:** a certified `pds.death` point ending every status with `entity_terminated`. | None: a patient who dies shows `departure_of_entity` to every commissioner | status-endings.md, K4 |
+| OQ28 | Value sets in a public repository: SNOMED CT and dm+d licensing (codes only, or descriptions too), and files over 500 KB. | Proposed: codes only; large sets wait for the ontology project | structure-and-value-sets.md |
+| OQ29 | Interface with the ontology dbt project (Guy's and St Thomas' AI centre): columns, id format, versioning. | Proposed shape: `value_set_id, value_set_version, code_system, code` | structure-and-value-sets.md |
+| OQ30 | **Structure** ([design/structure-and-value-sets.md](design/structure-and-value-sets.md)): id and folder scheme, certification as a new definition with `supersedes`, folders for status groups and value sets. | Proposal; current layout has no domain level under `local/<icb>/` and no folder checks | owner's questions, Dec 2026 |
 
 ## Resolved
 
@@ -37,3 +47,8 @@ are in [known-gaps.md](known-gaps.md).
 | --- | --- | --- |
 | R1 | `dpengine` stays in this repository for now. It does not go into `lds.core.engine`; it may become its own engine repository later. | 2026-12-04 |
 | R2 | GitHub team names are left unconnected to begin with; CODEOWNERS keeps placeholder team names. | 2026-12-04 |
+| R3 | End-reason precedence varies per data point, held in YAML with the data points that countermand, regress or progress it. | 2026-12-04 |
+| R4 | Certified points can be ended only by certified points. (Whether local points may be ended by certified points: OQ21, proposed yes.) | 2026-12-04 |
+| R5 | A definition does not keep its id when it is certified. | 2026-12-04 |
+| R6 | Domains are not a fixed list. | 2026-12-04 |
+| R7 | Value sets are both certified and local. They become a source from a separate ontology dbt project; until then an interim, replaceable approach is used (OQ29). | 2026-12-04 |

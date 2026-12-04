@@ -8,6 +8,8 @@ when a decision changes, and say so in `CHANGELOG.md`.
 | [requirements.md](requirements.md) | What the service must do: types, envelope, time semantics, entitlement, lineage, PMI, open decisions |
 | [architecture.md](architecture.md) | How it is built and governed: repo layout, manifest, layers, partner workflow, review tiers, security |
 | [briefing.md](briefing.md) | Hand-over for agents and new engineers: settled decisions, repo map, rules, worked example |
+| [status-endings.md](status-endings.md) | **Proposal:** how statuses end: contesting, progression, regression, expiry, death and departure, and their order relative to convergence, with smoking and CKD scenarios |
+| [structure-and-value-sets.md](structure-and-value-sets.md) | **Proposal:** ids, folders and domains, certification as a new definition, and interim value sets ahead of the ontology project |
 
 **The repository is the source of truth for what is built.** Where it differs from these documents:
 

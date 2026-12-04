@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Design proposals for decision: `docs/design/status-endings.md` (how statuses end, worked through
+  smoking and CKD scenarios) and `docs/design/structure-and-value-sets.md` (ids, folders, domains,
+  certification, interim value sets). Owner decisions recorded as R3 to R7 in
+  `docs/open-questions.md`; new questions OQ21 to OQ30.
+
+## Unreleased
 - Docs: design documents in `docs/design/` with the repo's differences listed; `docs/checks.md`,
   `docs/principles.md`, `docs/open-questions.md`, `docs/placeholders.md`.
 - Claude Code context: `CLAUDE.md` at the root and in `models/definitions/`, `engine/`,
