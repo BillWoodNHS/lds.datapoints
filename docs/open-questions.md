@@ -59,3 +59,4 @@ are in [known-gaps.md](known-gaps.md).
 | R18 | Death: PDS date of death (weekly commissioning refresh) is a source, ranked second. Wrong death records withdraw themselves: PDS and civil registration are full reloads and GP corrects the same record, so components read current state only: the ingestion `latest` model, leaving out records marked `__is_deleted`. | 2026-12-04 |
 | R19 | Structure (was OQ30): certified ids `<domain>.<name>`, local ids `<icb>.<domain>.<name>`, folders matching, open domains with a generated catalogue, certification as a new definition with `supersedes`, convergence SQL generated outside definition folders. | 2026-12-04 |
 | R20 | The status contract gains a yes/no `has_quality_flags` column (was OQ32). | 2026-12-04 |
+| R21 | Interim value sets: seeds in `seeds/value_sets/` behind `dp_value_set()` and the generated `dp_value_sets` model; pinned versions are immutable (proposal decision 4, accepted with "go ahead"). | 2026-12-04 |

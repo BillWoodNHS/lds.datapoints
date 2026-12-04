@@ -234,3 +234,20 @@ def test_scaffolded_definitions_pass_the_guards(project, type_):
     # The only errors left are the scaffold's change.me placeholders, which the author replaces.
     errors = [e for e in validate_project(project) if "change.me" not in e]
     assert errors == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "    description: \"{{ env_var('SNOWFLAKE_PASSWORD') }}\"\n",
+        '    description: "{% set x = 1 %}"\n',
+    ],
+)
+def test_jinja_in_definition_yaml_is_rejected(project, text):
+    yml = project / NEL / "nel_segmentation_diabetes_frequent_ae.yml"
+    lines = yml.read_text().splitlines(keepends=True)
+    i = next(n for n, line in enumerate(lines) if line.strip().startswith("- name:"))
+    lines.insert(i + 1, text)
+    yml.write_text("".join(lines))
+    errors = validate_project(project)
+    assert any("Jinja" in e for e in errors), errors

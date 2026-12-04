@@ -20,4 +20,4 @@ where they may live.
 | Quorum rules | `governance/quorum.yml` | Certification board (OQ4, OQ11) | partner-quorum (not built) |
 | 500 KB file limit | `.pre-commit-config.yaml` | LDS data engineering | Stops extracts being committed by accident |
 | Coverage floor 80% | `engine/pyproject.toml` | LDS data engineering | Only goes up |
-| Value sets (`qof_diabetes` and others) | `data/synthetic/reference/` | Clinical reviewers | Synthetic stand-ins for pinned terminology |
+| Value sets `qof.diabetes_dx`, `qof.diabetes_resolved` (one code each, version `1`) | `seeds/value_sets/certified/qof/` | Clinical reviewers | Synthetic stand-ins for the QOF clusters |

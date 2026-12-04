@@ -230,6 +230,17 @@ _COLUMN_KEYS = {
 }
 
 
+_YAML_JINJA_RE = re.compile(r"\{\{|\{%|\{#")
+
+
+def check_yaml_text(where: str, text: str) -> list[str]:
+    """dbt renders Jinja in properties files (descriptions, test arguments), with env_var and var in
+    scope, so partner YAML may not contain any."""
+    if _YAML_JINJA_RE.search(text):
+        return [f"{where}: Jinja ('{{{{', '{{%' or '{{#') is not allowed in a properties file"]
+    return []
+
+
 def check_yaml_doc(where: str, doc: dict) -> list[str]:
     """Definition properties files hold models and unit tests only, with a fixed set of keys."""
     errs: list[str] = []
@@ -276,4 +287,5 @@ def check_definition_files(root: Path, model_names: set[str]) -> list[str]:
         except yaml.YAMLError:
             continue  # reported by the registry
         errs += check_yaml_doc(path.relative_to(root).as_posix(), doc)
+        errs += check_yaml_text(path.relative_to(root).as_posix(), path.read_text())
     return errs

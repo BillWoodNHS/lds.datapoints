@@ -33,12 +33,11 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["system", "value_set", "pinned_version"],
+        "required": ["value_set", "version"],
         "additionalProperties": false,
         "properties": {
-          "system": {"type": "string"},
-          "value_set": {"type": "string"},
-          "pinned_version": {"type": "string"}
+          "value_set": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"},
+          "version": {"type": "string"}
         }
       }
     },

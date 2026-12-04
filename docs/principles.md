@@ -18,6 +18,7 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 | **No `departure_of_entity` in canonical data.** Applied only in `dp_present`, per subscriber. | `accepted_values` on `end_reason` in the canonical status tables (`models/canonical/schema.yml`); `tests/test_departure_closure_nel.sql` for the presented side |
 | **Opt-outs apply to local definitions only,** and belong to the subscriber who opts out. | `dpengine validate` (`_check_governance`); `tests/test_certified_cannot_be_hidden_by_optout.sql`; CODEOWNERS on `governance/subscriptions/` |
 | **Expected results are the specification.** Every behaviour change comes with a worked example and an expected-results seed. | `seeds/expected/` and the singular tests in `tests/`; adding them: review |
+| **Value sets are pinned and immutable.** A definition reads codes only through `dp_value_set()`, at the version it pins; a pinned version never changes. | `dpengine validate` (pins equal calls; versions exist; class and ownership), `dpengine scope --base` (pinned rows unchanged); `engine/tests/test_value_sets.py` |
 | **Portable SQL.** Everything runs on DuckDB and Snowflake. | DuckDB: `make build`. Snowflake: not verified (known-gaps.md) |
 
 ## Generation
@@ -25,7 +26,7 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 | Principle | Enforced by |
 | --- | --- |
 | **Never hand-edit generated files.** Change definitions, governance files or the engine and run `dpengine generate`. | `dpengine generate --check` in `make check` and pre-commit; the Claude Code hook in `.claude/hooks/` |
-| **Convergence SQL is generated,** never written. | `dpengine validate` (header check) and `generate --check` (content) |
+| **Convergence SQL is generated,** never written. | `dpengine validate` (no SQL beside a convergence YAML; output in `models/generated/convergence/`) and `generate --check` (content) |
 
 ## Untrusted SQL
 

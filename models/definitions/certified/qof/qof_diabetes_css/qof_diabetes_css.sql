@@ -6,8 +6,8 @@ with contacts as (
     cast(c.contact_date as date) as d,
     cast(c.loaded_at as timestamp) as loaded_at
   from {{ source('css', 'contacts') }} as c
-  inner join {{ source('reference', 'value_sets') }} as v
-    on v.code = cast(c.snomed_code as varchar) and v.value_set = 'qof_diabetes' and v.kind = 'dx'
+  inner join {{ dp_value_set('qof.diabetes_dx') }} as vs
+    on cast(c.snomed_code as varchar) = vs.code
 )
 
 select

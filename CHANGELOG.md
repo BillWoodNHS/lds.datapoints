@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Value sets (R21): interim value sets as seeds in `seeds/value_sets/`, read with
+  `{{ dp_value_set('<id>') }}` at the version pinned in `meta.dp.terminology`, unioned by the
+  generated `dp_value_sets` model (the shape agreed for the ontology project). The validator checks
+  files, ownership and pins; `dpengine scope --base` rejects changes to pinned versions. The
+  `reference.value_sets` source is gone. **Breaking:** `terminology` entries are now
+  `{value_set, version}`.
+- Guards: Jinja is rejected anywhere in partner YAML (dbt renders descriptions with `env_var` in
+  scope).
 - Structure (R19): local ids and folders gain a domain (`local/<icb>/<domain>/`), the NEL example
   becomes `nel.segmentation.diabetes_frequent_ae`; the validator checks folder, domain and owner
   against the id, `supersedes` (certified only) and warns on references to deprecated definitions;

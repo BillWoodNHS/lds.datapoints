@@ -12,6 +12,7 @@ from .registry import ALL_TYPES, load_definitions
 from .scaffold import new_definition
 from .scope import changed_files, check_scope, new_domains
 from .validate import project_warnings, validate_project
+from .value_sets import check_pinned_unchanged
 
 
 def _root(arg: str | None) -> Path:
@@ -114,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(
                     f"NOTE new domain '{name}' ({folder}): check that no existing domain fits (docs/catalogue.md)"
                 )
+            errors += check_pinned_unchanged(root, args.base)
         for e in errors:
             print(f"ERROR {e}")
         return 1 if errors else 0

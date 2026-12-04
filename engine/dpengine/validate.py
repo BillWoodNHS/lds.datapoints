@@ -17,6 +17,8 @@ from .registry import (
     load_subscribers,
     load_subscriptions,
 )
+from .value_sets import check_definitions as check_value_set_use
+from .value_sets import load_value_sets
 
 _SCHEMA = json.loads(Path(__file__).with_name("dp_meta.schema.json").read_text())
 _VALIDATOR = Draft202012Validator(_SCHEMA)
@@ -37,6 +39,9 @@ def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]
     errors += _check_governance(root, by_id)
     errors += _check_superseded_ids(by_id)
     errors += guards.check_definition_files(root, {d.name for d in defs})
+    value_sets, vs_errors = load_value_sets(root)
+    errors += vs_errors
+    errors += check_value_set_use(root, defs, value_sets)
 
     if manifest_path is not None:
         errors += _check_manifest(defs, manifest_path)

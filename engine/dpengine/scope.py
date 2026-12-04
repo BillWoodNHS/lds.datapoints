@@ -4,9 +4,9 @@ One pull request changes one owner's files. That keeps review routing (CODEOWNER
 partner-quorum check) unambiguous and stops a partner change from carrying platform changes with it.
 
 Scopes:
-  local:<icb>         models/definitions/local/<icb>/**
+  local:<icb>         models/definitions/local/<icb>/**, seeds/value_sets/local/<icb>/**
   subscription:<icb>  governance/subscriptions/<icb>.yml
-  certified           models/definitions/certified/**
+  certified           models/definitions/certified/**, seeds/value_sets/certified/**
   generated           dpengine output (checked by `dpengine generate --check`, not owned)
   changelog           CHANGELOG.md
   platform            everything else (engine, macros, foundation, presented, CI, governance, docs)
@@ -21,6 +21,10 @@ _GENERATED_PREFIXES = ("models/canonical/", "models/generated/", "macros/generat
 _HAND_WRITTEN = {"models/canonical/schema.yml"}  # tests on the generated tables
 _GENERATED_FILES = {"docs/catalogue.md"}
 _NEUTRAL = {"generated", "changelog"}
+_LOCAL = ("models", "definitions", "local")
+_CERTIFIED = ("models", "definitions", "certified")
+_VS_LOCAL = ("seeds", "value_sets", "local")
+_VS_CERTIFIED = ("seeds", "value_sets", "certified")
 
 
 def classify(path: str) -> str:
@@ -31,9 +35,9 @@ def classify(path: str) -> str:
     if s == "CHANGELOG.md":
         return "changelog"
     parts = p.parts
-    if parts[:3] == ("models", "definitions", "local") and len(parts) > 4:
+    if parts[:3] in (_LOCAL, _VS_LOCAL) and len(parts) > 4:
         return f"local:{parts[3]}"
-    if parts[:3] == ("models", "definitions", "certified"):
+    if parts[:3] in (_CERTIFIED, _VS_CERTIFIED):
         return "certified"
     if parts[:2] == ("governance", "subscriptions") and len(parts) == 3 and p.suffix == ".yml":
         return f"subscription:{p.stem}"
@@ -78,9 +82,9 @@ def changed_files(root: Path, base: str) -> list[str]:
 def _domain_dir(path: str) -> str | None:
     """The domain folder a definition path sits in, or None."""
     parts = PurePosixPath(path).parts
-    if parts[:3] == ("models", "definitions", "certified") and len(parts) > 4:
+    if parts[:3] in (_CERTIFIED, _VS_CERTIFIED) and len(parts) > 4:
         return "/".join(parts[:4])
-    if parts[:3] == ("models", "definitions", "local") and len(parts) > 5:
+    if parts[:3] in (_LOCAL, _VS_LOCAL) and len(parts) > 5:
         return "/".join(parts[:5])
     return None
 

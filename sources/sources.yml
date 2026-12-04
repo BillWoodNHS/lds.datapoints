@@ -32,5 +32,3 @@ sources:
         meta: {external_location: "data/synthetic/reference/practice_icb.csv"}
       - name: lsoa_icb
         meta: {external_location: "data/synthetic/reference/lsoa_icb.csv"}
-      - name: value_sets
-        meta: {external_location: "data/synthetic/reference/value_sets.csv"}

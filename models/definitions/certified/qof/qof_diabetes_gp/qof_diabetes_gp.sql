@@ -4,23 +4,23 @@ with obs as (
   select
     o.id,
     o.patient_id,
+    o.snomed_code,
     cast(o.clinical_effective_date as date) as d,
     cast(o.recorded_date as date) as rec_date,
-    cast(o.loaded_at as timestamp) as loaded_at,
-    v.kind
+    cast(o.loaded_at as timestamp) as loaded_at
   from {{ source('olids', 'observation') }} as o
-  inner join {{ source('reference', 'value_sets') }} as v
-    on v.code = cast(o.snomed_code as varchar) and v.value_set = 'qof_diabetes'
 ),
 
 dx as (
-  select * from obs
-  where kind = 'dx'
+  select obs.* from obs
+  inner join {{ dp_value_set('qof.diabetes_dx') }} as vs
+    on cast(obs.snomed_code as varchar) = vs.code
 ),
 
 res as (
-  select * from obs
-  where kind = 'resolved'
+  select obs.* from obs
+  inner join {{ dp_value_set('qof.diabetes_resolved') }} as vs
+    on cast(obs.snomed_code as varchar) = vs.code
 ),
 
 paired as (

@@ -35,10 +35,11 @@ convergence in `certified/qof/`, or `local/nel/segmentation/nel_segmentation_dia
 - One `select` (CTEs fine). Read sources with `{{ source('x', 'y') }}` and data points with
   `{{ ref('model') }}`. No other table names, comma joins or `identifier()`.
 - Jinja: `set`, `if`, `for`, `source`, `ref`, `var('dp_as_of_date')`, the `dp_*` helpers in
-  `macros/` and dbt's cross-database macros (`dbt.dateadd`, `dbt.listagg`, ...).
+  `macros/` (value sets through `dp_value_set('<id>')`, pinned in `meta.dp.terminology`) and dbt's
+  cross-database macros (`dbt.dateadd`, `dbt.listagg`, ...).
 - Not allowed: `config()`, hooks, `{% macro %}`, `run_query`, `statement`, `adapter`, `env_var`,
   `target`, any other `var()`, DDL or DML, `;`. In YAML: no `sources:`, no config other than
-  `contract`, `group`, `meta`, `tags`, `docs`, no `format: sql` fixtures.
+  `contract`, `group`, `meta`, `tags`, `docs`, no `format: sql` fixtures, no Jinja anywhere in YAML.
 
 ## Content rules
 

@@ -14,12 +14,14 @@ models:
           stage: certified
           role: component
           visibility: visible   # visible | hidden (hidden: building block only)
-          sources: [olids.observation, reference.value_sets]
+          sources: [olids.observation]
           status:
             group: diabetes
             contesting_groups: [diabetes]
             expiry_days: null
-          terminology: [{system: snomed_ct, value_set: qof_diabetes, pinned_version: dev}]
+          terminology:
+            - {value_set: qof.diabetes_dx, version: "1"}
+            - {value_set: qof.diabetes_resolved, version: "1"}
     columns:
       - name: data_point_key
         data_type: varchar
