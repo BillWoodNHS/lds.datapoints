@@ -18,6 +18,331 @@ select
   presumed_start,
   presumed_end,
   end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('demographics_deceased') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('demographics_deceased_apc__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('demographics_deceased_civil_registration__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('demographics_deceased_ecds__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('demographics_deceased_gp__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('demographics_deceased_pds__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('lifestyle_smoking') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('lifestyle_smoking_csds__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('lifestyle_smoking_gp__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('lifestyle_smoking_mhsds__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('maternity_pregnancy_gp__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('maternity_pregnancy_outcome_gp__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
   'certified' as definition_class,
   'lds' as definition_owner,
   'certified' as definition_stage,
@@ -44,6 +369,7 @@ select
   presumed_start,
   presumed_end,
   end_reason,
+  has_quality_flags,
   'certified' as definition_class,
   'lds' as definition_owner,
   'certified' as definition_stage,
@@ -70,6 +396,7 @@ select
   presumed_start,
   presumed_end,
   end_reason,
+  has_quality_flags,
   'certified' as definition_class,
   'lds' as definition_owner,
   'certified' as definition_stage,
@@ -96,9 +423,226 @@ select
   presumed_start,
   presumed_end,
   end_reason,
+  has_quality_flags,
   'certified' as definition_class,
   'lds' as definition_owner,
   'certified' as definition_stage,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('qof_diabetes_sus') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('renal_ckd_register') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('renal_ckd_register_apc__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('renal_ckd_register_gp__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('renal_ckd_register_corroborated') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('renal_ckd_stage') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('renal_ckd_stage_csds__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'component' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('renal_ckd_stage_gp__periods') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  status_group,
+  status_value,
+  clinically_first_dated,
+  recorded_date,
+  presumed_start,
+  presumed_end,
+  end_reason,
+  has_quality_flags,
+  'certified' as definition_class,
+  'lds' as definition_owner,
+  'certified' as definition_stage,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('social_homeless_gp__periods') }}

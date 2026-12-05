@@ -3,5 +3,5 @@ select
   cast(subscriber_id as varchar) as subscriber_id,
   cast(data_point_id as varchar) as data_point_id
 from (values
-  ('sel', 'nel.diabetes_frequent_ae')
+  ('sel', 'nel.segmentation.diabetes_frequent_ae')
 ) as t(subscriber_id, data_point_id)

@@ -1,8 +1,8 @@
--- nel.diabetes_frequent_ae (constellation, v1), owner NEL: an open diabetes register status together with
+-- nel.segmentation.diabetes_frequent_ae (constellation, v1), owner NEL: an open diabetes register status together with
 -- two or more A&E attendances in the last 12 months. Combines two other data points, so both are ref()'d.
 select
-  {{ dp_key("'nel.diabetes_frequent_ae'", 'st.entity_key') }} as data_point_key,
-  'nel.diabetes_frequent_ae' as data_point_id,
+  {{ dp_key("'nel.segmentation.diabetes_frequent_ae'", 'st.entity_key') }} as data_point_key,
+  'nel.segmentation.diabetes_frequent_ae' as data_point_id,
   1 as definition_version,
   'patient' as entity_type,
   st.entity_key,

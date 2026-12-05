@@ -17,7 +17,7 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | --- | --- | --- | --- |
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
 | `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up) | |
-| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path and owner, one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
+| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path, domain and owner (`certified/<domain>/`, `local/<icb>/<domain>/`), `supersedes` (certified only, naming existing local definitions), no hand-written convergence SQL, value sets (file shape, folder, owner, versions; `terminology` pins equal the `dp_value_set()` calls and respect class and ownership), status groups (schema, folder, owner, values named by rules) and status resolution settings (assertion mode, `ended_by` ownership and type, terminal groups, `pooled` components in one group, per-value convergence of multi-value groups, the death point), one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
@@ -59,21 +59,25 @@ only in `dp_*` (and `pr_<number>`) schemas.
 | Jinja | Tags other than `set`, `if`, `for` (so no `macro`, `call`, `do`); `run_query`, `statement`, `adapter`, `env_var`, `config`, `execute`, `api`, `target`, `graph`, `load_result`, `load_relation`, `modules`, `flags`, `context`, `builtins`, `return`; `__` attribute access; `var()` other than `dp_as_of_date`. Jinja inside SQL comments is checked too, because dbt still renders it |
 | Statements | Anything but one select: `;`, `create`, `alter`, `drop`, `grant`, `revoke`, `insert`, `update`, `delete`, `merge`, `truncate`, `copy`, `call`, `execute`, `undrop` |
 | Reads | `from` or `join` of anything but `{{ source() }}`, `{{ ref() }}`, a CTE in the same model, a subquery, or `unnest` / `flatten` / `generate_series` / `range`. No comma joins, no `identifier()` |
-| Properties YAML | Top-level keys other than `version`, `models`, `unit_tests` (so no `sources:` that point at new tables); model `config` other than `contract`, `group`, `meta`, `tags`, `docs` (so no hooks, materialisation, schema, database, alias or grants); unit-test fixtures with `format: sql` |
+| Properties YAML | Any Jinja (`{{`, `{%`, `{#`): dbt renders descriptions and test arguments with `env_var` in scope. Top-level keys other than `version`, `models`, `unit_tests` (so no `sources:` that point at new tables); model `config` other than `contract`, `group`, `meta`, `tags`, `docs` (so no hooks, materialisation, schema, database, alias or grants); unit-test fixtures with `format: sql` |
+| Value set YAML (`seeds/value_sets/`) | Anything but `version` and one seed with `name`, `description` and `config.meta.value_set`; column types and schema come from `dbt_project.yml` |
 
 A false positive (valid SQL rejected) is a bug in the guard: raise an issue with the snippet, and
 the fix comes with a test in `engine/tests/test_guards.py`.
 
 ## One owner per change (`dpengine scope`)
 
+With `--base`, `dpengine scope` also fails when a value set version pinned by an active definition at
+the base has changed (`engine/dpengine/value_sets.py`): pinned versions are immutable.
+
 `engine/dpengine/scope.py` classifies each changed path and fails when a pull request mixes owners.
 It needs no GitHub teams, so it works before the teams are connected.
 
 | Scope | Paths |
 | --- | --- |
-| `local:<icb>` | `models/definitions/local/<icb>/**` |
+| `local:<icb>` | `models/definitions/local/<icb>/**`, `seeds/value_sets/local/<icb>/**`, `status_groups/local/<icb>/**` |
 | `subscription:<icb>` | `governance/subscriptions/<icb>.yml` |
-| `certified` | `models/definitions/certified/**` |
+| `certified` | `models/definitions/certified/**`, `seeds/value_sets/certified/**`, `status_groups/certified/**` |
 | `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**` (not owned) |
 | `platform` | everything else |
 

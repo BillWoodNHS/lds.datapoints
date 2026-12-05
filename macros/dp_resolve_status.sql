@@ -1,0 +1,467 @@
+{#
+  Status resolution: from evidence (assertions) to periods. docs/design/status-endings.md.
+
+  dp_resolve_status_steps() turns the assertions of one data point (an assertion-mode status
+  definition, or the components of a pooled convergence, in rank order) into one row per event:
+
+    1. platform rules: an assertion with no date, a value outside the group, a date after the
+       entity's death, or a date after the record was loaded is ignored and flagged;
+    2. same-day ties: one assertion per entity and date wins, by source rank, then the later recorded
+       date, then the group's value order; the others stay in the winner's lineage ('outranked');
+    3. end events: terminal values, the starts of `ended_by` points and death; on one date the reason
+       earliest in the point's end precedence wins;
+    4. a state machine per entity (a recursive CTE, one step per event, in date order; on a date, the
+       assertion before the end event):
+         - expiry is checked first: a period whose expiry date is before the event ends on that date;
+         - transition rules (remap, ignore, accept) compare the assertion with the last applied value,
+           and max_regression with the open period;
+         - a source with can_reopen = false may not start a period once the entity has history;
+         - a new value ends the open period the day before (progression / regression in an ordered
+           group, contested_or_countermanded otherwise) and starts a new one;
+         - an end event ends the open period on its date.
+
+  dp_status_periods() reads the steps and writes the status contract: one row per period, with
+  lineage from every assertion that supports it, expiry at the as-of date, and has_quality_flags.
+
+  Both macros are called from SQL that dpengine GENERATES. Do not call them by hand.
+  Depth: the recursion takes one step per event per entity. Snowflake limits recursion depth
+  (MAX_RECURSIONS); tests/test_status_event_depth.sql fails before that limit is reached.
+#}
+
+{% macro dp__in(values) -%}
+  {%- for v in values %}'{{ v }}'{{ ', ' if not loop.last }}{% endfor -%}
+{%- endmacro %}
+
+{% macro dp__ord(expr, values) -%}
+  case {{ expr }}{% for v in values %} when '{{ v }}' then {{ loop.index }}{% endfor %} end
+{%- endmacro %}
+
+{% macro dp_resolve_status_steps(definition_id, inputs, group, enders, death_model, precedence, expiry) %}
+{%- set vals = group['values'] -%}
+{%- set terms = group['terminal_values'] -%}
+{%- set as_of = "cast('" ~ var('dp_as_of_date') ~ "' as date)" -%}
+
+{#- the state machine's expressions, over s (state before) and e (event) -#}
+{%- if expiry -%}
+  {%- set anchor = 's.cur_start' if expiry['from'] == 'start' else 's.cur_last' -%}
+  {%- set exp_date = "(case when s.cur_value is not null then cast(" ~ dbt.dateadd('day', expiry['days'], anchor) ~ " as date) end)" -%}
+  {%- set expired = "(" ~ exp_date ~ " is not null and " ~ exp_date ~ " < e.ev_date)" -%}
+{%- else -%}
+  {%- set exp_date = "cast(null as date)" -%}
+  {%- set expired = "(1 = 0)" -%}
+{%- endif -%}
+{%- set open = "(s.cur_value is not null and not " ~ expired ~ ")" -%}
+{%- set is_assert = "(e.kind_order = 0)" -%}
+{%- set same = "(s.prev_value is null or s.prev_value = e.raw_value)" -%}
+
+{%- set conds = [] -%}
+{%- for t in group['transitions'] -%}
+  {%- do conds.append({
+    'when': "(s.prev_value in (" ~ dp__in(t['from']) ~ ") and e.raw_value = '" ~ t['to'] ~ "')",
+    'action': t['action'], 'as': t['as']}) -%}
+{%- endfor -%}
+{%- set mr = group['max_regression'] -%}
+{%- if mr -%}
+  {%- set mr_when = "(" ~ open ~ " and " ~ dp__ord('s.cur_value', vals) ~ " - " ~ dp__ord('e.raw_value', vals)
+      ~ " >= " ~ mr['steps'] ~ " and e.ev_date <= cast(" ~ dbt.dateadd('day', mr['within_days'], 's.cur_last') ~ " as date))" -%}
+{%- endif -%}
+
+{%- set act -%}
+  (case
+    when {{ same }} then 'accept'
+    {%- for c in conds %}
+    when {{ c['when'] }} then '{{ c['action'] }}'
+    {%- endfor %}
+    {%- if mr %}
+    when {{ mr_when }} then 'ignore'
+    {%- endif %}
+    else '{{ group['unlisted'] }}'
+  end)
+{%- endset -%}
+{%- set rule -%}
+  (case
+    when {{ same }} then cast(null as varchar)
+    {%- for c in conds %}
+    when {{ c['when'] }} then 'transition ' || s.prev_value || '->' || e.raw_value
+    {%- endfor %}
+    {%- if mr %}
+    when {{ mr_when }} then 'max_regression'
+    {%- endif %}
+    {%- if group['unlisted'] == 'ignore' %}
+    else 'unlisted_transition'
+    {%- endif %}
+  end)
+{%- endset -%}
+{%- set remaps = conds | selectattr('action', 'equalto', 'remap') | list -%}
+{%- set remap_to -%}
+  {%- if remaps -%}
+  (case
+    {%- for c in remaps %}
+    when {{ c['when'] }} then '{{ c['as'] }}'
+    {%- endfor %}
+    else e.raw_value
+  end)
+  {%- else -%}
+  e.raw_value
+  {%- endif -%}
+{%- endset -%}
+{%- set eff = "(case when " ~ act ~ " = 'remap' then " ~ remap_to ~ " else e.raw_value end)" -%}
+{%- set blocked = "(not " ~ open ~ " and s.has_history = 1 and e.can_reopen = 0)" -%}
+{%- set applied = "(" ~ is_assert ~ " and " ~ act ~ " <> 'ignore' and not " ~ blocked ~ ")" -%}
+{%- set opens = "(" ~ applied ~ " and (not " ~ open ~ " or " ~ eff ~ " <> s.cur_value))" -%}
+{%- set changes = "(" ~ applied ~ " and " ~ open ~ " and " ~ eff ~ " <> s.cur_value)" -%}
+{%- set ends_open = "(e.kind_order = 1 and " ~ open ~ ")" -%}
+{%- if group['ordered'] -%}
+  {%- set change_reason = "(case when " ~ dp__ord(eff, vals) ~ " > " ~ dp__ord('s.cur_value', vals) ~ " then 'progression' else 'regression' end)" -%}
+{%- else -%}
+  {%- set change_reason = "'contested_or_countermanded'" -%}
+{%- endif -%}
+
+with recursive
+a0 as (
+  {%- for i in inputs %}
+  select
+    cast('{{ i.id }}' as varchar) as source_id,
+    cast({{ loop.index }} as integer) as source_rank,
+    cast({{ 1 if i.can_reopen else 0 }} as integer) as can_reopen,
+    entity_type,
+    entity_key,
+    status_value as raw_value,
+    presumed_start as asserted_date,
+    recorded_date,
+    lds_first_seen,
+    lineage_evidence
+  from {{ ref(i.model) }}
+  {{ 'union all' if not loop.last }}
+  {%- endfor %}
+),
+
+death as (
+  {%- if death_model %}
+  select entity_type, entity_key, min(presumed_start) as death_date
+  from {{ ref(death_model) }}
+  group by entity_type, entity_key
+  {%- else %}
+  select cast(null as varchar) as entity_type, cast(null as varchar) as entity_key, cast(null as date) as death_date
+  where 1 = 0
+  {%- endif %}
+),
+
+-- 1. platform rules
+a1 as (
+  select
+    a0.*,
+    case
+      when a0.asserted_date is null then 'no_date'
+      when a0.raw_value is null or a0.raw_value not in ({{ dp__in(vals + terms) }}) then 'unknown_value'
+      when dt.death_date is not null and a0.asserted_date > dt.death_date then 'after_death'
+      when a0.asserted_date > cast(a0.lds_first_seen as date) then 'dated_after_load'
+    end as platform_rule,
+    {%- if terms %}
+    case when a0.raw_value in ({{ dp__in(terms) }}) then 1 else 0 end as is_terminal
+    {%- else %}
+    0 as is_terminal
+    {%- endif %}
+  from a0
+  left join death as dt on dt.entity_type = a0.entity_type and dt.entity_key = a0.entity_key
+),
+
+-- 2. one assertion per entity and date
+ranked as (
+  select
+    a1.*,
+    row_number() over (
+      partition by entity_type, entity_key, asserted_date
+      order by source_rank, coalesce(recorded_date, cast('1900-01-01' as date)) desc,
+        {{ dp__ord('raw_value', vals) }}, lineage_evidence
+    ) as day_rank
+  from a1
+  where platform_rule is null and is_terminal = 0
+),
+
+entities as (
+  select distinct entity_type, entity_key from a1 where platform_rule is null
+),
+
+-- 3. end events, one per entity and date by precedence
+ends0 as (
+  select entity_type, entity_key, asserted_date as end_date, 'terminating_clinical_event' as reason
+  from a1
+  where platform_rule is null and is_terminal = 1
+  {%- for x in enders %}
+  union all
+  select entity_type, entity_key, presumed_start, '{{ x.reason }}' from {{ ref(x.model) }}
+  where presumed_start is not null
+  {%- endfor %}
+  union all
+  select entity_type, entity_key, death_date, 'entity_terminated' from death
+),
+
+ends as (
+  select entity_type, entity_key, end_date, reason
+  from (
+    select
+      ends0.*,
+      row_number() over (
+        partition by ends0.entity_type, ends0.entity_key, ends0.end_date order by {{ dp__ord('ends0.reason', precedence) }}
+      ) as rn
+    from ends0
+    inner join entities as n on n.entity_type = ends0.entity_type and n.entity_key = ends0.entity_key
+  ) as x
+  where rn = 1
+),
+
+ev0 as (
+  select
+    entity_type, entity_key, asserted_date as ev_date, 0 as kind_order, raw_value, source_id, source_rank,
+    can_reopen, cast(null as varchar) as end_reason, recorded_date, lds_first_seen, lineage_evidence
+  from ranked
+  where day_rank = 1
+  union all
+  select
+    entity_type, entity_key, end_date, 1, cast(null as varchar), cast(null as varchar), cast(null as integer),
+    cast(null as integer), reason, cast(null as date), cast(null as timestamp), cast(null as varchar)
+  from ends
+),
+
+ev as (
+  select
+    ev0.*,
+    cast(row_number() over (partition by entity_type, entity_key order by ev_date, kind_order) as integer) as seq
+  from ev0
+),
+
+-- 4. the state machine
+st as (
+  select distinct
+    entity_type,
+    entity_key,
+    cast(0 as integer) as seq,
+    cast(null as date) as ev_date,
+    cast(null as integer) as kind_order,
+    cast(null as varchar) as source_id,
+    cast(null as integer) as source_rank,
+    cast(null as varchar) as raw_value,
+    cast(null as date) as recorded_date,
+    cast(null as timestamp) as lds_first_seen,
+    cast(null as varchar) as lineage_evidence,
+    cast(null as varchar) as cur_value,
+    cast(null as date) as cur_start,
+    cast(null as date) as cur_last,
+    cast(0 as integer) as period_no,
+    cast(0 as integer) as has_history,
+    cast(null as varchar) as prev_value,
+    cast(null as varchar) as action,
+    cast(null as varchar) as rule,
+    cast(null as varchar) as eff_value,
+    cast(null as integer) as supports_no,
+    cast(null as integer) as opened_no,
+    cast(null as integer) as closed_no,
+    cast(null as date) as closed_end,
+    cast(null as varchar) as closed_reason
+  from ev
+  union all
+  select
+    s.entity_type,
+    s.entity_key,
+    e.seq,
+    e.ev_date,
+    e.kind_order,
+    e.source_id,
+    e.source_rank,
+    e.raw_value,
+    e.recorded_date,
+    e.lds_first_seen,
+    e.lineage_evidence,
+    case when {{ opens }} then {{ eff }} when e.kind_order = 1 then null when {{ open }} then s.cur_value end,
+    case when {{ opens }} then e.ev_date when e.kind_order = 1 then null when {{ open }} then s.cur_start end,
+    case when {{ applied }} then e.ev_date when e.kind_order = 1 then null when {{ open }} then s.cur_last end,
+    s.period_no + case when {{ opens }} then 1 else 0 end,
+    case when {{ applied }} then 1 else s.has_history end,
+    case when {{ applied }} then {{ eff }} else s.prev_value end,
+    case
+      when not {{ is_assert }} then 'end'
+      when {{ act }} = 'ignore' then 'ignore'
+      when {{ blocked }} then 'not_reopened'
+      else {{ act }}
+    end,
+    case when {{ is_assert }} then {{ rule }} end,
+    case when {{ is_assert }} then {{ eff }} end,
+    case when {{ applied }} then s.period_no + case when {{ opens }} then 1 else 0 end end,
+    case when {{ opens }} then s.period_no + 1 end,
+    case when {{ expired }} or {{ changes }} or {{ ends_open }} then s.period_no end,
+    case
+      when {{ expired }} then {{ exp_date }}
+      when {{ changes }} then cast({{ dbt.dateadd('day', -1, 'e.ev_date') }} as date)
+      when {{ ends_open }} then e.ev_date
+    end,
+    case
+      when {{ expired }} then 'expiry'
+      when {{ changes }} then {{ change_reason }}
+      when {{ ends_open }} then e.end_reason
+    end
+  from st as s
+  inner join ev as e on e.entity_type = s.entity_type and e.entity_key = s.entity_key and e.seq = s.seq + 1
+)
+
+select
+  entity_type, entity_key, seq, ev_date,
+  case when kind_order = 0 then 'assertion' else 'end' end as event_kind,
+  source_id, source_rank, raw_value, eff_value, action, rule,
+  recorded_date, lds_first_seen, lineage_evidence,
+  supports_no, opened_no, closed_no, closed_end, closed_reason,
+  cur_value, cur_start, cur_last
+from st
+where seq > 0
+
+union all
+
+-- same-day assertions that lost the tie: in the winner's lineage
+select
+  r.entity_type, r.entity_key, cast(null as integer), r.asserted_date, 'assertion',
+  r.source_id, r.source_rank, r.raw_value, cast(null as varchar), 'outranked', cast(null as varchar),
+  r.recorded_date, r.lds_first_seen, r.lineage_evidence,
+  w.supports_no, cast(null as integer), cast(null as integer), cast(null as date), cast(null as varchar),
+  cast(null as varchar), cast(null as date), cast(null as date)
+from ranked as r
+inner join st as w
+  on w.entity_type = r.entity_type and w.entity_key = r.entity_key and w.ev_date = r.asserted_date and w.kind_order = 0
+where r.day_rank > 1
+
+union all
+
+-- assertions removed by a platform rule (terminal values that passed them became end events)
+select
+  entity_type, entity_key, cast(null as integer), asserted_date, 'assertion',
+  source_id, source_rank, raw_value, cast(null as varchar), 'ignore', platform_rule,
+  recorded_date, lds_first_seen, lineage_evidence,
+  cast(null as integer), cast(null as integer), cast(null as integer), cast(null as date), cast(null as varchar),
+  cast(null as varchar), cast(null as date), cast(null as date)
+from a1
+where platform_rule is not null
+{% endmacro %}
+
+
+{% macro dp_status_periods(definition_id, definition_version, derivation, status_group, steps_model, expiry, start_from) %}
+{%- set as_of = "cast('" ~ var('dp_as_of_date') ~ "' as date)" -%}
+with steps as (
+  select * from {{ ref(steps_model) }}
+),
+
+opened as (
+  select entity_type, entity_key, opened_no as period_no, eff_value as status_value, ev_date as start_date
+  from steps
+  where opened_no is not null
+),
+
+last_state as (
+  select *
+  from (
+    select steps.*, row_number() over (partition by entity_type, entity_key order by seq desc) as rn
+    from steps
+    where seq is not null
+  ) as x
+  where rn = 1
+),
+
+closed as (
+  select entity_type, entity_key, closed_no as period_no, closed_end, closed_reason
+  from steps
+  where closed_no is not null
+  {%- if expiry %}
+  union all
+  -- still open at the last event, expired by the as-of date
+  select entity_type, entity_key, period_no, exp_date, 'expiry'
+  from (
+    select
+      entity_type, entity_key, cur_start, cur_last,
+      (select max(o.period_no) from opened as o
+        where o.entity_type = last_state.entity_type and o.entity_key = last_state.entity_key) as period_no,
+      cast({{ dbt.dateadd('day', expiry['days'], 'cur_start' if expiry['from'] == 'start' else 'cur_last') }} as date)
+        as exp_date
+    from last_state
+    where cur_value is not null
+  ) as y
+  where exp_date < {{ as_of }}
+  {%- endif %}
+),
+
+support as (
+  select
+    entity_type, entity_key, supports_no as period_no, ev_date, source_rank, recorded_date, lds_first_seen,
+    lineage_evidence, action,
+    row_number() over (
+      partition by entity_type, entity_key, supports_no
+      order by source_rank, coalesce(recorded_date, cast('1900-01-01' as date)) desc, ev_date
+    ) as rank_in_period
+  from steps
+  where supports_no is not null
+),
+
+periods as (
+  select
+    o.entity_type, o.entity_key, o.period_no, o.status_value,
+    {%- if start_from == 'highest_rank' %}
+    (select min(s.ev_date) from support as s
+      where s.entity_type = o.entity_type and s.entity_key = o.entity_key and s.period_no = o.period_no
+        and s.rank_in_period = 1) as start_date,
+    {%- else %}
+    o.start_date,
+    {%- endif %}
+    c.closed_end as end_date,
+    c.closed_reason as end_reason
+  from opened as o
+  left join closed as c
+    on c.entity_type = o.entity_type and c.entity_key = o.entity_key and c.period_no = o.period_no
+),
+
+evidence as (
+  select
+    entity_type, entity_key, period_no,
+    '[' || {{ dbt.listagg('substring(lineage_evidence, 2, length(lineage_evidence) - 2)', "','", 'order by ev_date, source_rank, lineage_evidence') }} || ']'
+      as lineage_evidence,
+    min(lds_first_seen) as lds_first_seen,
+    min(ev_date) as clinically_first_dated,
+    min(recorded_date) as recorded_date,
+    max(case when action = 'remap' then 1 else 0 end) as has_remap
+  from support
+  group by entity_type, entity_key, period_no
+),
+
+ignored as (
+  select entity_type, entity_key, ev_date from steps where action = 'ignore'
+)
+
+select
+  {%- if start_from == 'highest_rank' %}
+  {{ dp_key("'" ~ definition_id ~ "'", 'p.entity_key') }} as data_point_key,
+  {%- else %}
+  {{ dp_key("'" ~ definition_id ~ "'", 'p.entity_key', 'cast(p.start_date as varchar)') }} as data_point_key,
+  {%- endif %}
+  cast('{{ definition_id }}' as varchar) as data_point_id,
+  cast({{ definition_version }} as integer) as definition_version,
+  p.entity_type,
+  p.entity_key,
+  cast('{{ derivation }}' as varchar) as derivation,
+  cast(null as double) as confidence,
+  v.lineage_evidence,
+  v.lds_first_seen,
+  cast('{{ status_group }}' as varchar) as status_group,
+  p.status_value,
+  v.clinically_first_dated,
+  v.recorded_date,
+  p.start_date as presumed_start,
+  p.end_date as presumed_end,
+  p.end_reason,
+  (
+    v.has_remap = 1
+    or exists (
+      select 1 from ignored as i
+      where i.entity_type = p.entity_type and i.entity_key = p.entity_key
+        and i.ev_date >= p.start_date and i.ev_date <= coalesce(p.end_date, {{ dp_far() }})
+    )
+  ) as has_quality_flags
+from periods as p
+inner join evidence as v
+  on v.entity_type = p.entity_type and v.entity_key = p.entity_key and v.period_no = p.period_no
+{% endmacro %}

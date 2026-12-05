@@ -25,6 +25,19 @@ sources:
         meta: {external_location: "data/synthetic/pds/patient_practice_history.csv"}
       - name: patient_lsoa_history
         meta: {external_location: "data/synthetic/pds/patient_lsoa_history.csv"}
+      - name: person
+        description: PLACEHOLDER table and columns for the PDS date of death (docs/placeholders.md).
+        meta: {external_location: "data/synthetic/pds/person.csv"}
+  - name: mhsds
+    description: PLACEHOLDER table and columns for the Mental Health Services Data Set (docs/placeholders.md).
+    tables:
+      - name: care_activities
+        meta: {external_location: "data/synthetic/mhsds/care_activities.csv"}
+  - name: civil_registration
+    description: PLACEHOLDER table and columns for the monthly civil registration of deaths (docs/placeholders.md).
+    tables:
+      - name: deaths
+        meta: {external_location: "data/synthetic/civil_registration/deaths.csv"}
   - name: reference
     description: Reference data supplied by separate processes. Practice-to-ICB and LSOA-to-ICB are the CURRENT mappings.
     tables:
@@ -32,5 +45,3 @@ sources:
         meta: {external_location: "data/synthetic/reference/practice_icb.csv"}
       - name: lsoa_icb
         meta: {external_location: "data/synthetic/reference/lsoa_icb.csv"}
-      - name: value_sets
-        meta: {external_location: "data/synthetic/reference/value_sets.csv"}

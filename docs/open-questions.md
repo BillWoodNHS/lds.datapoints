@@ -30,6 +30,12 @@ are in [known-gaps.md](known-gaps.md).
 | OQ18 | **Supply chain:** pin GitHub Actions to commit SHAs, and lock transitive Python dependencies (pip-tools or uv)? | Actions by major tag, top-level Python pins; Dependabot for both | setup review, Dec 2026 |
 | OQ19 | Enforce the branch convention `dp/<owner>/<name>`? | Documented, not checked | architecture section 5 |
 | OQ20 | SQL lint renders on DuckDB. Also lint the Snowflake rendering once `dbt-snowflake` compiles without an account? | DuckDB only | setup review, Dec 2026 |
+| OQ28 | Value sets in a public repository: SNOMED CT and dm+d licensing (codes only, or descriptions too), and files over 500 KB. | Proposed: codes only; large sets wait for the ontology project | structure-and-value-sets.md |
+| OQ29 | Interface with the ontology dbt project (Guy's and St Thomas' AI centre): columns, id format, versioning. | Proposed shape: `value_set_id, value_set_version, code_system, code` | structure-and-value-sets.md |
+| OQ33 | Latency of the PDS date of death in the weekly commissioning PDS refresh, and of the civil registration. | Unknown; measure in the death pilot | owner, Dec 2026 |
+| OQ34 | Presenting `dp_quality_flags` per subscriber: same entitlement as the data points, and which columns (record keys)? | Foundation table only (known-gaps.md, item 19) | status-endings.md, section 3.8 |
+| OQ35 | Move the QOF diabetes examples to assertion mode and a `pooled` register (status-endings.md, section 6), changing their expected results? | Hand-written periods; `any_of`, `all_of`, `min_n` as before | status engine build, Dec 2026 |
+| OQ36 | Confirm the v0 status-resolution choices in known-gaps.md, items 10 to 18 (end dates, same-day order, flags, `can_reopen`, expiry). | Built as described there | status engine build, Dec 2026 |
 
 ## Resolved
 
@@ -37,3 +43,23 @@ are in [known-gaps.md](known-gaps.md).
 | --- | --- | --- |
 | R1 | `dpengine` stays in this repository for now. It does not go into `lds.core.engine`; it may become its own engine repository later. | 2026-12-04 |
 | R2 | GitHub team names are left unconnected to begin with; CODEOWNERS keeps placeholder team names. | 2026-12-04 |
+| R3 | End-reason precedence varies per data point, held in YAML with the data points that countermand, regress or progress it. | 2026-12-04 |
+| R4 | Certified points can be ended only by certified points. (Whether local points may be ended by certified points: OQ21, proposed yes.) | 2026-12-04 |
+| R5 | A definition does not keep its id when it is certified. | 2026-12-04 |
+| R6 | Domains are not a fixed list. | 2026-12-04 |
+| R7 | Value sets are both certified and local. They become a source from a separate ontology dbt project; until then an interim, replaceable approach is used (OQ29). | 2026-12-04 |
+| R8 | Status endings use the evidence-based model: definitions supply evidence, the engine builds periods and applies contesting, progression, regression, expiry and death (design/status-endings.md). | 2026-12-04 |
+| R9 | Local points may be ended by certified points, provided it works in the build. | 2026-12-04 |
+| R10 | In a convergence, contributing sources are ranked; on a same-day conflict the higher-ranked source wins. | 2026-12-04 |
+| R11 | Convergence rules: `pooled` (pool evidence, then contest), `any_of`, `all_of`, `min_n` (contest within each source, then combine). | 2026-12-04 |
+| R12 | A contested, progressed or regressed period ends, by default, the day before the new status starts. | 2026-12-04 |
+| R13 | Same-day conflicting evidence within one source: the later recorded date wins, then the status group's value order. | 2026-12-04 |
+| R14 | Each source in a convergence has a `can_reopen` setting. | 2026-12-04 |
+| R15 | Each data point sets its own expiry and whether the clock runs from the start or from the last evidence. | 2026-12-04 |
+| R16 | A certified death point is not a production prerequisite, but is an early implementation of the pattern, converging civil registration, GP, A&E and admitted care data. | 2026-12-04 |
+| R17 | Implausible evidence uses declared `remap`, `ignore` and `accept` rules (per status group, plus platform-wide rules), and every rule flags into a data-quality table. | 2026-12-04 |
+| R18 | Death: PDS date of death (weekly commissioning refresh) is a source, ranked second. Wrong death records withdraw themselves: PDS and civil registration are full reloads and GP corrects the same record, so components read current state only: the ingestion `latest` model, leaving out records marked `__is_deleted`. | 2026-12-04 |
+| R19 | Structure (was OQ30): certified ids `<domain>.<name>`, local ids `<icb>.<domain>.<name>`, folders matching, open domains with a generated catalogue, certification as a new definition with `supersedes`, convergence SQL generated outside definition folders. | 2026-12-04 |
+| R20 | The status contract gains a yes/no `has_quality_flags` column (was OQ32). | 2026-12-04 |
+| R21 | Interim value sets: seeds in `seeds/value_sets/` behind `dp_value_set()` and the generated `dp_value_sets` model; pinned versions are immutable (proposal decision 4, accepted with "go ahead"). | 2026-12-04 |
+| R22 | Status engine built (was OQ27 for death): status groups, assertion mode, `ended_by`, `end_precedence`, per-point expiry, `pooled` convergence with rank and `can_reopen`, implausible-evidence rules with `dp_quality_flags`, and `demographics.deceased` applied platform-wide, with smoking, CKD, death, pregnancy and expiry worked examples. | 2026-12-04 |

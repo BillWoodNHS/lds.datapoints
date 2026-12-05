@@ -19,6 +19,8 @@ models:
           role: component           # component | standalone
           visibility: visible       # hidden is allowed for components only
           sources: [olids.observation]
+          terminology:              # value sets the SQL reads, each at a pinned version
+            - {value_set: qof.diabetes_dx, version: "1"}
           status: {group: diabetes, contesting_groups: [diabetes], expiry_days: null}
 ```
 
@@ -36,9 +38,62 @@ in `docs/checks.md`. SQL style is checked by sqlfluff (`sqlfluff fix <file>` fix
 - Populate `lineage_evidence` for every row. Outer array = alternative evidence sets; inner array = items that together evidence the point. `dp_lineage_json()` builds the aggregated form.
 - `lds_first_seen` comes from source load metadata, never from build time.
 - Status `end_reason` must never be `departure_of_entity`; that is applied at presentation, per subscriber.
+- Status points: write assertions (below), not periods, unless the status really needs hand-written periods.
+
+## Status points: evidence, not periods
+A status definition in `mode: assertions` emits **one row per evidencing record**: `presumed_start`
+the clinical date, `status_value` one of its group's values (or a terminal value such as
+`resolved`), `presumed_end` and `end_reason` null, `has_quality_flags` false, and the record in
+`lineage_evidence`. The engine builds the periods and applies every ending
+(`docs/design/status-endings.md`). Copy `lifestyle.smoking.gp` or `renal.ckd_stage.gp`.
+
+```yaml
+status:
+  group: renal.ckd_stage               # a file in status_groups/: values, order, terminal values, rules
+  mode: assertions
+  ended_by:                            # optional: other status points whose start ends this one
+    - {id: renal.ckd_resolved, reason: terminating_clinical_event}
+  end_precedence: [entity_terminated, terminating_clinical_event, progression, regression, expiry]
+  expiry: {days: 365, from: last_evidence}   # or from: start; null for none
+```
+
+- **Status groups** (`status_groups/certified/<id>.yml`, `status_groups/local/<icb>/<id>.yml`) hold
+  the values, whether they are `ordered` (a change up is progression, down regression; otherwise
+  contested), `terminal_values` that end the open period, `terminal: true` for a status that never
+  ends, and the implausible-evidence rules: `transitions` (`remap`, `ignore`, `accept`), `unlisted`,
+  `max_regression`. Use a certified group, or your own ICB's.
+- **Who may end whom:** a certified point lists only certified points in `ended_by`; a local point
+  lists certified points or its own ICB's. Death (`governance/platform.yml`) ends every resolved
+  status without being listed.
+- **What you get:** periods in the canonical table under your definition's id, `has_quality_flags`
+  on each, and every rule that fired in `dp_quality_flags`.
+
+## Value sets
+Read code lists with `{{ dp_value_set('<id>') }}` as a relation, never a table name:
+
+```sql
+inner join {{ dp_value_set('qof.diabetes_dx') }} as vs on cast(o.snomed_code as varchar) = vs.code
+```
+
+Pin each one in `meta.dp.terminology` (`{value_set: <id>, version: "<v>"}`); the validator checks
+that the pins and the SQL agree. Moving a pin is a one-line YAML change, reviewed like any other.
+
+Value sets live in `seeds/value_sets/` (see its README): `certified/<domain>/` or
+`local/<icb>/<domain>/`, a CSV of `value_set_version,code` (codes only) and a YAML with the metadata.
+Certified definitions use certified value sets only; local definitions use certified ones or their
+own ICB's. A version pinned by an active definition never changes: add a new version.
 
 ## Convergence
-Declare per-source components (`role: component`), then a convergence definition with `rule: any_of | all_of | min_n` (plus `n`). The engine generates its SQL; you do not write it. Components stay visible unless you set `visibility: hidden`.
+Declare per-source components (`role: component`), then a convergence definition:
+- `rule: pooled` (any source can start, change or end the status): components in `mode: assertions`
+  in one group, listed in **rank order** (on a same-day conflict the higher source wins), each with
+  `can_reopen: false` if its evidence may not reopen a status another source ended. Set
+  `group:` and, if needed, `ended_by`, `end_precedence`, `expiry` and `start_from: highest_rank`
+  (terminal groups: the start date comes from the best-ranked source, as for the date of death).
+- `rule: any_of | all_of | min_n` (plus `n`): periods per source, then their union or overlap. For
+  groups with one value only; the validator rejects them for groups with several.
+
+ The engine generates its SQL into `models/generated/convergence/`; you do not write it. Components stay visible unless you set `visibility: hidden`.
 
 ## Stages
 `uat` builds only in the UAT stream. `local` and `certified` build to production. See `docs/governance-setup.md` for who approves what.

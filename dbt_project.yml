@@ -21,8 +21,13 @@ vars:
 
 seeds:
   lds_datapoints:
-    +schema: dp_expected
     +quote_columns: false
+    expected:
+      +schema: dp_expected
+    # Interim value sets (seeds/value_sets/README.md). Column types are fixed here, not by authors.
+    value_sets:
+      +schema: dp_value_sets
+      +column_types: {value_set_version: varchar, code: varchar}
 
 models:
   lds_datapoints:

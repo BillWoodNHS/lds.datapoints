@@ -1,8 +1,8 @@
 # Known gaps and choices made in v0
 
-Verified on DuckDB with synthetic data: validation, generation, full `dbt build`, expected convergence results, departure closure, opt-outs.
+Verified on DuckDB with synthetic data: validation, generation, full `dbt build`, expected convergence results, departure closure, opt-outs, and status resolution (the smoking, CKD, death, pregnancy and expiry examples in `seeds/expected/expected_status_resolution.csv` and `expected_quality_flags.csv`).
 
-NOT verified: anything on Snowflake (profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
+NOT verified: anything on Snowflake (the recursive CTE in `dp_resolve_status_steps` and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
 
 Not built: the `partner-quorum` check, the old-against-new `comparison-report`, a `lineage-check` of evidence-set structure, the least-privilege Snowflake build role, the PR sandbox on Snowflake (docs/open-questions.md OQ2).
 
@@ -20,3 +20,32 @@ Choices made that need a decision:
 7. Research (SDE) account entitlement is not modelled.
 8. Subscriber commissioner ids and account names are placeholders.
 9. Accounting window anchor (`dp_as_of_date`) and as-known reproducibility are open decisions.
+
+Status resolution (docs/design/status-endings.md), as built in v0. Choices that need confirming:
+10. An `ended_by` point ends a status on the date the ender *starts* (each of its periods), not the
+    day before. Contesting, progression and regression end the day before the new value (R12); death
+    ends on the date of death. An ender that is an event (a pregnancy outcome) needs its own short
+    expiry (the example uses the 42-day postnatal period) so that each event starts a new period.
+11. On one date, an assertion is applied before an end event: a status that changes and ends on the
+    same day is a one-day period. `end_precedence` decides between end events on the same date
+    (terminal value, `ended_by`, death).
+12. Transition rules compare an assertion with the last *applied* value, even after the period has
+    ended. `max_regression` compares with the open period and its last evidence.
+13. Data-quality flags: every listed transition rule (accept too), `max_regression`, the platform
+    rules (no date, unknown value, after death, dated after load) and, only when a group says
+    `unlisted: ignore`, unlisted transitions. Under `unlisted: accept`, unlisted transitions are
+    ordinary changes and are not flagged. `can_reopen: false` refusals are not flagged.
+14. `has_quality_flags` is true when an assertion behind the period was remapped, or an ignored
+    assertion is dated within the period. Ignored assertions are not in the period's lineage; they
+    are in `dp_quality_flags` with their record keys.
+15. Same-day ties within a source use the later recorded date, then the group's value order (first
+    listed wins).
+16. A `can_reopen: false` source may change the value of an *open* period; it may not start one once
+    the entity has history in the point (including after expiry).
+17. Expiry ends on `anchor + days` (inclusive), when that date is before the next event or the
+    as-of date. A still-open period whose expiry date is after the as-of date stays open.
+18. Death applies only to points the engine resolves (`mode: assertions` and pooled convergences).
+    Hand-written period definitions (the QOF diabetes examples) are not ended by death yet.
+19. `dp_quality_flags` is a foundation table, not presented per subscriber yet (status-endings.md
+    section 3.8 asks for the same entitlement as the data points).
+20. The PMI still picks the latest open period per definition, not per status group.

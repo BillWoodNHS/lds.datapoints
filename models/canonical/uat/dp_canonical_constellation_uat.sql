@@ -21,4 +21,4 @@ select
   'local' as definition_stage,
   'standalone' as definition_role,
   'visible' as definition_visibility
-from {{ ref('nel_diabetes_frequent_ae') }}
+from {{ ref('nel_segmentation_diabetes_frequent_ae') }}

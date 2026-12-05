@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: vs_qof_diabetes_dx
+    description: "Diabetes diagnosis codes. SYNTHETIC example: one code, not the QOF cluster."
+    config:
+      meta:
+        value_set:
+          id: qof.diabetes_dx
+          class: certified
+          owner: lds
+          code_system: snomed
+          versions:
+            - {version: "1", source: "Synthetic example (placeholder for the QOF business rules cluster)"}

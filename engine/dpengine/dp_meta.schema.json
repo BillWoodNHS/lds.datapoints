@@ -2,38 +2,108 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "meta.dp block of a data point definition",
   "type": "object",
-  "required": ["id", "type", "class", "owner", "version", "stage"],
+  "required": [
+    "id",
+    "type",
+    "class",
+    "owner",
+    "version",
+    "stage"
+  ],
   "additionalProperties": false,
   "properties": {
-    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"},
-    "type": {"enum": ["status", "measurement", "relational", "accounting", "constellation", "convergence"]},
-    "class": {"enum": ["local", "certified"]},
-    "owner": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
-    "version": {"type": "integer", "minimum": 1},
-    "stage": {"enum": ["uat", "local", "certified", "deprecated"]},
-    "role": {"enum": ["component", "standalone"]},
-    "visibility": {"enum": ["visible", "hidden"]},
-    "description": {"type": "string"},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "type": {
+      "enum": [
+        "status",
+        "measurement",
+        "relational",
+        "accounting",
+        "constellation",
+        "convergence"
+      ]
+    },
+    "class": {
+      "enum": [
+        "local",
+        "certified"
+      ]
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "stage": {
+      "enum": [
+        "uat",
+        "local",
+        "certified",
+        "deprecated"
+      ]
+    },
+    "role": {
+      "enum": [
+        "component",
+        "standalone"
+      ]
+    },
+    "visibility": {
+      "enum": [
+        "visible",
+        "hidden"
+      ]
+    },
+    "description": {
+      "type": "string"
+    },
     "sources": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"type": "string", "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"}
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$"
+      }
+    },
+    "supersedes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+      }
     },
     "inputs": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"}
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+      }
     },
     "terminology": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["system", "value_set", "pinned_version"],
+        "required": [
+          "value_set",
+          "version"
+        ],
         "additionalProperties": false,
         "properties": {
-          "system": {"type": "string"},
-          "value_set": {"type": "string"},
-          "pinned_version": {"type": "string"}
+          "value_set": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+          },
+          "version": {
+            "type": "string"
+          }
         }
       }
     },
@@ -41,83 +111,383 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "clinical_date": {"type": "string"},
-        "recorded_date": {"type": "string"}
+        "clinical_date": {
+          "type": "string"
+        },
+        "recorded_date": {
+          "type": "string"
+        }
       }
     },
     "status": {
       "type": "object",
-      "required": ["group"],
+      "required": [
+        "group"
+      ],
       "additionalProperties": false,
       "properties": {
-        "group": {"type": "string"},
-        "contesting_groups": {"type": "array", "items": {"type": "string"}},
-        "expiry_days": {"type": ["integer", "null"], "minimum": 1},
-        "direction": {"type": "string"}
+        "group": {
+          "type": "string"
+        },
+        "contesting_groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expiry_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "direction": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "periods",
+            "assertions"
+          ]
+        },
+        "ended_by": {
+          "$ref": "#/$defs/ended_by"
+        },
+        "end_precedence": {
+          "$ref": "#/$defs/end_precedence"
+        },
+        "expiry": {
+          "$ref": "#/$defs/expiry"
+        }
       }
     },
-    "converges": {"enum": ["status"]},
+    "converges": {
+      "enum": [
+        "status"
+      ]
+    },
     "converge": {
       "type": "object",
-      "required": ["components", "rule"],
+      "required": [
+        "components",
+        "rule"
+      ],
       "additionalProperties": false,
       "properties": {
         "components": {
           "type": "array",
           "minItems": 2,
           "uniqueItems": true,
-          "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"}
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+                  },
+                  "can_reopen": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          }
         },
-        "rule": {"enum": ["any_of", "all_of", "min_n"]},
-        "n": {"type": "integer", "minimum": 2},
+        "rule": {
+          "enum": [
+            "pooled",
+            "any_of",
+            "all_of",
+            "min_n"
+          ]
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 2
+        },
         "output": {
           "type": "object",
-          "required": ["status_group", "status_value"],
+          "required": [
+            "status_group",
+            "status_value"
+          ],
           "additionalProperties": false,
           "properties": {
-            "status_group": {"type": "string"},
-            "status_value": {"type": "string"}
+            "status_group": {
+              "type": "string"
+            },
+            "status_value": {
+              "type": "string"
+            }
           }
+        },
+        "group": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+        },
+        "start_from": {
+          "enum": [
+            "earliest",
+            "highest_rank"
+          ]
+        },
+        "ended_by": {
+          "$ref": "#/$defs/ended_by"
+        },
+        "end_precedence": {
+          "$ref": "#/$defs/end_precedence"
+        },
+        "expiry": {
+          "$ref": "#/$defs/expiry"
         }
       }
     },
     "pmi": {
       "type": "object",
-      "required": ["promote"],
+      "required": [
+        "promote"
+      ],
       "additionalProperties": false,
       "properties": {
-        "promote": {"type": "boolean"},
+        "promote": {
+          "type": "boolean"
+        },
         "columns": {
           "type": "array",
-          "items": {"enum": ["status_value", "presumed_start", "clinically_first_dated"]}
+          "items": {
+            "enum": [
+              "status_value",
+              "presumed_start",
+              "clinically_first_dated"
+            ]
+          }
         }
       }
     }
   },
   "allOf": [
     {
-      "if": {"properties": {"type": {"const": "status"}}, "required": ["type"]},
-      "then": {"required": ["status", "sources"]}
+      "if": {
+        "properties": {
+          "type": {
+            "const": "status"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "status",
+          "sources"
+        ]
+      }
     },
     {
-      "if": {"properties": {"type": {"enum": ["measurement", "relational", "accounting"]}}, "required": ["type"]},
-      "then": {"required": ["sources"]}
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "measurement",
+              "relational",
+              "accounting"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "sources"
+        ]
+      }
     },
     {
-      "if": {"properties": {"type": {"const": "constellation"}}, "required": ["type"]},
-      "then": {"required": ["inputs"]}
+      "if": {
+        "properties": {
+          "type": {
+            "const": "constellation"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "inputs"
+        ]
+      }
     },
     {
-      "if": {"properties": {"type": {"const": "convergence"}}, "required": ["type"]},
-      "then": {"required": ["converges", "converge"], "properties": {"converge": {"required": ["output"]}}}
+      "if": {
+        "properties": {
+          "type": {
+            "const": "convergence"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "converges",
+          "converge"
+        ],
+        "properties": {
+          "converge": {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "pooled"
+                }
+              },
+              "required": [
+                "rule"
+              ]
+            },
+            "then": {
+              "required": [
+                "group"
+              ]
+            },
+            "else": {
+              "required": [
+                "output"
+              ]
+            }
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"class": {"const": "local"}}, "required": ["class"]},
-      "then": {"properties": {"stage": {"enum": ["uat", "local", "deprecated"]}}}
+      "if": {
+        "properties": {
+          "class": {
+            "const": "local"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stage": {
+            "enum": [
+              "uat",
+              "local",
+              "deprecated"
+            ]
+          }
+        }
+      }
     },
     {
-      "if": {"properties": {"class": {"const": "certified"}}, "required": ["class"]},
-      "then": {"properties": {"stage": {"enum": ["uat", "certified", "deprecated"]}}}
+      "if": {
+        "properties": {
+          "class": {
+            "const": "certified"
+          }
+        },
+        "required": [
+          "class"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stage": {
+            "enum": [
+              "uat",
+              "certified",
+              "deprecated"
+            ]
+          }
+        }
+      }
     }
-  ]
+  ],
+  "$defs": {
+    "ended_by": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "reason"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+          },
+          "reason": {
+            "enum": [
+              "terminating_clinical_event",
+              "terminating_non_clinical_event"
+            ]
+          }
+        }
+      }
+    },
+    "end_precedence": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "entity_terminated",
+          "terminating_clinical_event",
+          "terminating_non_clinical_event",
+          "progression",
+          "regression",
+          "contested_or_countermanded",
+          "expiry"
+        ]
+      }
+    },
+    "expiry": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "days",
+            "from"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "from": {
+              "enum": [
+                "start",
+                "last_evidence"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
 }

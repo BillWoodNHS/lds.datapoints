@@ -9,11 +9,23 @@
 /azure-pipelines/                   @lds-org/lds-datapoints-engine
 /.github/                           @lds-org/lds-datapoints-engine
 /models/definitions/certified/      @lds-org/lds-datapoints-certifiers @lds-org/lds-datapoints-engine
+/seeds/value_sets/certified/        @lds-org/lds-datapoints-certifiers @lds-org/lds-datapoints-engine
+/status_groups/certified/           @lds-org/lds-datapoints-certifiers @lds-org/lds-datapoints-engine
 /models/definitions/local/nel/      @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
+/seeds/value_sets/local/nel/        @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
+/status_groups/local/nel/          @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
 /models/definitions/local/ncl/      @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
+/seeds/value_sets/local/ncl/        @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
+/status_groups/local/ncl/          @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
 /models/definitions/local/nwl/      @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
+/seeds/value_sets/local/nwl/        @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
+/status_groups/local/nwl/          @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
 /models/definitions/local/sel/      @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
+/seeds/value_sets/local/sel/        @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
+/status_groups/local/sel/          @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
 /models/definitions/local/swl/      @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
+/seeds/value_sets/local/swl/        @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
+/status_groups/local/swl/          @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
 /governance/subscriptions/nel.yml   @lds-org/lds-datapoints-nel
 /governance/subscriptions/ncl.yml   @lds-org/lds-datapoints-ncl
 /governance/subscriptions/nwl.yml   @lds-org/lds-datapoints-nwl

@@ -1,0 +1,5 @@
+id: maternity.pregnancy_outcome
+class: certified
+owner: lds
+description: A pregnancy outcome (delivery or loss) in the postnatal period.
+values: [outcome]

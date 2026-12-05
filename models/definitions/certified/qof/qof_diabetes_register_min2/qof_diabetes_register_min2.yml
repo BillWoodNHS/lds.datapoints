@@ -53,3 +53,5 @@ models:
         data_type: date
       - name: end_reason
         data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

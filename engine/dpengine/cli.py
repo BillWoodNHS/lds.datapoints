@@ -10,8 +10,9 @@ from . import __version__
 from .generate import check_all, write_all
 from .registry import ALL_TYPES, load_definitions
 from .scaffold import new_definition
-from .scope import changed_files, check_scope
-from .validate import validate_project
+from .scope import changed_files, check_scope, new_domains
+from .validate import project_warnings, validate_project
+from .value_sets import check_pinned_unchanged
 
 
 def _root(arg: str | None) -> Path:
@@ -36,8 +37,12 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument("--type", required=True, choices=ALL_TYPES)
     n.add_argument("--class", dest="klass", required=True, choices=["local", "certified"])
     n.add_argument("--owner", required=True, help="owner id, e.g. nel, or lds for London-level work")
-    n.add_argument("--id", required=True, help="definition id, e.g. qof.diabetes.register")
-    n.add_argument("--domain", help="certified folder domain (defaults to first id segment)")
+    n.add_argument(
+        "--id",
+        required=True,
+        help="certified: <domain>.<name>, e.g. qof.diabetes.register; local: <owner>.<domain>.<name>",
+    )
+    n.add_argument("--domain", help="optional check: the domain the id must start with (certified)")
     n.add_argument("--version", type=int, default=1)
 
     sc = sub.add_parser("scope", help="which owners' files a change touches; fail if it mixes them")
@@ -57,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
         errors = validate_project(root, Path(args.manifest) if args.manifest else None)
         for e in errors:
             print(f"ERROR {e}")
+        for w in project_warnings(root):
+            print(f"WARN {w}")
         print(f"{len(errors)} error(s)")
         return 1 if errors else 0
 
@@ -79,15 +86,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "new-definition":
-        written = new_definition(
-            root,
-            type_=args.type,
-            klass=args.klass,
-            owner=args.owner,
-            id_=args.id,
-            domain=args.domain,
-            version=args.version,
-        )
+        try:
+            written = new_definition(
+                root,
+                type_=args.type,
+                klass=args.klass,
+                owner=args.owner,
+                id_=args.id,
+                domain=args.domain,
+                version=args.version,
+            )
+        except ValueError as exc:
+            print(f"ERROR {exc}")
+            return 1
         for w in written:
             print(f"created {w.relative_to(root)}")
         if args.type == "convergence":
@@ -98,6 +109,13 @@ def main(argv: list[str] | None = None) -> int:
         paths = args.files if args.files else changed_files(root, args.base)
         scopes, errors = check_scope(paths, require_changelog=args.require_changelog)
         print(f"scope: {', '.join(scopes) or 'none'}")
+        if args.base:
+            for folder in new_domains(root, args.base, paths):
+                name = folder.rsplit("/", 1)[1]
+                print(
+                    f"NOTE new domain '{name}' ({folder}): check that no existing domain fits (docs/catalogue.md)"
+                )
+            errors += check_pinned_unchanged(root, args.base)
         for e in errors:
             print(f"ERROR {e}")
         return 1 if errors else 0

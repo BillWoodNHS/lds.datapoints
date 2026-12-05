@@ -20,4 +20,9 @@ where they may live.
 | Quorum rules | `governance/quorum.yml` | Certification board (OQ4, OQ11) | partner-quorum (not built) |
 | 500 KB file limit | `.pre-commit-config.yaml` | LDS data engineering | Stops extracts being committed by accident |
 | Coverage floor 80% | `engine/pyproject.toml` | LDS data engineering | Only goes up |
-| Value sets (`qof_diabetes` and others) | `data/synthetic/reference/` | Clinical reviewers | Synthetic stand-ins for pinned terminology |
+| Value sets `qof.diabetes_dx`, `qof.diabetes_resolved` (one code each, version `1`) | `seeds/value_sets/certified/qof/` | Clinical reviewers | Synthetic stand-ins for the QOF clusters |
+| Value set codes for the status examples (`lifestyle.*`, `renal.*`, `demographics.death_*`, `maternity.*`, `social.homeless`); `SYN-` codes stand for codes not chosen | `seeds/value_sets/certified/` | Clinical reviewers | Synthetic stand-ins for the smoking, CKD, death, pregnancy and homelessness value sets |
+| Source tables and columns `mhsds.care_activities`, `civil_registration.deaths`, `pds.person (date_of_death)`, `sus.apc_spells (discharge_date, discharge_method)`, `ecds.attendances (discharge_status)` | `sources/sources.yml`, `data/synthetic/` | LDS data engineering, with lds.data-ingestion | The death, smoking and CKD examples. Real names come from the ingestion manifests |
+| Rank of death sources: civil registration, PDS, GP, admitted care, A&E | `demographics.deceased` | Clinical reviewers (OQ33 for latency) | Which source's date of death wins |
+| Example clinical settings: pregnancy expiry 300 days from start, postnatal outcome 42 days, homelessness 365 days from last evidence, CKD `max_regression` of 2 stages within 30 days, smoking transitions | `models/definitions/certified/`, `status_groups/certified/` | Clinical reviewers | The worked examples |
+| `dp_max_status_events: 90` | `tests/test_status_event_depth.sql` | LDS data engineering, after the Snowflake spike | Fails before Snowflake's MAX_RECURSIONS (100 by default) |

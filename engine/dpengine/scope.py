@@ -4,9 +4,11 @@ One pull request changes one owner's files. That keeps review routing (CODEOWNER
 partner-quorum check) unambiguous and stops a partner change from carrying platform changes with it.
 
 Scopes:
-  local:<icb>         models/definitions/local/<icb>/**
+  local:<icb>         models/definitions/local/<icb>/**, seeds/value_sets/local/<icb>/**,
+                      status_groups/local/<icb>/**
   subscription:<icb>  governance/subscriptions/<icb>.yml
-  certified           models/definitions/certified/**
+  certified           models/definitions/certified/**, seeds/value_sets/certified/**,
+                      status_groups/certified/**
   generated           dpengine output (checked by `dpengine generate --check`, not owned)
   changelog           CHANGELOG.md
   platform            everything else (engine, macros, foundation, presented, CI, governance, docs)
@@ -19,20 +21,29 @@ from pathlib import Path, PurePosixPath
 
 _GENERATED_PREFIXES = ("models/canonical/", "models/generated/", "macros/generated/")
 _HAND_WRITTEN = {"models/canonical/schema.yml"}  # tests on the generated tables
+_GENERATED_FILES = {"docs/catalogue.md"}
 _NEUTRAL = {"generated", "changelog"}
+_LOCAL = ("models", "definitions", "local")
+_CERTIFIED = ("models", "definitions", "certified")
+_VS_LOCAL = ("seeds", "value_sets", "local")
+_VS_CERTIFIED = ("seeds", "value_sets", "certified")
 
 
 def classify(path: str) -> str:
     p = PurePosixPath(path)
     s = p.as_posix()
-    if s.startswith(_GENERATED_PREFIXES) and s not in _HAND_WRITTEN:
+    if (s.startswith(_GENERATED_PREFIXES) and s not in _HAND_WRITTEN) or s in _GENERATED_FILES:
         return "generated"
     if s == "CHANGELOG.md":
         return "changelog"
     parts = p.parts
-    if parts[:3] == ("models", "definitions", "local") and len(parts) > 4:
+    if parts[:3] in (_LOCAL, _VS_LOCAL) and len(parts) > 4:
         return f"local:{parts[3]}"
-    if parts[:3] == ("models", "definitions", "certified"):
+    if parts[:3] in (_CERTIFIED, _VS_CERTIFIED):
+        return "certified"
+    if parts[:2] == ("status_groups", "local") and len(parts) > 3:
+        return f"local:{parts[2]}"
+    if parts[:2] == ("status_groups", "certified"):
         return "certified"
     if parts[:2] == ("governance", "subscriptions") and len(parts) == 3 and p.suffix == ".yml":
         return f"subscription:{p.stem}"
@@ -72,3 +83,29 @@ def changed_files(root: Path, base: str) -> list[str]:
         text=True,
     ).stdout
     return [line for line in out.splitlines() if line.strip()]
+
+
+def _domain_dir(path: str) -> str | None:
+    """The domain folder a definition path sits in, or None."""
+    parts = PurePosixPath(path).parts
+    if parts[:3] in (_CERTIFIED, _VS_CERTIFIED) and len(parts) > 4:
+        return "/".join(parts[:4])
+    if parts[:3] in (_LOCAL, _VS_LOCAL) and len(parts) > 5:
+        return "/".join(parts[:5])
+    return None
+
+
+def new_domains(root: Path, base: str, paths: list[str]) -> list[str]:
+    """Domain folders that the change creates (absent at the base). Reported for the reviewer to check
+    that no existing domain fits; domains are not a fixed list."""
+    out = []
+    for folder in sorted({d for d in (_domain_dir(p) for p in paths) if d}):
+        exists = (
+            subprocess.run(
+                ["git", "cat-file", "-e", f"{base}:{folder}"], cwd=root, capture_output=True
+            ).returncode
+            == 0
+        )
+        if not exists:
+            out.append(folder)
+    return out
