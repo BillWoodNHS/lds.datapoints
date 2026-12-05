@@ -17,6 +17,8 @@ later), so keep it self-contained: depend only on `pyyaml` and `jsonschema`.
   `models/definitions/CLAUDE.md` with any change to what a definition may contain.
 - `status_groups.py`, `macros/dp_resolve_status.sql` and the generators in `generate.py` are the status
   engine; its behaviour is specified by `seeds/expected/expected_status_resolution.csv` and
-  `expected_quality_flags.csv`. Change them with a worked example.
+  `expected_quality_flags.csv`. Change them with a worked example. The generator picks a resolution
+  strategy per point (`choose_strategy`); a new shortcut needs its argument in status-endings.md
+  section 8.1 and the generated `tests/generated/test_*__agrees.sql` check against `recursive`.
 - `scope.py` decides who owns a path; keep it in step with `.github/CODEOWNERS` and `docs/checks.md`.
 - Style: `ruff format` and `ruff check` (configured in `engine/pyproject.toml`), Python 3.10+.

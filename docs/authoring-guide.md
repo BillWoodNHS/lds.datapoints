@@ -61,7 +61,10 @@ status:
   the values, whether they are `ordered` (a change up is progression, down regression; otherwise
   contested), `terminal_values` that end the open period, `terminal: true` for a status that never
   ends, and the implausible-evidence rules: `transitions` (`remap`, `ignore`, `accept`), `unlisted`,
-  `max_regression`. Use a certified group, or your own ICB's.
+  `max_regression`. Use a certified group, or your own ICB's. `docs/status-groups.md` (generated)
+  draws every group as a state machine; `dpengine validate` rejects a second rule for the same
+  transition and a remap to a value the group would ignore, and warns about a value nothing can
+  follow.
 - **Who may end whom:** a certified point lists only certified points in `ended_by`; a local point
   lists certified points or its own ICB's. Death (`governance/platform.yml`) ends every resolved
   status without being listed.

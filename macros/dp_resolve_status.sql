@@ -36,7 +36,10 @@
   case {{ expr }}{% for v in values %} when '{{ v }}' then {{ loop.index }}{% endfor %} end
 {%- endmacro %}
 
-{% macro dp_resolve_status_steps(definition_id, inputs, group, enders, death_model, precedence, expiry) %}
+{% macro dp_resolve_status_steps(definition_id, inputs, group, enders, death_model, precedence, expiry, strategy='recursive') %}
+{%- if strategy not in ('recursive', 'collapsed', 'single_pass') -%}
+  {{ exceptions.raise_compiler_error('dp_resolve_status_steps: unknown strategy ' ~ strategy) }}
+{%- endif -%}
 {%- set vals = group['values'] -%}
 {%- set terms = group['terminal_values'] -%}
 {%- set as_of = "cast('" ~ var('dp_as_of_date') ~ "' as date)" -%}
@@ -116,8 +119,18 @@
 {%- else -%}
   {%- set change_reason = "'contested_or_countermanded'" -%}
 {%- endif -%}
+{#- the single pass sees the previous event's value as the open value -#}
+{%- if group['ordered'] -%}
+  {%- set sp_change_reason = "(case when " ~ dp__ord('raw_value', vals) ~ " > " ~ dp__ord('prev_raw', vals) ~ " then 'progression' else 'regression' end)" -%}
+{%- else -%}
+  {%- set sp_change_reason = "'contested_or_countermanded'" -%}
+{%- endif -%}
+{%- set remap_targets = [] -%}
+{%- for t in group['transitions'] if t['action'] == 'remap' and t['to'] not in remap_targets -%}
+  {%- do remap_targets.append(t['to']) -%}
+{%- endfor -%}
 
-with recursive
+with {{ 'recursive' if strategy != 'single_pass' }}
 a0 as (
   {%- for i in inputs %}
   select
@@ -231,11 +244,130 @@ ev as (
   from ev0
 ),
 
+{%- if strategy == 'single_pass' %}
+-- 4. no transition rules, every source may reopen, no expiry from the start: the state before an
+--    event is the event before it, so one pass of window functions gives what the recursion would
+sp0 as (
+  select
+    ev.*,
+    lag(kind_order) over (partition by entity_type, entity_key order by seq) as prev_kind,
+    lag(ev_date) over (partition by entity_type, entity_key order by seq) as prev_date,
+    lag(raw_value) over (partition by entity_type, entity_key order by seq) as prev_raw
+  from ev
+),
+
+sp1 as (
+  select
+    sp0.*,
+    {%- if expiry %}
+    case when prev_kind = 0 then cast({{ dbt.dateadd('day', expiry['days'], 'prev_date') }} as date) end as exp_date,
+    {%- else %}
+    cast(null as date) as exp_date,
+    {%- endif %}
+    case when prev_kind = 0 then 1 else 0 end as was_open
+  from sp0
+),
+
+sp2 as (
+  select
+    sp1.*,
+    case when exp_date is not null and exp_date < ev_date then 1 else 0 end as is_expired,
+    case when was_open = 1 and not (exp_date is not null and exp_date < ev_date) then 1 else 0 end as is_open
+  from sp1
+),
+
+sp3 as (
+  select
+    sp2.*,
+    case when kind_order = 0 and (is_open = 0 or raw_value <> prev_raw) then 1 else 0 end as opens,
+    case when kind_order = 0 and is_open = 1 and raw_value <> prev_raw then 1 else 0 end as changes,
+    case when kind_order = 1 and is_open = 1 then 1 else 0 end as ends_open
+  from sp2
+),
+
+sp4 as (
+  select
+    sp3.*,
+    cast(sum(opens) over (
+      partition by entity_type, entity_key order by seq rows between unbounded preceding and current row
+    ) as integer) as period_no,
+    max(case when opens = 1 then ev_date end) over (
+      partition by entity_type, entity_key order by seq rows between unbounded preceding and current row
+    ) as period_start
+  from sp3
+),
+
+res as (
+  select
+    entity_type, entity_key, seq, ev_date, kind_order, source_id, source_rank, raw_value,
+    case when kind_order = 0 then raw_value end as eff_value,
+    case when kind_order = 0 then 'accept' else 'end' end as action,
+    cast(null as varchar) as rule,
+    recorded_date, lds_first_seen, lineage_evidence,
+    case when kind_order = 0 then period_no end as supports_no,
+    case when opens = 1 then period_no end as opened_no,
+    case when is_expired = 1 or changes = 1 or ends_open = 1 then period_no - opens end as closed_no,
+    case
+      when is_expired = 1 then exp_date
+      when changes = 1 then cast({{ dbt.dateadd('day', -1, 'ev_date') }} as date)
+      when ends_open = 1 then ev_date
+    end as closed_end,
+    case
+      when is_expired = 1 then 'expiry'
+      when changes = 1 then {{ sp_change_reason }}
+      when ends_open = 1 then end_reason
+    end as closed_reason,
+    case when kind_order = 0 then raw_value end as cur_value,
+    case when kind_order = 0 then period_start end as cur_start,
+    case when kind_order = 0 then ev_date end as cur_last
+  from sp4
+)
+{%- else %}
+{%- if strategy == 'collapsed' %}
+-- 4a. no max_regression and no expiry: a run of assertions with the same value (and the same
+--     can_reopen) after an assertion behaves as its first, so only the first of each run enters the
+--     state machine. A value that a remap rule can produce always starts a run.
+runs0 as (
+  select
+    ev.*,
+    case
+      when kind_order = 0
+        and lag(kind_order) over (partition by entity_type, entity_key order by seq) = 0
+        and lag(raw_value) over (partition by entity_type, entity_key order by seq) = raw_value
+        and lag(can_reopen) over (partition by entity_type, entity_key order by seq) = can_reopen
+        {%- if remap_targets %}
+        and raw_value not in ({{ dp__in(remap_targets) }})
+        {%- endif %}
+        then 0
+      else 1
+    end as is_head
+  from ev
+),
+
+runs as (
+  select
+    runs0.*,
+    cast(sum(is_head) over (
+      partition by entity_type, entity_key order by seq rows between unbounded preceding and current row
+    ) as integer) as run_no
+  from runs0
+),
+
+steps_in as (
+  select runs.*, run_no as step_no from runs where is_head = 1
+),
+{%- else %}
+steps_in as (
+  select ev.*, seq as step_no from ev
+),
+{%- endif %}
+
 -- 4. the state machine
 st as (
   select distinct
     entity_type,
     entity_key,
+    cast(0 as integer) as step_no,
     cast(0 as integer) as seq,
     cast(null as date) as ev_date,
     cast(null as integer) as kind_order,
@@ -259,11 +391,12 @@ st as (
     cast(null as integer) as closed_no,
     cast(null as date) as closed_end,
     cast(null as varchar) as closed_reason
-  from ev
+  from steps_in
   union all
   select
     s.entity_type,
     s.entity_key,
+    e.step_no,
     e.seq,
     e.ev_date,
     e.kind_order,
@@ -301,8 +434,47 @@ st as (
       when {{ ends_open }} then e.end_reason
     end
   from st as s
-  inner join ev as e on e.entity_type = s.entity_type and e.entity_key = s.entity_key and e.seq = s.seq + 1
+  inner join steps_in as e
+    on e.entity_type = s.entity_type and e.entity_key = s.entity_key and e.step_no = s.step_no + 1
+),
+
+{%- if strategy == 'collapsed' %}
+
+-- 4b. the rest of each run repeats its first: accepted into the same period, or ignored the same way
+res as (
+  select
+    entity_type, entity_key, seq, ev_date, kind_order, source_id, source_rank, raw_value, eff_value, action, rule,
+    recorded_date, lds_first_seen, lineage_evidence,
+    supports_no, opened_no, closed_no, closed_end, closed_reason, cur_value, cur_start, cur_last
+  from st
+  where step_no > 0
+  union all
+  select
+    r.entity_type, r.entity_key, r.seq, r.ev_date, r.kind_order, r.source_id, r.source_rank, r.raw_value,
+    r.raw_value,
+    case when h.action in ('ignore', 'not_reopened') then h.action else 'accept' end,
+    case when h.action = 'ignore' then h.rule end,
+    r.recorded_date, r.lds_first_seen, r.lineage_evidence,
+    h.supports_no, cast(null as integer), cast(null as integer), cast(null as date), cast(null as varchar),
+    h.cur_value, h.cur_start,
+    case when h.supports_no is not null then r.ev_date else h.cur_last end
+  from runs as r
+  inner join st as h
+    on h.entity_type = r.entity_type and h.entity_key = r.entity_key and h.step_no = r.run_no
+  where r.is_head = 0
 )
+{%- else %}
+
+res as (
+  select
+    entity_type, entity_key, seq, ev_date, kind_order, source_id, source_rank, raw_value, eff_value, action, rule,
+    recorded_date, lds_first_seen, lineage_evidence,
+    supports_no, opened_no, closed_no, closed_end, closed_reason, cur_value, cur_start, cur_last
+  from st
+  where step_no > 0
+)
+{%- endif %}
+{%- endif %}
 
 select
   entity_type, entity_key, seq, ev_date,
@@ -311,8 +483,7 @@ select
   recorded_date, lds_first_seen, lineage_evidence,
   supports_no, opened_no, closed_no, closed_end, closed_reason,
   cur_value, cur_start, cur_last
-from st
-where seq > 0
+from res
 
 union all
 
@@ -324,7 +495,7 @@ select
   w.supports_no, cast(null as integer), cast(null as integer), cast(null as date), cast(null as varchar),
   cast(null as varchar), cast(null as date), cast(null as date)
 from ranked as r
-inner join st as w
+inner join res as w
   on w.entity_type = r.entity_type and w.entity_key = r.entity_key and w.ev_date = r.asserted_date and w.kind_order = 0
 where r.day_rank > 1
 

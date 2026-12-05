@@ -2,7 +2,7 @@
 
 Verified on DuckDB with synthetic data: validation, generation, full `dbt build`, expected convergence results, departure closure, opt-outs, and status resolution (the smoking, CKD, death, pregnancy and expiry examples in `seeds/expected/expected_status_resolution.csv` and `expected_quality_flags.csv`).
 
-NOT verified: anything on Snowflake (the recursive CTE in `dp_resolve_status_steps` and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
+NOT verified: anything on Snowflake (the recursive CTE in `dp_resolve_status_steps`, used only by points that need it, and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
 
 Not built: the `partner-quorum` check, the old-against-new `comparison-report`, a `lineage-check` of evidence-set structure, the least-privilege Snowflake build role, the PR sandbox on Snowflake (docs/open-questions.md OQ2).
 
@@ -49,3 +49,9 @@ Status resolution (docs/design/status-endings.md), as built in v0. Choices that 
 19. `dp_quality_flags` is a foundation table, not presented per subscriber yet (status-endings.md
     section 3.8 asks for the same entitlement as the data points).
 20. The PMI still picks the latest open period per definition, not per status group.
+21. Status resolution picks the cheapest of three strategies per point (`single_pass`, `collapsed`,
+    `recursive`; status-endings.md section 8.1). The choice is proved equal to the recursion only on
+    the synthetic examples, by the generated `tests/generated/test_*__agrees.sql`; the argument for
+    why it holds in general is in section 8.1, not a formal proof.
+22. `tests/test_status_event_depth.sql` still counts every event, so it is conservative for points
+    that use `single_pass` (no recursion) or `collapsed` (one step per run of repeated values).
