@@ -78,7 +78,7 @@ It needs no GitHub teams, so it works before the teams are connected.
 | `local:<icb>` | `models/definitions/local/<icb>/**`, `seeds/value_sets/local/<icb>/**`, `status_groups/local/<icb>/**` |
 | `subscription:<icb>` | `governance/subscriptions/<icb>.yml` |
 | `certified` | `models/definitions/certified/**`, `seeds/value_sets/certified/**`, `status_groups/certified/**` |
-| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**` (not owned) |
+| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**`, `tests/generated/**`, `docs/catalogue.md`, `docs/status-groups.md` (not owned) |
 | `platform` | everything else |
 
 Fails when a change touches more than one ICB, mixes an ICB's files with platform files, or carries
