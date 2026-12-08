@@ -1,6 +1,11 @@
 # Authoring guide
 
-## Anatomy of a definition
+You are writing a **phenotype**: the rule that produces data points, each the value for one person
+on one date. Its definition is a dbt model plus a `meta.dp` block. Terms follow OLAF, the OneLondon
+Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md)); `class` and `stage` below
+become `provenance` and `lifecycle` in a later change ([design/olaf-alignment.md](design/olaf-alignment.md)).
+
+## Anatomy of a phenotype definition
 Folder: `models/definitions/<class>/...`. Model name = id with dots as underscores (`_vN` for version above 1).
 
 ```yaml

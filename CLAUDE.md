@@ -12,8 +12,8 @@ apply entitlement, departure closure and key remap per subscriber.
 - Decisions marked settled in the briefing are not reopened without asking the owner (Head of Data
   Engineering, LDS). Undecided items are in `docs/open-questions.md`: put them behind configuration,
   never invent values.
-- `docs/principles.md` (each rule with its check), `docs/checks.md` (CI, lint, guards),
-  `docs/known-gaps.md` (what is not verified), `docs/authoring-guide.md` (for definition authors).
+- `docs/olaf-crosswalk.md` (our terms against OLAF's, and the plan to align), `docs/principles.md`
+  (each rule with its check), `docs/checks.md` (CI, lint, guards), `docs/known-gaps.md` (what is not verified), `docs/authoring-guide.md` (for definition authors).
 
 ## Setup and definition of done
 

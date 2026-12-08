@@ -8,6 +8,7 @@ import pytest
 
 from dpengine.cli import main
 from dpengine.generate import check_all, write_all
+from dpengine.registry import ALL_TYPES, olaf_layer
 from dpengine.validate import project_warnings, validate_project
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -117,6 +118,31 @@ def test_catalogue_lists_domains_and_definitions():
         "## segmentation",
     ):
         assert needle in text
+
+
+def test_catalogue_shows_each_phenotypes_olaf_layer():
+    text = (ROOT / "docs/catalogue.md").read_text()
+    assert "# Catalogue of phenotypes" in text
+    assert "| Id | Version | Type | OLAF layer |" in text
+    rows = {
+        line.split("|")[1].strip(" `"): line.split("|")[4].strip()
+        for line in text.splitlines()
+        if line.startswith("| `")
+    }
+    assert rows["clinical.body_weight"] == "phenotype"
+    assert rows["lifestyle.smoking"] == "composite phenotype"
+    assert rows["nel.segmentation.diabetes_frequent_ae"] == "composite phenotype"
+
+
+def test_olaf_layer_is_worked_out_from_the_type():
+    assert {t: olaf_layer(t) for t in ALL_TYPES} == {
+        "status": "phenotype",
+        "measurement": "phenotype",
+        "relational": "phenotype",
+        "accounting": "phenotype",
+        "constellation": "composite phenotype",
+        "convergence": "composite phenotype",
+    }
 
 
 def test_generated_output_is_current_after_a_regenerate(project):

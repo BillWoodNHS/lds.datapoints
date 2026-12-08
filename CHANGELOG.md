@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- OLAF alignment, stage A (docs/design/olaf-alignment.md): the repository adopts the OneLondon
+  Shared Analytics Framework's vocabulary. Definitions are **phenotypes**; rows stay data points;
+  `constellation` keeps its name as a composite phenotype (R23). New glossary
+  `docs/olaf-crosswalk.md`. `docs/catalogue.md` is now the catalogue of phenotypes, with an OLAF
+  layer column worked out from the type. Decisions R23 to R27 (lifecycle states with `draft` below
+  `uat`, QOF and PDS as national, a minimum level to release behind a setting that starts off,
+  direct care not refused) and open questions OQ37 to OQ42. No schema or contract change.
 - Status resolution as state machines (status-endings.md section 8.1): dpengine picks the cheapest
   strategy per point. `single_pass` (window functions, no recursion) for points with no transition
   rules, sources that may all reopen and no expiry from the start; `collapsed` (repeated values

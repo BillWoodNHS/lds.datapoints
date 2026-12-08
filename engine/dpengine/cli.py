@@ -24,7 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    v = sub.add_parser("validate", help="validate definitions and governance files")
+    v = sub.add_parser("validate", help="validate phenotype definitions and governance files")
     v.add_argument("--project-dir", default=".")
     v.add_argument("--manifest", help="path to dbt target/manifest.json to compare declared sources/inputs")
 
@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--project-dir", default=".")
     g.add_argument("--check", action="store_true", help="fail if committed output is stale")
 
-    n = sub.add_parser("new-definition", help="scaffold a definition")
+    n = sub.add_parser("new-definition", help="scaffold a phenotype definition")
     n.add_argument("--project-dir", default=".")
     n.add_argument("--type", required=True, choices=ALL_TYPES)
     n.add_argument("--class", dest="klass", required=True, choices=["local", "certified"])
@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     src.add_argument("--files", nargs="+", help="changed paths, relative to the project")
     sc.add_argument("--require-changelog", action="store_true", help="fail without a CHANGELOG.md change")
 
-    ls = sub.add_parser("list", help="list definitions")
+    ls = sub.add_parser("list", help="list phenotype definitions")
     ls.add_argument("--project-dir", default=".")
 
     args = p.parse_args(argv)

@@ -36,6 +36,12 @@ are in [known-gaps.md](known-gaps.md).
 | OQ34 | Presenting `dp_quality_flags` per subscriber: same entitlement as the data points, and which columns (record keys)? | Foundation table only (known-gaps.md, item 19) | status-endings.md, section 3.8 |
 | OQ35 | Move the QOF diabetes examples to assertion mode and a `pooled` register (status-endings.md, section 6), changing their expected results? | Hand-written periods; `any_of`, `all_of`, `min_n` as before | status engine build, Dec 2026 |
 | OQ36 | Confirm the v0 status-resolution choices in known-gaps.md, items 10 to 18 (end dates, same-day order, flags, `can_reopen`, expiry). | Built as described there | status engine build, Dec 2026 |
+| OQ37 | **Where assurance records live** (OLAF level, use, authority, evidence): `governance/assurance/<id>.yml` owned by clinical review teams, in `meta.dp`, or an external OneLondon register? | Not built. Options and trade-offs in design/olaf-alignment.md, section 5 | OLAF alignment, Dec 2026 |
+| OQ38 | **Approving authorities and licensing:** which bodies approve at levels 3 and 4, for which owners, and which licence the phenotype records carry. | Not built; placeholders when stage C lands | OLAF alignment, Dec 2026 |
+| OQ39 | Is `case_finding` a fourth approved use, or part of direct care (or planning and analysis)? | Uses held as configuration; OLAF's three to begin with | OLAF alignment, Dec 2026 |
+| OQ40 | Minimum assurance level to release, per provenance. | Setting off (R26); proposed national 2, london 2, local 1 | OLAF alignment, Dec 2026 |
+| OQ41 | The quorum (`governance/quorum.yml`) becomes consent to release on the shared platform, not clinical assurance. This narrows a decision the briefing marks as settled. | Proposed; quorum rules unchanged until agreed | OLAF alignment, Dec 2026 |
+| OQ42 | Are the QOF diabetes phenotypes that read SUS and CSDS (`qof.diabetes.sus`, `.css` and the registers that combine them) national, like the GP rule, or london? | All national (R25) unless decided otherwise | OLAF alignment, Dec 2026 |
 
 ## Resolved
 
@@ -63,3 +69,8 @@ are in [known-gaps.md](known-gaps.md).
 | R20 | The status contract gains a yes/no `has_quality_flags` column (was OQ32). | 2026-12-04 |
 | R21 | Interim value sets: seeds in `seeds/value_sets/` behind `dp_value_set()` and the generated `dp_value_sets` model; pinned versions are immutable (proposal decision 4, accepted with "go ahead"). | 2026-12-04 |
 | R22 | Status engine built (was OQ27 for death): status groups, assertion mode, `ended_by`, `end_precedence`, per-point expiry, `pooled` convergence with rank and `can_reopen`, implausible-evidence rules with `dp_quality_flags`, and `demographics.deceased` applied platform-wide, with smoking, CKD, death, pregnancy and expiry worked examples. | 2026-12-04 |
+| R23 | Adopt OLAF's vocabulary (design/olaf-alignment.md): definitions are phenotypes, rows stay data points, and the `constellation` type keeps its name as a composite phenotype. | 2026-12-08 |
+| R24 | Lifecycle states `draft`, `uat`, `released`, `retired`, with `draft` below `uat`. OLAF's draft provenance is the `draft` state. | 2026-12-08 |
+| R25 | QOF and PDS phenotypes have national provenance, owned by LDS. | 2026-12-08 |
+| R26 | A minimum assurance level to release, behind a setting that starts off. | 2026-12-08 |
+| R27 | The engine does not refuse direct care as an approved use. | 2026-12-08 |

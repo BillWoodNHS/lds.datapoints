@@ -10,6 +10,15 @@ import yaml
 ACTIVE_STAGES = ("local", "certified")
 BASE_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
 ALL_TYPES = BASE_TYPES + ("convergence",)
+COMPOSITE_TYPES = ("constellation", "convergence")
+
+
+def olaf_layer(type_: str) -> str:
+    """The OLAF layer of a type (docs/olaf-crosswalk.md): a rule over other phenotypes is a
+    composite phenotype; anything else is a phenotype."""
+    return "composite phenotype" if type_ in COMPOSITE_TYPES else "phenotype"
+
+
 CONVERGENCE_DIR = "models/generated/convergence"
 STATUS_DIR = "models/generated/status"
 

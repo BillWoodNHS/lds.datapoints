@@ -9,6 +9,7 @@ when a decision changes, and say so in `CHANGELOG.md`.
 | [architecture.md](architecture.md) | How it is built and governed: repo layout, manifest, layers, partner workflow, review tiers, security |
 | [briefing.md](briefing.md) | Hand-over for agents and new engineers: settled decisions, repo map, rules, worked example |
 | [status-endings.md](status-endings.md) | **Adopted, built in v0 (R22):** how statuses end: contesting, progression, regression, expiry, death and departure, and their order relative to convergence, with smoking and CKD scenarios |
+| [olaf-alignment.md](olaf-alignment.md) | **Proposed, building in stages (R23 to R27):** OLAF's vocabulary: phenotypes, provenance, lifecycle, assurance level, approved use and the minimum record |
 | [structure-and-value-sets.md](structure-and-value-sets.md) | **Adopted (R19, R21), built:** ids, folders and domains, certification as a new definition, and interim value sets ahead of the ontology project |
 
 **The repository is the source of truth for what is built.** Where it differs from these documents:
