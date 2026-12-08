@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Status resolution as state machines (status-endings.md section 8.1): dpengine picks the cheapest
+  strategy per point. `single_pass` (window functions, no recursion) for points with no transition
+  rules, sources that may all reopen and no expiry from the start; `collapsed` (repeated values
+  skip the recursion) where there is no `max_regression` or expiry; `recursive` otherwise. Each
+  shortcut has a generated test, `tests/generated/test_*__agrees.sql`, that compares every row with
+  the recursion (`dp_check_strategies` turns them off). Status groups are checked as state machines
+  (one rule per transition, remaps consistent with the group's rules, a warning for values nothing
+  can follow) and drawn in the generated `docs/status-groups.md`. New worked examples: smoking
+  `p16` and a further APC spell for CKD `p22`.
 - Status engine (R22, docs/design/status-endings.md): status groups in `status_groups/`; status
   definitions in `mode: assertions` emit evidence and dpengine generates their resolution
   (`macros/dp_resolve_status.sql`, models in `models/generated/status/`): same-day ties, transition

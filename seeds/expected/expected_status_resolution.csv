@@ -9,6 +9,12 @@ lifestyle.smoking,p12,ex_smoker,2021-07-01,,,true
 lifestyle.smoking,p13,ex_smoker,2022-04-05,,,false
 lifestyle.smoking,p14,never_smoked,2020-01-01,,,true
 lifestyle.smoking,p15,ex_smoker,2021-02-02,,,false
+lifestyle.smoking,p16,current_smoker,2010-01-01,2012-12-31,contested_or_countermanded,false
+lifestyle.smoking,p16,ex_smoker,2013-01-01,2015-12-31,contested_or_countermanded,true
+lifestyle.smoking,p16,current_smoker,2016-01-01,,,false
+lifestyle.smoking.gp,p16,current_smoker,2010-01-01,2012-12-31,contested_or_countermanded,false
+lifestyle.smoking.gp,p16,ex_smoker,2013-01-01,2015-12-31,contested_or_countermanded,true
+lifestyle.smoking.gp,p16,current_smoker,2016-01-01,,,false
 lifestyle.smoking.gp,p12,never_smoked,2015-05-01,,,false
 lifestyle.smoking.mhsds,p13,current_smoker,2022-04-05,,,false
 renal.ckd_stage,p21,stage_3a,2018-05-01,2022-01-31,progression,false

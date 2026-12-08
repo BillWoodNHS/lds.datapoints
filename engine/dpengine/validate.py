@@ -18,7 +18,7 @@ from .registry import (
     load_subscribers,
     load_subscriptions,
 )
-from .status_groups import load_status_groups
+from .status_groups import group_warnings, load_status_groups
 from .value_sets import check_definitions as check_value_set_use
 from .value_sets import load_value_sets
 
@@ -187,7 +187,8 @@ def project_warnings(root: Path) -> list[str]:
                 out.append(
                     f"{d.id}: {kind} '{ref}' is deprecated; move to its replacement before the notice period ends"
                 )
-    return out
+    groups, _ = load_status_groups(root)
+    return out + group_warnings(groups)
 
 
 def _check_versions(defs: list[Definition]) -> list[str]:

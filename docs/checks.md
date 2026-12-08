@@ -17,7 +17,7 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | --- | --- | --- | --- |
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
 | `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up) | |
-| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path, domain and owner (`certified/<domain>/`, `local/<icb>/<domain>/`), `supersedes` (certified only, naming existing local definitions), no hand-written convergence SQL, value sets (file shape, folder, owner, versions; `terminology` pins equal the `dp_value_set()` calls and respect class and ownership), status groups (schema, folder, owner, values named by rules) and status resolution settings (assertion mode, `ended_by` ownership and type, terminal groups, `pooled` components in one group, per-value convergence of multi-value groups, the death point), one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
+| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path, domain and owner (`certified/<domain>/`, `local/<icb>/<domain>/`), `supersedes` (certified only, naming existing local definitions), no hand-written convergence SQL, value sets (file shape, folder, owner, versions; `terminology` pins equal the `dp_value_set()` calls and respect class and ownership), status groups (schema, folder, owner, values named by rules, one rule per transition, remaps that agree with the group's own rules; a warning for a value nothing can follow) and status resolution settings (assertion mode, `ended_by` ownership and type, terminal groups, `pooled` components in one group, per-value convergence of multi-value groups, the death point), one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
@@ -78,7 +78,7 @@ It needs no GitHub teams, so it works before the teams are connected.
 | `local:<icb>` | `models/definitions/local/<icb>/**`, `seeds/value_sets/local/<icb>/**`, `status_groups/local/<icb>/**` |
 | `subscription:<icb>` | `governance/subscriptions/<icb>.yml` |
 | `certified` | `models/definitions/certified/**`, `seeds/value_sets/certified/**`, `status_groups/certified/**` |
-| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**` (not owned) |
+| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**`, `tests/generated/**`, `docs/catalogue.md`, `docs/status-groups.md` (not owned) |
 | `platform` | everything else |
 
 Fails when a change touches more than one ICB, mixes an ICB's files with platform files, or carries

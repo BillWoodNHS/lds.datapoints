@@ -471,4 +471,39 @@ other sources, needs `pooled` for an any-source view.
   `converge:` block; a definition's sit in its `status:` block.
 - **Death** comes from `governance/platform.yml` (`death_point`), and the death point is resolved
   with `start_from: highest_rank` and a data point key without a date.
-- Everything else in known-gaps.md, items 10 to 20.
+- Everything else in known-gaps.md, items 10 to 22.
+
+### 8.1 Status groups as state machines, and three ways to run them
+
+A status group is a finite state machine: the states are its values (plus "no open period"), and a
+transition rule says what an assertion of one value does after another. `docs/status-groups.md`,
+generated from `status_groups/`, draws each group. `dpengine validate` checks the machine:
+
+- one rule per (from, to) pair: a second rule for the same pair could never apply;
+- a `remap` may only produce a value the group would accept had it been recorded directly after the
+  same value (otherwise remapping and recording disagree);
+- a value that, once current, no other value can follow is reported as a warning (it is ended only
+  by an end event, expiry or death; sometimes intended).
+
+A patient's history is a path through that machine. The recursive state machine walks it one event
+per step, which is always correct but costs one round per event on the longest history. Many points
+need less, so dpengine chooses, per point, the cheapest strategy that gives the same steps:
+
+| Strategy | When | How |
+| --- | --- | --- |
+| `single_pass` | no transition rules or `max_regression`, every source may reopen, expiry none or from the last evidence | Every assertion is applied, so the state before an event is the event before it: window functions (`lag`, running sums) give every step. No recursion. |
+| `collapsed` | no `max_regression` and no expiry | A run of assertions of one value straight after an assertion (same `can_reopen`, and not a value a remap can produce) behaves as its first: the first is accepted, ignored or not reopened, and the rest do the same. Only the first of each run enters the recursion. |
+| `recursive` | otherwise (`max_regression`, expiry from the start, or rules with expiry) | One step per event. |
+
+Why the shortcuts hold: in `single_pass` no assertion can be ignored, remapped or blocked, so the
+value after an assertion is that assertion's value, and an end event clears it; expiry from the last
+evidence depends only on the previous event's date. In `collapsed`, a repeat of the value just
+applied is always `accept` (the transition rules compare different values), and a repeat of an
+ignored or blocked value meets the same state as its first and is treated the same; nothing in the
+state depends on dates, because there is no expiry or `max_regression`.
+
+Each non-recursive point has a generated dbt test, `tests/generated/test_<steps model>__agrees.sql`,
+that builds the steps again with `strategy='recursive'` and requires every row to match (turn off
+with `--vars '{dp_check_strategies: false}'`). Worked examples that exercise the shortcuts: smoking
+`p16` (runs of repeated values, repeated remaps) and the CKD register `p22` (a run of APC spells that
+may not reopen).

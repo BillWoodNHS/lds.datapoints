@@ -9,3 +9,9 @@ renal.ckd_stage,p25,2024-02-20,after_death,ignore
 renal.ckd_stage.gp,p25,2024-02-20,after_death,ignore
 renal.ckd_register,p25,2024-02-20,after_death,ignore
 renal.ckd_register.gp,p25,2024-02-20,after_death,ignore
+lifestyle.smoking,p16,2015-01-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking,p16,2015-06-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking,p16,2016-01-01,transition ex_smoker->current_smoker,accept
+lifestyle.smoking.gp,p16,2015-01-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking.gp,p16,2015-06-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking.gp,p16,2016-01-01,transition ex_smoker->current_smoker,accept
