@@ -10,6 +10,7 @@
   direct care not refused) and open questions OQ37 to OQ42. No schema or contract change.
 - OLAF alignment plan: folders follow the owner, not the provenance (R28); published sources become
   `citations` with `fidelity` and `modifications` (R29); OQ43 asks Jack what OLAF provenance means.
+  Stage B work list added; the minimum level to release moves to stage C, when levels exist.
 - Status resolution as state machines (status-endings.md section 8.1): dpengine picks the cheapest
   strategy per point. `single_pass` (window functions, no recursion) for points with no transition
   rules, sources that may all reopen and no expiry from the start; `collapsed` (repeated values
