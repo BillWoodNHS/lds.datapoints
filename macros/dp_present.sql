@@ -61,9 +61,9 @@ select
   case when e.last_end < {{ dp_far() }} and (c.presumed_end is null or c.presumed_end > e.last_end)
        then true else false end as departure_closed,
   {%- endif %}
-  c.definition_class,
+  c.definition_provenance,
   c.definition_owner,
-  c.definition_stage,
+  c.definition_lifecycle,
   c.definition_role
 from {{ ref('dp_canonical_' ~ type ~ suffix) }} c
 join ent e on e.entity_key = c.entity_key

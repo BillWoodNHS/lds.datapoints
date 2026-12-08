@@ -2,9 +2,11 @@
 
 A value set is a pair of files under `seeds/value_sets/`:
 
-    seeds/value_sets/certified/<domain>/vs_<id_underscored>.csv        value_set_version,code
-    seeds/value_sets/certified/<domain>/vs_<id_underscored>.yml        dbt seed properties, meta.value_set
-    seeds/value_sets/local/<icb>/<domain>/vs_<id_underscored>.{csv,yml}
+    seeds/value_sets/lds/<domain>/vs_<id_underscored>.csv        value_set_version,code
+    seeds/value_sets/lds/<domain>/vs_<id_underscored>.yml        dbt seed properties, meta.value_set
+    seeds/value_sets/<icb>/<domain>/vs_<id_underscored>.{csv,yml}
+
+Folders follow the owner (R28). A value set is an OLAF cluster and carries an OLAF provenance.
 
 dbt loads the CSVs as seeds; `dpengine generate` unions them into `dp_value_sets`, the shape agreed
 with the ontology project (value_set_id, value_set_version, code_system, code). Definitions pin a
@@ -27,10 +29,11 @@ from pathlib import Path, PurePosixPath
 import yaml
 
 from .guards import check_yaml_text
-from .registry import ACTIVE_STAGES, Definition
+from .registry import SHARED_OWNER, Definition, load_platform, load_subscribers, provenance_allowed
 
 VALUE_SETS_DIR = "seeds/value_sets"
 CODE_SYSTEMS = ("snomed", "icd10", "opcs4", "dmd", "local")
+PROVENANCES = ("national", "london", "local")
 CSV_HEADER = ["value_set_version", "code"]
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
 _VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -41,7 +44,7 @@ _LITERAL_RE = re.compile(r"^\s*'([^']+)'\s*$")
 @dataclass
 class ValueSet:
     id: str
-    klass: str
+    provenance: str
     owner: str
     code_system: str
     versions: list[str]
@@ -102,6 +105,8 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
         return [], []
     sets: list[ValueSet] = []
     errs: list[str] = []
+    platform = load_platform(root)
+    subscribers = {s["id"] for s in load_subscribers(root)}
 
     for path in sorted(p for p in base.rglob("*") if p.is_file()):
         rel = _rel(root, path)
@@ -124,11 +129,11 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
         errs += shape_errs
         if vs is None:
             continue
-        missing = {"id", "class", "owner", "code_system", "versions"} - set(vs)
-        extra = set(vs) - {"id", "class", "owner", "code_system", "versions", "description"}
+        missing = {"id", "provenance", "owner", "code_system", "versions"} - set(vs)
+        extra = set(vs) - {"id", "provenance", "owner", "code_system", "versions", "description"}
         if missing or extra:
             errs.append(
-                f"{rel}: value_set needs id, class, owner, code_system, versions (missing "
+                f"{rel}: value_set needs id, provenance, owner, code_system, versions (missing "
                 f"{sorted(missing)}, not allowed {sorted(extra)})"
             )
             continue
@@ -149,9 +154,16 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
             errs.append(f"{rel}: versions must be listed once each, at least one")
         if name != seed_name(vid) or yml.stem != seed_name(vid):
             errs.append(f"{rel}: seed and file must be named '{seed_name(vid)}' for id '{vid}'")
-        errs += _check_folder(rel, vid, str(vs["class"]), str(vs["owner"]), yml.relative_to(base).parts)
+        prov, owner = str(vs["provenance"]), str(vs["owner"])
+        errs += _check_folder(rel, vid, owner, yml.relative_to(base).parts)
+        if prov not in PROVENANCES:
+            errs.append(f"{rel}: provenance must be one of {', '.join(PROVENANCES)}")
+        elif not provenance_allowed(platform, prov, owner, subscribers):
+            errs.append(
+                f"{rel}: owner '{owner}' may not hold provenance '{prov}' (governance/platform.yml provenance_owners)"
+            )
 
-        item = ValueSet(vid, str(vs["class"]), str(vs["owner"]), str(vs["code_system"]), versions, yml)
+        item = ValueSet(vid, prov, owner, str(vs["code_system"]), versions, yml)
         if item.csv_path.exists():
             header, rows = _read_rows(item.csv_path.read_text())
             crel = _rel(root, item.csv_path)
@@ -178,26 +190,22 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
     return sets, errs
 
 
-def _check_folder(rel: str, vid: str, klass: str, owner: str, parts: tuple[str, ...]) -> list[str]:
+def _check_folder(rel: str, vid: str, owner: str, parts: tuple[str, ...]) -> list[str]:
+    """Folders follow the owner: lds/<domain>/ with id <domain>.<...>; <icb>/<domain>/ with id
+    <icb>.<domain>.<...>."""
     parts = parts[:-1]
-    if klass == "certified":
-        if len(parts) != 2 or parts[0] != "certified" or not vid.startswith(parts[1] + "."):
+    segs = vid.split(".")
+    if owner == SHARED_OWNER:
+        if len(parts) != 2 or parts[0] != owner or not vid.startswith(parts[1] + "."):
             return [
-                f"{rel}: certified value set '{vid}' must sit in {VALUE_SETS_DIR}/certified/"
-                f"{vid.split('.')[0]}/"
+                f"{rel}: value set '{vid}' (owner {owner}) must sit in {VALUE_SETS_DIR}/{owner}/{segs[0]}/"
             ]
-        if owner != "lds":
-            return [f"{rel}: certified value sets are owned by 'lds'"]
         return []
-    if klass == "local":
-        segs = vid.split(".")
-        want = f"{VALUE_SETS_DIR}/local/{owner}/{segs[1] if len(segs) > 2 else '<domain>'}/"
-        if len(segs) < 3 or segs[0] != owner:
-            return [f"{rel}: local value set id '{vid}' must start with '{owner}.<domain>.'"]
-        if parts != ("local", owner, segs[1]):
-            return [f"{rel}: local value set '{vid}' must sit in {want}"]
-        return []
-    return [f"{rel}: class must be certified or local"]
+    if len(segs) < 3 or segs[0] != owner:
+        return [f"{rel}: value set id '{vid}' must start with '{owner}.<domain>.'"]
+    if parts != (owner, segs[1]):
+        return [f"{rel}: value set '{vid}' (owner {owner}) must sit in {VALUE_SETS_DIR}/{owner}/{segs[1]}/"]
+    return []
 
 
 def value_set_calls(sql: str) -> tuple[set[str], list[str]]:
@@ -213,7 +221,7 @@ def value_set_calls(sql: str) -> tuple[set[str], list[str]]:
 
 
 def check_definitions(root: Path, defs: list[Definition], sets: list[ValueSet]) -> list[str]:
-    """terminology pins exist, match the SQL, and respect class and ownership."""
+    """terminology pins exist, match the SQL, and respect ownership."""
     by_id = {s.id: s for s in sets}
     errs: list[str] = []
     for d in defs:
@@ -234,13 +242,13 @@ def check_definitions(root: Path, defs: list[Definition], sets: list[ValueSet]) 
                     f"{where}: value set '{vs.id}' has no version '{t.get('version')}' "
                     f"(versions: {', '.join(vs.versions)})"
                 )
-            if d.klass == "certified" and vs.klass != "certified":
+            if d.is_shared and vs.owner != SHARED_OWNER:
                 errs.append(
-                    f"{where}: a certified definition may use only certified value sets, not '{vs.id}'"
+                    f"{where}: an LDS-owned phenotype may use only LDS-owned value sets, not '{vs.id}'"
                 )
-            if d.klass == "local" and vs.klass == "local" and vs.owner != d.dp.get("owner"):
+            elif not d.is_shared and vs.owner not in (SHARED_OWNER, d.owner):
                 errs.append(
-                    f"{where}: value set '{vs.id}' belongs to {vs.owner}; use a certified or your own"
+                    f"{where}: value set '{vs.id}' belongs to {vs.owner}; use an LDS-owned one or your own"
                 )
         if d.type == "convergence" or not d.sql_path.exists():
             continue
@@ -261,7 +269,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def _base_pins(root: Path, base: str) -> set[tuple[str, str]]:
-    """(value set id, version) pinned by an active definition at the base ref."""
+    """(value set id, version) pinned by a released phenotype at the base ref."""
     out = _git(root, "ls-tree", "-r", "--name-only", base, "models/definitions").stdout.split()
     pins = set()
     for path in out:
@@ -273,18 +281,20 @@ def _base_pins(root: Path, base: str) -> set[tuple[str, str]]:
             continue
         for model in (doc.get("models") or []) if isinstance(doc, dict) else []:
             dp = ((model.get("config") or {}).get("meta") or {}).get("dp") or {}
-            if dp.get("stage") in ACTIVE_STAGES:
+            if dp.get("lifecycle") == "released":
                 for t in dp.get("terminology") or []:
                     pins.add((str(t.get("value_set")), str(t.get("version"))))
     return pins
 
 
 def check_pinned_unchanged(root: Path, base: str) -> list[str]:
-    """A version pinned by an active definition at the base may not change: add a new version."""
+    """A version pinned by a released phenotype at the base may not change: add a new version. The
+    current rows are found by value set id, so moving a value set's files is not a change."""
     pins = _base_pins(root, base)
     if not pins:
         return []
     errs = []
+    current = {s.id: s for s in load_value_sets(root)[0]}
     paths = _git(root, "ls-tree", "-r", "--name-only", base, VALUE_SETS_DIR).stdout.split()
     for path in (p for p in paths if p.endswith(".yml")):
         try:
@@ -294,12 +304,13 @@ def check_pinned_unchanged(root: Path, base: str) -> list[str]:
             continue
         csv_path = str(PurePosixPath(path).with_suffix(".csv"))
         _, before = _read_rows(_git(root, "show", f"{base}:{csv_path}").stdout)
-        now_file = root / csv_path
-        _, after = _read_rows(now_file.read_text()) if now_file.exists() else ([], [])
+        now = current.get(vid)
+        after = now.rows if now else []
+        where = _rel(root, now.csv_path) if now else csv_path
         for _, ver in sorted(p for p in pins if p[0] == vid):
             if {r for r in before if r[0] == ver} != {r for r in after if r[0] == ver}:
                 errs.append(
-                    f"{csv_path}: version '{ver}' of '{vid}' is pinned by an active definition and may not "
+                    f"{where}: version '{ver}' of '{vid}' is pinned by a released phenotype and may not "
                     "change: add a new version and move the pin"
                 )
     return errs

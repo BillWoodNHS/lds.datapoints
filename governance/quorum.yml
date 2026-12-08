@@ -1,7 +1,8 @@
-# Which partner teams must approve which kind of change (read by the partner-quorum check; v0 placeholder).
-certify_new_definition:
-  required_teams: all_subscribers     # every subscriber team must approve
-change_existing_certified_rule:
-  required_teams: all_subscribers
-local_definition:
+# Which partner teams must consent to which kind of change (read by the partner-quorum check; v0
+# placeholder). This is consent to release on the shared platform, not clinical assurance (OQ41).
+release_shared_phenotype:
+  required_teams: all_subscribers     # every subscriber team must approve a new LDS-owned phenotype
+change_shared_phenotype:
+  required_teams: all_subscribers     # and a change to the rule of a released one
+icb_phenotype:
   required_teams: [owner]             # the owning subscriber's team plus LDS data engineering

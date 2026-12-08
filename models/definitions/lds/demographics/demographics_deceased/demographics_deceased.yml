@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: demographics_deceased
+    description: "The patient has died. Platform-wide: ends every resolved status (governance/platform.yml)."
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: demographics.deceased
+          type: convergence
+          provenance: london
+          owner: lds
+          version: 1
+          lifecycle: released
+          role: standalone
+          visibility: visible
+          converges: status
+          converge:
+            group: demographics.deceased
+            rule: pooled
+            start_from: highest_rank   # the date of death comes from the best source that has one
+            components:
+              - {id: demographics.deceased.civil_registration}
+              - {id: demographics.deceased.pds}
+              - {id: demographics.deceased.gp}
+              - {id: demographics.deceased.apc}
+              - {id: demographics.deceased.ecds}
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

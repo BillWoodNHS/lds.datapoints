@@ -13,7 +13,7 @@ is accepted; where they are ignored, the arrows are every change the group allow
 
 The entity has died. Once started it never ends.
 
-- class certified, owner lds
+- owner lds
 - unordered
 - terminal: once started, never ends
 
@@ -26,7 +26,7 @@ stateDiagram-v2
 
 Smoking status. A change of value ends the old one as contested_or_countermanded.
 
-- class certified, owner lds
+- owner lds
 - unordered
 - unlisted transitions: accept
 - any change of value not drawn is accepted
@@ -51,7 +51,7 @@ stateDiagram-v2
 
 Pregnant.
 
-- class certified, owner lds
+- owner lds
 - unordered
 
 ```mermaid
@@ -63,7 +63,7 @@ stateDiagram-v2
 
 A pregnancy outcome (delivery or loss) in the postnatal period.
 
-- class certified, owner lds
+- owner lds
 - unordered
 
 ```mermaid
@@ -75,7 +75,7 @@ stateDiagram-v2
 
 On the CKD register (stage 3 to 5). Ended by a resolved code.
 
-- class certified, owner lds
+- owner lds
 - unordered
 - terminal values `resolved`
 
@@ -89,7 +89,7 @@ stateDiagram-v2
 
 Chronic kidney disease stage. Up the list is progression, down is regression.
 
-- class certified, owner lds
+- owner lds
 - ordered
 - terminal values `resolved`
 - unlisted transitions: accept
@@ -116,7 +116,7 @@ stateDiagram-v2
 
 Homeless, while it keeps being recorded.
 
-- class certified, owner lds
+- owner lds
 - unordered
 
 ```mermaid

@@ -3,12 +3,10 @@
 One pull request changes one owner's files. That keeps review routing (CODEOWNERS, and later the
 partner-quorum check) unambiguous and stops a partner change from carrying platform changes with it.
 
-Scopes:
-  local:<icb>         models/definitions/local/<icb>/**, seeds/value_sets/local/<icb>/**,
-                      status_groups/local/<icb>/**
+Scopes (folders follow the owner, R28):
+  owner:<icb>         models/definitions/<icb>/**, seeds/value_sets/<icb>/**, status_groups/<icb>/**
+  owner:lds           the same folders for lds: phenotypes shared by every subscriber
   subscription:<icb>  governance/subscriptions/<icb>.yml
-  certified           models/definitions/certified/**, seeds/value_sets/certified/**,
-                      status_groups/certified/**
   generated           dpengine output (checked by `dpengine generate --check`, not owned)
   changelog           CHANGELOG.md
   platform            everything else (engine, macros, foundation, presented, CI, governance, docs)
@@ -23,10 +21,20 @@ _GENERATED_PREFIXES = ("models/canonical/", "models/generated/", "macros/generat
 _HAND_WRITTEN = {"models/canonical/schema.yml"}  # tests on the generated tables
 _GENERATED_FILES = {"docs/catalogue.md", "docs/status-groups.md"}
 _NEUTRAL = {"generated", "changelog"}
-_LOCAL = ("models", "definitions", "local")
-_CERTIFIED = ("models", "definitions", "certified")
-_VS_LOCAL = ("seeds", "value_sets", "local")
-_VS_CERTIFIED = ("seeds", "value_sets", "certified")
+_SHARED = "owner:lds"
+# (folder parts, length of the owned prefix): models/definitions/<owner>/<domain>/..., etc.
+_OWNED = (
+    (("models", "definitions"), 4),
+    (("seeds", "value_sets"), 4),
+    (("status_groups",), 3),
+)
+
+
+def _owner(parts: tuple[str, ...]) -> str | None:
+    for prefix, depth in _OWNED:
+        if parts[: len(prefix)] == prefix and len(parts) >= depth:
+            return parts[len(prefix)]
+    return None
 
 
 def classify(path: str) -> str:
@@ -37,14 +45,9 @@ def classify(path: str) -> str:
     if s == "CHANGELOG.md":
         return "changelog"
     parts = p.parts
-    if parts[:3] in (_LOCAL, _VS_LOCAL) and len(parts) > 4:
-        return f"local:{parts[3]}"
-    if parts[:3] in (_CERTIFIED, _VS_CERTIFIED):
-        return "certified"
-    if parts[:2] == ("status_groups", "local") and len(parts) > 3:
-        return f"local:{parts[2]}"
-    if parts[:2] == ("status_groups", "certified"):
-        return "certified"
+    owner = _owner(parts)
+    if owner:
+        return f"owner:{owner}"
     if parts[:2] == ("governance", "subscriptions") and len(parts) == 3 and p.suffix == ".yml":
         return f"subscription:{p.stem}"
     return "platform"
@@ -56,19 +59,19 @@ def check_scope(paths: list[str], require_changelog: bool = False) -> tuple[list
     scopes = sorted(all_scopes - _NEUTRAL)
     errors: list[str] = []
 
-    icbs = sorted({s.split(":", 1)[1] for s in scopes if s.startswith(("local:", "subscription:"))})
+    partner = [s for s in scopes if s.startswith(("owner:", "subscription:")) and s != _SHARED]
+    icbs = sorted({s.split(":", 1)[1] for s in partner})
     if len(icbs) > 1:
         errors.append(
             f"changes files of more than one ICB ({', '.join(icbs)}): split into one pull request per ICB"
         )
-    partner = [s for s in scopes if s.startswith(("local:", "subscription:"))]
     if partner and "platform" in scopes:
         errors.append(
             f"mixes partner files ({', '.join(partner)}) with platform files: raise the platform change separately"
         )
     subscriptions = [s for s in scopes if s.startswith("subscription:")]
-    if subscriptions and ("certified" in scopes or "platform" in scopes):
-        errors.append("a subscription (opt-out) change may only travel with the same ICB's local definitions")
+    if subscriptions and (_SHARED in scopes or "platform" in scopes):
+        errors.append("a subscription (opt-out) change may only travel with the same ICB's phenotypes")
     if require_changelog and scopes and "changelog" not in all_scopes:
         errors.append("no CHANGELOG.md entry: add one line describing the change")
     return scopes, errors
@@ -88,10 +91,8 @@ def changed_files(root: Path, base: str) -> list[str]:
 def _domain_dir(path: str) -> str | None:
     """The domain folder a definition path sits in, or None."""
     parts = PurePosixPath(path).parts
-    if parts[:3] in (_CERTIFIED, _VS_CERTIFIED) and len(parts) > 4:
+    if parts[:2] in (("models", "definitions"), ("seeds", "value_sets")) and len(parts) > 4:
         return "/".join(parts[:4])
-    if parts[:3] in (_LOCAL, _VS_LOCAL) and len(parts) > 5:
-        return "/".join(parts[:5])
     return None
 
 

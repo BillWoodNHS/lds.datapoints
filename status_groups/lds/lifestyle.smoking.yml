@@ -1,0 +1,14 @@
+id: lifestyle.smoking
+owner: lds
+description: Smoking status. A change of value ends the old one as contested_or_countermanded.
+values: [never_smoked, current_smoker, ex_smoker]
+ordered: false
+transitions:
+  # "never smoked" after any smoking record: read as ex-smoker (a common convention)
+  - {from: [current_smoker, ex_smoker], to: never_smoked, action: remap, as: ex_smoker}
+  # the earlier "never smoked" was wrong
+  - {from: never_smoked, to: ex_smoker, action: accept}
+  # a relapse
+  - {from: ex_smoker, to: current_smoker, action: accept}
+unlisted: accept
+end_precedence: [entity_terminated, terminating_clinical_event, contested_or_countermanded, expiry]

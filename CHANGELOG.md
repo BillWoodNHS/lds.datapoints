@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- **Breaking:** OLAF alignment, stage B (docs/design/olaf-alignment.md, R28, R30). `meta.dp.class`
+  becomes `provenance` (`national | london | local`: OLAF's level at which the specification is
+  adopted) and `meta.dp.stage` becomes `lifecycle` (`draft | uat | released | retired`). Folders
+  follow the owner: `models/definitions/lds/`, `<icb>/` (and the same under `seeds/value_sets/` and
+  `status_groups/`). Value sets carry `provenance`; status groups lose `class`. QOF and PDS
+  phenotypes are national. A `draft` is in no canonical union; a phenotype reads only inputs built
+  where it is built, and nothing built may read a retired one (an error, was a warning). Which owner
+  may hold which provenance is set in `governance/platform.yml` (`provenance_owners`). Registry
+  columns `class`, `stage`, `is_active` become `provenance`, `olaf_provenance`, `lifecycle`,
+  `is_released`, with `olaf_layer`; canonical and presented `definition_class` and
+  `definition_stage` become `definition_provenance` and `definition_lifecycle`. Quorum keys, scope
+  names (`owner:lds`, `owner:<icb>`) and the CODEOWNERS steward team drop "certified". `dpengine
+  new-definition` loses `--class`, gains `--provenance` and writes a draft. Value set pins are
+  checked by id, so moving files is not a change. Expected results unchanged.
 - OLAF alignment, stage A (docs/design/olaf-alignment.md): the repository adopts the OneLondon
   Shared Analytics Framework's vocabulary. Definitions are **phenotypes**; rows stay data points;
   `constellation` keeps its name as a composite phenotype (R23). New glossary

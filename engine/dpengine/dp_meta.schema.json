@@ -5,10 +5,10 @@
   "required": [
     "id",
     "type",
-    "class",
+    "provenance",
     "owner",
     "version",
-    "stage"
+    "lifecycle"
   ],
   "additionalProperties": false,
   "properties": {
@@ -26,11 +26,13 @@
         "convergence"
       ]
     },
-    "class": {
+    "provenance": {
       "enum": [
-        "local",
-        "certified"
-      ]
+        "national",
+        "london",
+        "local"
+      ],
+      "description": "OLAF provenance: the level at which the specification is adopted (docs/olaf-crosswalk.md). Which owners may hold which is set in governance/platform.yml."
     },
     "owner": {
       "type": "string",
@@ -40,13 +42,14 @@
       "type": "integer",
       "minimum": 1
     },
-    "stage": {
+    "lifecycle": {
       "enum": [
+        "draft",
         "uat",
-        "local",
-        "certified",
-        "deprecated"
-      ]
+        "released",
+        "retired"
+      ],
+      "description": "draft: built on dev and in PR checks only; uat: the UAT stream; released: production and UAT; retired: not built."
     },
     "role": {
       "enum": [
@@ -371,52 +374,6 @@
                 "output"
               ]
             }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "class": {
-            "const": "local"
-          }
-        },
-        "required": [
-          "class"
-        ]
-      },
-      "then": {
-        "properties": {
-          "stage": {
-            "enum": [
-              "uat",
-              "local",
-              "deprecated"
-            ]
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "class": {
-            "const": "certified"
-          }
-        },
-        "required": [
-          "class"
-        ]
-      },
-      "then": {
-        "properties": {
-          "stage": {
-            "enum": [
-              "uat",
-              "certified",
-              "deprecated"
-            ]
           }
         }
       }

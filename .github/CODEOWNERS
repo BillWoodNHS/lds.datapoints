@@ -1,31 +1,32 @@
 # Ownership. Branch rulesets require code-owner review; GitHub treats multi-team lines as ANY-ONE, so
 # "all partners must approve" is enforced by the partner-quorum check (governance/quorum.yml), not here.
 # PLACEHOLDER team names: not connected until the repository is in its organisation
-# (docs/placeholders.md, docs/open-questions.md OQ1 and OQ3). Keep in step with engine/dpengine/scope.py.
+# (docs/placeholders.md, docs/open-questions.md OQ1 and OQ3). Folders follow the owner (lds, or an ICB).
+# Keep in step with engine/dpengine/scope.py.
 *                                   @lds-org/lds-datapoints-engine
 /engine/                            @lds-org/lds-datapoints-engine
 /macros/                            @lds-org/lds-datapoints-engine
 /governance/                        @lds-org/lds-datapoints-engine
 /azure-pipelines/                   @lds-org/lds-datapoints-engine
 /.github/                           @lds-org/lds-datapoints-engine
-/models/definitions/certified/      @lds-org/lds-datapoints-certifiers @lds-org/lds-datapoints-engine
-/seeds/value_sets/certified/        @lds-org/lds-datapoints-certifiers @lds-org/lds-datapoints-engine
-/status_groups/certified/           @lds-org/lds-datapoints-certifiers @lds-org/lds-datapoints-engine
-/models/definitions/local/nel/      @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
-/seeds/value_sets/local/nel/        @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
-/status_groups/local/nel/          @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
-/models/definitions/local/ncl/      @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
-/seeds/value_sets/local/ncl/        @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
-/status_groups/local/ncl/          @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
-/models/definitions/local/nwl/      @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
-/seeds/value_sets/local/nwl/        @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
-/status_groups/local/nwl/          @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
-/models/definitions/local/sel/      @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
-/seeds/value_sets/local/sel/        @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
-/status_groups/local/sel/          @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
-/models/definitions/local/swl/      @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
-/seeds/value_sets/local/swl/        @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
-/status_groups/local/swl/          @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
+/models/definitions/lds/            @lds-org/lds-datapoints-stewards @lds-org/lds-datapoints-engine
+/seeds/value_sets/lds/              @lds-org/lds-datapoints-stewards @lds-org/lds-datapoints-engine
+/status_groups/lds/                 @lds-org/lds-datapoints-stewards @lds-org/lds-datapoints-engine
+/models/definitions/nel/            @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
+/seeds/value_sets/nel/              @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
+/status_groups/nel/                 @lds-org/lds-datapoints-nel @lds-org/lds-datapoints-engine
+/models/definitions/ncl/            @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
+/seeds/value_sets/ncl/              @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
+/status_groups/ncl/                 @lds-org/lds-datapoints-ncl @lds-org/lds-datapoints-engine
+/models/definitions/nwl/            @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
+/seeds/value_sets/nwl/              @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
+/status_groups/nwl/                 @lds-org/lds-datapoints-nwl @lds-org/lds-datapoints-engine
+/models/definitions/sel/            @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
+/seeds/value_sets/sel/              @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
+/status_groups/sel/                 @lds-org/lds-datapoints-sel @lds-org/lds-datapoints-engine
+/models/definitions/swl/            @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
+/seeds/value_sets/swl/              @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
+/status_groups/swl/                 @lds-org/lds-datapoints-swl @lds-org/lds-datapoints-engine
 /governance/subscriptions/nel.yml   @lds-org/lds-datapoints-nel
 /governance/subscriptions/ncl.yml   @lds-org/lds-datapoints-ncl
 /governance/subscriptions/nwl.yml   @lds-org/lds-datapoints-nwl

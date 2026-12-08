@@ -16,9 +16,9 @@ select
   window_end,
   tally_value,
   tally_unit,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('urgent_care_ae_attendances_12m') }}

@@ -1,0 +1,5 @@
+id: demographics.deceased
+owner: lds
+description: The entity has died. Once started it never ends.
+values: [deceased]
+terminal: true

@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: vs_renal_ckd_stage_5
+    description: "CKD stage 5 codes. SYNTHETIC example codes."
+    config:
+      meta:
+        value_set:
+          id: renal.ckd_stage_5
+          provenance: london
+          owner: lds
+          code_system: snomed
+          versions:
+            - {version: "1", source: "Synthetic example (placeholder for the clinically reviewed list)"}

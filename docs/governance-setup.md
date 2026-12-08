@@ -17,10 +17,10 @@ Organisation notes (for OQ1):
   stops direct pushes.
 - After a transfer, update the Azure DevOps service connection and any submodule URLs, and install
   any GitHub Apps the team uses on the organisation.
-- Teams: `lds-datapoints-engine`, `lds-datapoints-certifiers`, one `lds-datapoints-<icb>` per subscriber (see `governance/subscribers.yml`).
+- Teams: `lds-datapoints-engine`, `lds-datapoints-stewards` (LDS-owned phenotypes), one `lds-datapoints-<icb>` per subscriber (see `governance/subscribers.yml`).
 - `.github/CODEOWNERS` routes review. Note: a line listing several teams is satisfied by ANY one of them.
 - Ruleset on `main`: require PR, code-owner review, required status checks (see `docs/checks.md`; `partner-quorum` once built), linear history, merge queue, bypass for the engineering team in pull requests only.
-- `partner-quorum` is a custom check (to be built) that reads `governance/quorum.yml` and requires an approval from each required team. Until it exists, certified changes need manual verification.
+- `partner-quorum` is a custom check (to be built) that reads `governance/quorum.yml` and requires an approval from each required team. Until it exists, changes to LDS-owned phenotypes need manual verification.
 - For releases on GitHub Actions: chained deployment environments, one per partner team, each with required reviewers.
 - Untrusted SQL: use `pull_request` (not `pull_request_target`), no secrets in PR checks, least-privilege role for any sandbox, file allowlist per contributor team.
 

@@ -19,7 +19,7 @@ dbt build --profiles-dir . --vars '{dp_subscriber: sel}'   # the presentation la
 lists every check and guardrail.
 
 ## How it fits together
-- `models/definitions/` : what contributors write: one folder per phenotype. Certified (`certified/<domain>/<id>/`) or local (`local/<icb>/<domain>/<id>/`). Domains are listed in the generated `docs/catalogue.md`. A SQL model plus a `meta.dp` block in the YAML.
+- `models/definitions/` : what contributors write: one folder per phenotype, under its owner: `lds/<domain>/<id>/` (shared by every subscriber) or `<icb>/<domain>/<id>/`. Each carries an OLAF `provenance` (national, london, local) and a `lifecycle` (draft, uat, released, retired). Domains are listed in the generated `docs/catalogue.md`. A SQL model plus a `meta.dp` block in the YAML.
 - `status_groups/` : status groups (values, order, terminal values, implausible-evidence rules). `seeds/value_sets/` : interim value sets.
 - `engine/` : `dpengine`, validates phenotype definitions and generates the registry, canonical unions, convergence SQL, status resolution, opt-outs, PMI.
 - `macros/` : contracts (generated), helpers, `dp_value_set`, `dp_resolve_status` (status periods from evidence), `dp_converge_status`, `dp_present`.

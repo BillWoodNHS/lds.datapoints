@@ -10,13 +10,15 @@ from jsonschema import Draft202012Validator
 
 from . import contracts, guards
 from .registry import (
-    ACTIVE_STAGES,
     CONVERGENCE_DIR,
+    MAY_READ,
+    SHARED_OWNER,
     Definition,
     load_definitions,
     load_platform,
     load_subscribers,
     load_subscriptions,
+    provenance_allowed,
 )
 from .status_groups import group_warnings, load_status_groups
 from .value_sets import check_definitions as check_value_set_use
@@ -29,13 +31,22 @@ _VALIDATOR = Draft202012Validator(_SCHEMA)
 def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]:
     defs, errors = load_definitions(root)
 
+    platform = load_platform(root)
+    subscribers = {s["id"] for s in load_subscribers(root)}
     for d in defs:
-        errors += _check_definition(root, d)
+        errs = _check_definition(root, d)
+        if not errs and not provenance_allowed(platform, d.provenance, d.owner, subscribers):
+            errs.append(
+                f"{d.yml_path.relative_to(root)} [{d.name}]: owner '{d.owner}' may not hold provenance "
+                f"'{d.provenance}' (governance/platform.yml provenance_owners)"
+            )
+        errors += errs
 
     errors += _check_versions(defs)
     by_id: dict[str, list[Definition]] = defaultdict(list)
     for d in defs:
         by_id[d.id].append(d)
+    errors += _check_lifecycle_reads(defs, by_id)
     errors += _check_convergence(defs, by_id)
     errors += _check_constellation(defs, by_id)
     errors += _check_governance(root, by_id)
@@ -69,7 +80,7 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
         errs.append(f"{where}: config.contract.enforced must be true")
 
     errs += _check_path(root, d, where)
-    if d.group and d.group != f"icb_{d.dp['owner']}" and d.klass == "local":
+    if d.group and d.group != f"icb_{d.dp['owner']}" and not d.is_shared:
         errs.append(f"{where}: config.group '{d.group}' should be 'icb_{d.dp['owner']}'")
     errs += _check_supersedes(d, where)
 
@@ -121,31 +132,29 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
 
 
 def _check_path(root: Path, d: Definition, where: str) -> list[str]:
-    """certified/<domain>/<id_underscored>/ with domain = first id segment;
-    local/<owner>/<domain>/<id_underscored>/ with id = <owner>.<domain>.<...>."""
+    """Folders follow the owner (R28): lds/<domain>/<id_underscored>/ with domain = first id
+    segment; <icb>/<domain>/<id_underscored>/ with id = <icb>.<domain>.<...>."""
     rel = d.yml_path.relative_to(root / "models" / "definitions").parts
     folder = d.id.replace(".", "_")
     parts = d.id.split(".")
-    if rel[0] != d.klass:
-        return [f"{where}: class '{d.klass}' does not match folder '{rel[0]}'"]
-    if d.klass == "certified":
-        want = f"certified/{parts[0]}/{folder}/"
-        ok = len(rel) == 4 and rel[1] == parts[0] and rel[2] == folder
-        return [] if ok else [f"{where}: certified definition '{d.id}' must sit in {want}"]
-    owner = d.dp["owner"]
+    owner = d.owner
+    if d.is_shared:
+        want = f"{owner}/{parts[0]}/{folder}/"
+        ok = len(rel) == 4 and rel[0] == owner and rel[1] == parts[0] and rel[2] == folder
+        return [] if ok else [f"{where}: '{d.id}' (owner {owner}) must sit in {want}"]
     if len(parts) < 3 or parts[0] != owner:
         return [
-            f"{where}: local id '{d.id}' must start with '{owner}.{parts[1] if len(parts) > 2 else '<domain>'}.' "
+            f"{where}: id '{d.id}' must start with '{owner}.{parts[1] if len(parts) > 2 else '<domain>'}.' "
             f"(<owner>.<domain>.<name>)"
         ]
-    want = f"local/{owner}/{parts[1]}/{folder}/"
-    ok = len(rel) == 5 and rel[1] == owner and rel[2] == parts[1] and rel[3] == folder
-    return [] if ok else [f"{where}: local definition '{d.id}' must sit in {want}"]
+    want = f"{owner}/{parts[1]}/{folder}/"
+    ok = len(rel) == 4 and rel[0] == owner and rel[1] == parts[1] and rel[2] == folder
+    return [] if ok else [f"{where}: '{d.id}' (owner {owner}) must sit in {want}"]
 
 
 def _check_supersedes(d: Definition, where: str) -> list[str]:
-    if d.dp.get("supersedes") and d.klass != "certified":
-        return [f"{where}: only a certified definition may declare supersedes"]
+    if d.dp.get("supersedes") and not d.is_shared:
+        return [f"{where}: only an LDS-owned phenotype may declare supersedes (adopting an ICB's)"]
     return []
 
 
@@ -155,9 +164,9 @@ def _check_superseded_ids(by_id: dict[str, list[Definition]]) -> list[str]:
         for d in versions:
             for old in d.dp.get("supersedes", []):
                 target = by_id.get(old)
-                if not target or any(v.klass != "local" for v in target):
+                if not target or any(v.is_shared for v in target):
                     errs.append(
-                        f"{d.yml_path.name} [{d.name}]: supersedes '{old}', which must be an existing local definition"
+                        f"{d.yml_path.name} [{d.name}]: supersedes '{old}', which must be an existing ICB-owned phenotype"
                     )
     return errs
 
@@ -171,24 +180,10 @@ def _references(d: Definition) -> list[tuple[str, str]]:
 
 
 def project_warnings(root: Path) -> list[str]:
-    """Things a reviewer should see that are not errors: active definitions that still depend on a
-    definition whose every version is deprecated (it stops building after its notice period)."""
-    defs, _ = load_definitions(root)
-    by_id: dict[str, list[Definition]] = defaultdict(list)
-    for d in defs:
-        by_id[d.id].append(d)
-    out = []
-    for d in defs:
-        if not d.is_active:
-            continue
-        for kind, ref in _references(d):
-            versions = by_id.get(ref)
-            if versions and all(v.stage == "deprecated" for v in versions):
-                out.append(
-                    f"{d.id}: {kind} '{ref}' is deprecated; move to its replacement before the notice period ends"
-                )
+    """Things a reviewer should see that are not errors. Reading a retired phenotype is an error
+    (`_check_lifecycle_reads`): a retired version is not built."""
     groups, _ = load_status_groups(root)
-    return out + group_warnings(groups)
+    return group_warnings(groups)
 
 
 def _check_versions(defs: list[Definition]) -> list[str]:
@@ -200,12 +195,12 @@ def _check_versions(defs: list[Definition]) -> list[str]:
         versions = [d.version for d in group]
         if len(versions) != len(set(versions)):
             errs.append(f"{id_}: duplicate version numbers {sorted(versions)}")
-        active = [d for d in group if d.stage in ACTIVE_STAGES]
-        if len(active) > 1:
+        released = [d for d in group if d.is_released]
+        if len(released) > 1:
             errs.append(
-                f"{id_}: more than one active version ({[d.version for d in active]}); exactly one local/certified version allowed"
+                f"{id_}: more than one released version ({[d.version for d in released]}); one at a time"
             )
-        for attr, label in (("type", "type"), ("klass", "class"), ("output_type", "converged type")):
+        for attr, label in (("type", "type"), ("owner", "owner"), ("output_type", "converged type")):
             if len({getattr(d, attr) for d in group}) > 1:
                 errs.append(f"{id_}: versions disagree on {label}")
         names = [d.name for d in group]
@@ -232,10 +227,6 @@ def _check_convergence(defs: list[Definition], by_id: dict[str, list[Definition]
                 )
             if versions[0].role != "component":
                 errs.append(f"{where}: component '{comp}' must have role: component")
-            if d.is_active and not any(v.is_active for v in versions):
-                errs.append(
-                    f"{where}: stage {d.stage} convergence needs an active (local/certified) version of component '{comp}'"
-                )
         if c["rule"] == "min_n":
             n = c.get("n")
             if n is None:
@@ -253,11 +244,28 @@ _LEGACY_STATUS_KEYS = ("contesting_groups", "expiry_days", "direction")
 _ENDING_KEYS = ("ended_by", "end_precedence", "expiry")
 
 
-def _may_use(user: Definition, owner_class: str, owner: str) -> bool:
-    """Certified points use certified things only; local points use certified ones or their own ICB's."""
-    if owner_class == "certified":
-        return True
-    return user.klass == "local" and owner == user.dp.get("owner")
+def _check_lifecycle_reads(defs: list[Definition], by_id: dict[str, list[Definition]]) -> list[str]:
+    """A phenotype reads only inputs built where it is built: released reads released; uat reads uat
+    or released; draft reads anything not retired (design/olaf-alignment.md, section 4)."""
+    errs: list[str] = []
+    for d in defs:
+        allowed = MAY_READ.get(d.lifecycle)
+        if not allowed or d.lifecycle == "retired":
+            continue
+        for kind, ref in _references(d):
+            versions = by_id.get(ref)
+            if versions and not any(v.lifecycle in allowed for v in versions):
+                found = sorted({v.lifecycle for v in versions})
+                errs.append(
+                    f"{d.yml_path.name} [{d.name}]: {d.lifecycle} phenotype reads {kind} '{ref}', which is "
+                    f"{'/'.join(found)}; it needs a {' or '.join(allowed)} version"
+                )
+    return errs
+
+
+def _may_use(user: Definition, owner: str) -> bool:
+    """LDS-owned points use LDS-owned things only; an ICB's points use LDS-owned ones or their own."""
+    return owner == SHARED_OWNER or (not user.is_shared and owner == user.owner)
 
 
 def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, groups: dict) -> list[str]:
@@ -291,9 +299,9 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
         if group is None:
             errs.append(f"{where}: status group '{d.status_group}' does not exist (status_groups/)")
             continue
-        if not _may_use(d, group.klass, group.owner):
+        if not _may_use(d, group.owner):
             errs.append(
-                f"{where}: status group '{group.id}' belongs to {group.owner}; use a certified or your own"
+                f"{where}: status group '{group.id}' belongs to {group.owner}; use an LDS-owned one or your own"
             )
         endings = d.endings
         if group.terminal and (endings["ended_by"] or endings["expiry"]):
@@ -312,10 +320,10 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
                 errs.append(
                     f"{where}: ended_by '{x.id}' is a {x.output_type} point; only status points end others"
                 )
-            elif not _may_use(d, x.klass, x.dp.get("owner")):
+            elif not _may_use(d, x.owner):
                 errs.append(
-                    f"{where}: ended_by '{x.id}': a certified point may be ended only by certified points, "
-                    "a local point by certified points or its own ICB's"
+                    f"{where}: ended_by '{x.id}': an LDS-owned point may be ended only by LDS-owned points, "
+                    "an ICB's point by LDS-owned points or its own ICB's"
                 )
         if d.is_pooled:
             if conv.get("start_from") == "highest_rank" and not group.terminal:
@@ -332,8 +340,10 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
                     errs.append(
                         f"{where}: pooled component '{comp}' is in group '{versions[0].status_group}', not '{group.id}'"
                     )
-                if versions and not _may_use(d, versions[0].klass, versions[0].dp.get("owner")):
-                    errs.append(f"{where}: component '{comp}' may not be used by a {d.klass} convergence")
+                if versions and not _may_use(d, versions[0].owner):
+                    errs.append(
+                        f"{where}: component '{comp}' may not be used by a convergence owned by {d.owner}"
+                    )
     errs += _check_death_point(root, by_id, groups)
     return errs
 
@@ -361,8 +371,8 @@ def _check_death_point(root: Path, by_id: dict, groups: dict) -> list[str]:
     if not versions:
         return [f"{where} does not exist"]
     d = versions[0]
-    if d.klass != "certified" or not d.resolves:
-        return [f"{where} must be a certified status point resolved by the engine (assertions or pooled)"]
+    if not d.is_shared or not d.resolves:
+        return [f"{where} must be an LDS-owned status point resolved by the engine (assertions or pooled)"]
     group = groups.get(d.status_group)
     if group is not None and not group.terminal:
         return [f"{where} must be in a terminal group"]
@@ -392,9 +402,10 @@ def _check_governance(root: Path, by_id: dict[str, list[Definition]]) -> list[st
             versions = by_id.get(id_)
             if not versions:
                 errs.append(f"governance/subscriptions/{sub}.yml: '{id_}' is not a defined data point")
-            elif any(v.klass != "local" for v in versions):
+            elif any(v.is_shared for v in versions):
                 errs.append(
-                    f"governance/subscriptions/{sub}.yml: '{id_}' is certified and cannot be excluded"
+                    f"governance/subscriptions/{sub}.yml: '{id_}' is owned by LDS for every subscriber "
+                    "and cannot be excluded"
                 )
     return errs
 

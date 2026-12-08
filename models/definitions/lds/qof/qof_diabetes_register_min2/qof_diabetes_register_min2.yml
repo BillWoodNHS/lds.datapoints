@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: qof_diabetes_register_min2
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: qof.diabetes.register_min2
+          type: convergence
+          provenance: national
+          owner: lds
+          version: 1
+          lifecycle: uat
+          role: standalone
+          visibility: visible   # visible | hidden (hidden: building block only)
+          converges: status
+          converge:
+            components: [qof.diabetes.gp, qof.diabetes.sus, qof.diabetes.css]
+            rule: min_n
+            n: 2
+            output: {status_group: diabetes, status_value: register}
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

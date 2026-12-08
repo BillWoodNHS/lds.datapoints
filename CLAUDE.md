@@ -34,15 +34,16 @@ YAML, run `make generate` before building.
    definitions, governance files or engine, run `make generate`, commit both.
 2. **Column contracts are law** (`engine/dpengine/contracts.yml`). A convergence produces the status
    contract.
-3. **Naming:** model name = id with dots as underscores, `_vN` above version 1. One active version
-   (stage `local` or `certified`) per id.
+3. **Naming:** model name = id with dots as underscores, `_vN` above version 1. One released version
+   (`lifecycle: released`) per id. Folders follow the owner (`lds/`, `<icb>/`), never the OLAF
+   `provenance`.
 4. **Sources by `source()`, data points by `ref()`;** constellations list every `ref()` in
    `meta.dp.inputs`. A definition is a single select: no hooks, macros, `run_query`, `env_var`,
    `config()`, direct table reads or `var()` other than `dp_as_of_date` (`dpengine/guards.py`).
 5. **Lineage on every row,** with evidence sets (outer array = alternatives, inner = conjunction).
 6. **`lds_first_seen` from source load metadata,** never build time.
 7. **No `departure_of_entity` in canonical data;** only `dp_present` applies it, per subscriber.
-8. **Opt-outs apply to local definitions only,** in the opting subscriber's own file.
+8. **Opt-outs apply only to phenotypes an ICB owns,** in the opting subscriber's own file.
 9. **Portable SQL** for DuckDB and Snowflake: wrap `dbt.dateadd` in `cast(... as date)`, prefer
    `dbt.listagg`.
 10. **Untrusted SQL:** do not widen what PR checks can reach. No secrets in PR workflows,

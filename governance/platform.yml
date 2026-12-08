@@ -1,6 +1,14 @@
 # Platform-wide settings for the status engine (docs/design/status-endings.md).
 #
-# death_point: the certified data point whose start is an entity's date of death. Every status the
+# death_point: the LDS-owned data point whose start is an entity's date of death. Every status the
 # engine resolves ends on that date with entity_terminated, and evidence dated after it is ignored
 # and flagged. Leave it out to apply no death. The point itself, and its components, are exempt.
 death_point: demographics.deceased
+
+# provenance_owners: which owners may hold each OLAF provenance (docs/design/olaf-alignment.md,
+# section 3; placeholders in docs/placeholders.md). A list of owner ids, `any`, or `subscribers`
+# (any ICB in subscribers.yml). Folders follow the owner, never the provenance.
+provenance_owners:
+  national: any          # an ICB may implement a national rule
+  london: [lds]          # adopted for London: LDS owns it for every subscriber (R5)
+  local: subscribers     # adopted by one ICB

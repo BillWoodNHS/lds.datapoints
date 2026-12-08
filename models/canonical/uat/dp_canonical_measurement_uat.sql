@@ -23,9 +23,9 @@ select
   recorded_at,
   measuring_clinician,
   measuring_organisation,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('clinical_body_weight') }}

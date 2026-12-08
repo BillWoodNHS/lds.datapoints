@@ -1,4 +1,4 @@
-name: Propose a data point definition
+name: Propose a phenotype
 description: Start the conversation before building.
 body:
   - type: input
@@ -8,7 +8,10 @@ body:
     attributes: {label: Type, options: [status, measurement, relational, accounting, constellation, convergence]}
     validations: {required: true}
   - type: dropdown
-    attributes: {label: Class, options: [local, certified]}
+    attributes: {label: Owner, options: [lds (shared by every subscriber), my ICB]}
+    validations: {required: true}
+  - type: dropdown
+    attributes: {label: "Provenance (OLAF: the level at which the specification is adopted)", options: [national, london, local]}
     validations: {required: true}
   - type: textarea
     attributes: {label: Clinical or analytic purpose and contributing datasets}

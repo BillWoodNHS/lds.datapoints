@@ -7,7 +7,15 @@ from pathlib import Path
 
 import yaml
 
-ACTIVE_STAGES = ("local", "certified")
+LIFECYCLES = ("draft", "uat", "released", "retired")
+# What each lifecycle state may read: a phenotype reads only inputs built where it is built.
+MAY_READ = {
+    "draft": ("draft", "uat", "released"),
+    "uat": ("uat", "released"),
+    "released": ("released",),
+    "retired": LIFECYCLES,
+}
+SHARED_OWNER = "lds"  # phenotypes, value sets and status groups every subscriber relies on
 BASE_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
 ALL_TYPES = BASE_TYPES + ("convergence",)
 COMPOSITE_TYPES = ("constellation", "convergence")
@@ -16,7 +24,7 @@ COMPOSITE_TYPES = ("constellation", "convergence")
 def olaf_layer(type_: str) -> str:
     """The OLAF layer of a type (docs/olaf-crosswalk.md): a rule over other phenotypes is a
     composite phenotype; anything else is a phenotype."""
-    return "composite phenotype" if type_ in COMPOSITE_TYPES else "phenotype"
+    return "composite_phenotype" if type_ in COMPOSITE_TYPES else "phenotype"
 
 
 CONVERGENCE_DIR = "models/generated/convergence"
@@ -45,12 +53,27 @@ class Definition:
         return self.dp.get("type", "")
 
     @property
-    def stage(self) -> str:
-        return self.dp.get("stage", "")
+    def lifecycle(self) -> str:
+        return self.dp.get("lifecycle", "")
 
     @property
-    def klass(self) -> str:
-        return self.dp.get("class", "")
+    def provenance(self) -> str:
+        """OLAF provenance: the level at which the specification is adopted."""
+        return self.dp.get("provenance", "")
+
+    @property
+    def olaf_provenance(self) -> str:
+        """OLAF's provenance label, which reads 'draft' while the version is a draft (R24)."""
+        return "draft" if self.lifecycle == "draft" else self.provenance
+
+    @property
+    def owner(self) -> str:
+        return self.dp.get("owner", "")
+
+    @property
+    def is_shared(self) -> bool:
+        """Owned by LDS for every subscriber (the old 'certified' class)."""
+        return self.owner == SHARED_OWNER
 
     @property
     def output_type(self) -> str:
@@ -120,8 +143,8 @@ class Definition:
         return self.name + "__steps"
 
     @property
-    def is_active(self) -> bool:
-        return self.stage in ACTIVE_STAGES
+    def is_released(self) -> bool:
+        return self.lifecycle == "released"
 
     @property
     def sql_path(self) -> Path:
@@ -134,7 +157,7 @@ class Definition:
 
 
 def load_platform(root: Path) -> dict:
-    """governance/platform.yml: platform-wide settings (death_point)."""
+    """governance/platform.yml: platform-wide settings (death_point, provenance_owners)."""
     path = root / "governance" / "platform.yml"
     if not path.exists():
         return {}
@@ -196,5 +219,15 @@ def load_subscriptions(root: Path) -> dict[str, list[str]]:
     return out
 
 
-def active_versions(defs: list[Definition]) -> dict[str, Definition]:
-    return {d.id: d for d in defs if d.is_active}
+def provenance_allowed(platform: dict, provenance: str, owner: str, subscribers: set[str]) -> bool:
+    """Whether an owner may hold a provenance, from governance/platform.yml `provenance_owners`:
+    a list of owner ids, `any`, or `subscribers` (any ICB). No setting means no restriction."""
+    rules = platform.get("provenance_owners")
+    if not rules:
+        return True
+    allowed = rules.get(provenance)
+    if allowed == "any":
+        return True
+    if allowed == "subscribers":
+        return owner in subscribers
+    return owner in (allowed or [])

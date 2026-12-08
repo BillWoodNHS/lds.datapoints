@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: vs_renal_ckd_icd10
+    description: "CKD stage 3 to 5 diagnoses. SYNTHETIC example codes."
+    config:
+      meta:
+        value_set:
+          id: renal.ckd_icd10
+          provenance: london
+          owner: lds
+          code_system: icd10
+          versions:
+            - {version: "1", source: "Synthetic example (placeholder for the clinically reviewed list)"}

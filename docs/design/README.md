@@ -16,11 +16,11 @@ when a decision changes, and say so in `CHANGELOG.md`.
 
 | Topic | Design documents | Repository |
 | --- | --- | --- |
-| Versions | `meta.dp.versions:` list per definition | One model per definition version: `meta.dp.version` and `meta.dp.stage`, model name suffixed `_vN` above 1 |
+| Versions | `meta.dp.versions:` list per definition | One model per phenotype version: `meta.dp.version` and `meta.dp.lifecycle` (draft, uat, released, retired), model name suffixed `_vN` above 1 |
 | Engine | `lds.core.engine` as a git submodule | `dpengine`, a package in `engine/` in this repository. It will not move into `lds.core.engine`; it may become its own repository later |
 | Deployment | GitHub Actions release workflow with chained sign-off environments | Azure DevOps pipelines first (`azure-pipelines/`); GitHub Actions runs only the Snowflake-free PR checks |
 | Team names | `dp-lds-engineering`, `dp-icb-<name>`, `dp-certification-board` | Placeholders `lds-datapoints-*` in `.github/CODEOWNERS`, not yet connected to real teams (`docs/placeholders.md`) |
 | Required checks | `lint`, `manifest-schema`, `file-allowlist`, `dbt-parse-compare`, `generated-fresh`, `pr-build`, `lineage-check`, `changelog`, ... | Grouped into the jobs in `docs/checks.md`; `partner-quorum`, `comparison-report` and `lineage-check` are not built yet |
-| Folders | `certified/<domain>/<id>/`, `local/<icb>/<id>/`; convergence `.sql` beside its YAML; example id `nel.diabetes_frequent_ae` | Local definitions have a domain level, `local/<icb>/<domain>/<id>/`; convergence SQL is generated into `models/generated/convergence/`; the example is `nel.segmentation.diabetes_frequent_ae` (structure-and-value-sets.md) |
+| Folders | `certified/<domain>/<id>/`, `local/<icb>/<id>/`; convergence `.sql` beside its YAML; example id `nel.diabetes_frequent_ae` | Folders follow the owner (R28): `lds/<domain>/<id>/`, `<icb>/<domain>/<id>/`; `class` is now the OLAF `provenance` (olaf-alignment.md); convergence SQL is generated into `models/generated/convergence/`; the example is `nel.segmentation.diabetes_frequent_ae` (structure-and-value-sets.md) |
 | Value set files | `value_sets/` at the root; metadata in a free-form YAML (`id`, `class`, `owner`, `code_system`, `versions`) | `seeds/value_sets/`, so dbt config applies to it as a seed folder; the metadata sits in a dbt seed properties file under `config.meta.value_set`, checked strictly. Files are named `vs_<id with underscores>` |
-| New local definition | May enter at stage `local` directly | Same: a new local definition may start at `uat` or `local` |
+| New ICB phenotype | May enter at stage `local` directly | Starts at `lifecycle: draft` (scaffold default); any lifecycle is allowed |

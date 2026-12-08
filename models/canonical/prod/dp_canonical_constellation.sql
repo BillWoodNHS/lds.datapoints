@@ -16,9 +16,9 @@ select
   result_score,
   valid_from,
   valid_to,
-  'local' as definition_class,
+  'local' as definition_provenance,
   'nel' as definition_owner,
-  'local' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('nel_segmentation_diabetes_frequent_ae') }}

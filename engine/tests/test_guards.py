@@ -13,7 +13,7 @@ from dpengine.guards import check_file_allowlist, check_sql_text, check_yaml_doc
 from dpengine.validate import validate_project
 
 ROOT = Path(__file__).resolve().parents[2]
-NEL = "models/definitions/local/nel/segmentation/nel_segmentation_diabetes_frequent_ae"
+NEL = "models/definitions/nel/segmentation/nel_segmentation_diabetes_frequent_ae"
 
 
 @pytest.fixture()
@@ -46,7 +46,7 @@ def test_example_definitions_pass_every_guard():
         f"{NEL}/notes.txt",
         f"{NEL}/extra.yaml",  # .yml only, one spelling
         f"{NEL}/data.csv",  # csv only as a unit-test fixture
-        "models/definitions/local/nel/stray.sql",  # a model with no meta.dp definition
+        "models/definitions/nel/stray.sql",  # a model with no meta.dp definition
         "data/real_extract.csv",  # data/ holds synthetic data only
     ],
 )
@@ -230,7 +230,7 @@ def test_forbidden_sql_in_a_definition_fails_validate(project):
 def test_scaffolded_definitions_pass_the_guards(project, type_):
     from dpengine.scaffold import new_definition
 
-    new_definition(project, type_=type_, klass="local", owner="nel", id_=f"nel.trial.try_{type_}")
+    new_definition(project, type_=type_, owner="nel", id_=f"nel.trial.try_{type_}")
     # The only errors left are the scaffold's change.me placeholders, which the author replaces.
     errors = [e for e in validate_project(project) if "change.me" not in e]
     assert errors == []

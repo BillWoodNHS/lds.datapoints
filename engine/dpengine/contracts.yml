@@ -65,9 +65,9 @@ types:
 
 # Columns the engine appends in the canonical tables (not part of definition models).
 canonical_metadata:
-  - {name: definition_class,      data_type: varchar}
+  - {name: definition_provenance, data_type: varchar}
   - {name: definition_owner,      data_type: varchar}
-  - {name: definition_stage,      data_type: varchar}
+  - {name: definition_lifecycle,  data_type: varchar}
   - {name: definition_role,       data_type: varchar}
   - {name: definition_visibility, data_type: varchar}
 

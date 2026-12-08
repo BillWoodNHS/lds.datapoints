@@ -1,7 +1,7 @@
 # Aligning with OLAF
 
-**Status: proposed, building in stages.** Stage A (vocabulary and decisions) is done. Stages B to D
-change the `meta.dp` schema and are breaking for authors.
+**Status: building in stages.** Stage A (vocabulary and decisions) and stage B (provenance and
+lifecycle) are done. Stages C and D change the `meta.dp` schema again.
 
 The OneLondon Shared Analytics Framework (OLAF) gives every shared definition the same vocabulary:
 layer, provenance, assurance level, approved use and a minimum record. This repository grew its own
@@ -9,7 +9,7 @@ words for some of these and has nothing for others. This plan brings the reposit
 that a phenotype built here can be described, assured and catalogued in OLAF's terms without
 translation. [olaf-crosswalk.md](../olaf-crosswalk.md) is the glossary.
 
-Decisions taken: R23 to R29 in [open-questions.md](../open-questions.md). Still open: OQ37 to OQ43.
+Decisions taken: R23 to R30 in [open-questions.md](../open-questions.md). Still open: OQ37 to OQ43.
 
 ## 1. Phenotypes and data points
 
@@ -202,79 +202,34 @@ citations:
 | Stage | Content | Breaking? |
 | --- | --- | --- |
 | **A** (done) | Crosswalk, this plan, decisions and open questions, catalogue wording and OLAF layer | no |
-| **B** | Provenance and lifecycle: schema, folders by owner, a migration command, scope, CODEOWNERS, pipelines, registry, canonical and presented columns. Work list below | yes: schema, folders, two canonical and presented columns |
+| **B** (done) | Provenance and lifecycle: schema, folders by owner, scope, CODEOWNERS, pipelines, registry, canonical and presented columns. As built below | yes: schema, folders, two canonical and presented columns |
 | **C** | Assurance and approved use: records (after OQ37), the weakest-input rule, registry columns, filtering by use and the minimum level to release, each behind a setting. Worked example: the NEL segmentation constellation capped by an input | adds required governance |
 | **D** | Minimum record: schema fields including citations, required fields by level, catalogue pages, JSON export | tightens the schema |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
 principles brought up to date, and passes `make ci` and `make scope`.
 
-## Stage B: work list
+## Stage B: as built
 
-Nothing has been deployed to Snowflake (the targets are untested placeholders), so renaming
-columns and moving folders breaks no running consumer. The cost falls on open branches, which the
-migration command handles.
+Built without a migration command or backwards compatibility: nothing is in production (R30). The
+folders were moved and the keys rewritten once; old keys are rejected by the schema.
 
-### What changes
-
-| Today | Stage B |
+| Before | After |
 | --- | --- |
 | `meta.dp.class: certified \| local` | `meta.dp.provenance: national \| london \| local` |
 | `meta.dp.stage: uat \| local \| certified \| deprecated` | `meta.dp.lifecycle: draft \| uat \| released \| retired` |
 | `models/definitions/certified/<domain>/`, `local/<icb>/<domain>/` | `models/definitions/lds/<domain>/`, `<icb>/<domain>/` |
-| `seeds/value_sets/certified/`, `local/<icb>/` and `class` in `meta.value_set` | `seeds/value_sets/lds/`, `<icb>/` and `provenance` (a value set is an OLAF cluster, which has provenance) |
-| `status_groups/certified/`, `local/<icb>/` and `class` | `status_groups/lds/`, `<icb>/`; `class` removed (a status group is engine configuration, not an OLAF asset; the owner says all it said) |
-| Registry `class`, `stage` | `provenance`, `lifecycle`, plus `olaf_layer` |
+| `seeds/value_sets/certified/`, `local/<icb>/`; `class` in `meta.value_set` | `seeds/value_sets/lds/`, `<icb>/`; `provenance` (a value set is an OLAF cluster) |
+| `status_groups/certified/`, `local/<icb>/`; `class` | `status_groups/lds/`, `<icb>/`; no `class` (engine configuration, not an OLAF asset) |
+| Registry `class`, `stage`, `is_active` | `olaf_layer`, `provenance`, `olaf_provenance`, `lifecycle`, `is_released` |
 | Canonical and presented `definition_class`, `definition_stage` | `definition_provenance`, `definition_lifecycle` |
-| Rules keyed on class: opt-outs, `ended_by` (R4, R9), value sets and status groups a phenotype may use, `supersedes`, the death point, dbt `group: icb_<owner>` | Keyed on owner: "shared" means owned by `lds`. Same effect |
-| `governance/quorum.yml` keys `certify_new_definition`, `change_existing_certified_rule`, `local_definition` | `release_shared_phenotype`, `change_shared_phenotype`, `icb_phenotype`. Same rules (OQ41 still open) |
+| Rules keyed on class: opt-outs, `ended_by` (R4, R9), value sets and status groups a phenotype may use, `supersedes`, the death point, dbt `group` | Keyed on owner: "shared" means owned by `lds`. Same effect |
+| `governance/quorum.yml` keys `certify_new_definition`, `change_existing_certified_rule`, `local_definition` | `release_shared_phenotype`, `change_shared_phenotype`, `icb_phenotype`. Same rules (OQ41 open) |
 | `dpengine scope` scopes `certified`, `local:<icb>` | `owner:lds`, `owner:<icb>`. Same combinations allowed |
+| CODEOWNERS placeholder team `lds-datapoints-certifiers` | `lds-datapoints-stewards` ("certified" now means OLAF level 4) |
+| A deprecated input to an active phenotype: a warning | A retired input to anything still built: an error. Retiring is blocked until readers move (OQ14) |
+| A value set pin checked by file path | Checked by value set id, so moving files is not a change |
 
-### Engine (`engine/dpengine/`)
-
-- `dp_meta.schema.json`: `provenance` and `lifecycle` replace `class` and `stage`. A definition
-  still using the old keys gets an error that names `dpengine migrate-olaf`.
-- `registry.py`: `Definition.provenance`, `.lifecycle`, `.is_shared` (owner `lds`);
-  `RELEASED = ("released",)` replaces `ACTIVE_STAGES`; `olaf_provenance` shows `draft` for a draft.
-- `validate.py`: path checks from the owner; provenance allowed for the owner, from
-  `governance/platform.yml`; one released version per id; a phenotype reads only inputs built where
-  it is built (`uat` needs `uat` or `released`; `released` needs `released`; `draft` may read
-  anything that is not retired); the class-keyed rules above move to the owner.
-- `generate.py`: canonical unions take `released` (prod) and `uat` plus `released` (uat); `draft`
-  is in no union, so neither stream builds it; registry and catalogue columns.
-- `value_sets.py`, `status_groups.py`, `scope.py`, `scaffold.py` (`--provenance`, new folders,
-  `lifecycle: draft` by default), `cli.py` (`list` columns).
-- New `dpengine migrate-olaf`: moves folders with `git mv` and rewrites the keys. It stays for one
-  release so that open branches can migrate themselves, then is removed.
-
-### dbt, governance and CI
-
-- `macros/dp_schema.sql` routes on `lifecycle` (`uat` to `<schema>_uat`); `macros/dp_present.sql`
-  presents the renamed columns.
-- `tests/test_certified_cannot_be_hidden_by_optout.sql` becomes `test_shared_cannot_be_hidden_by_optout.sql`.
-- `governance/platform.yml` gains the owner and provenance rules; `quorum.yml` keys renamed;
-  comments in `subscriptions/sel.yml`.
-- `.github/CODEOWNERS`, `labeler.yml`, the issue and pull request templates;
-  `azure-pipelines/prod-release.yml` comments; `selectors.yml` comments (streams still select
-  through the canonical unions).
-
-### Tests and worked examples
-
-Tests first, in `engine/tests/`: the old keys rejected with the migration hint; owner and provenance
-rules; a draft phenotype in no canonical union; a `uat` constellation rejected with a draft input;
-`migrate-olaf` on a copy of the repository reproduces the migrated tree; scope with the new paths.
-The expected-results seeds do not change: the same phenotypes build with the same rows.
-
-### Docs
-
-Authoring guide, principles, checks, the CLAUDE.md files, `seeds/value_sets/README.md`,
-`docs/design/README.md` (where the repository differs from the design records), the crosswalk
-("certified in older records"), CHANGELOG marked **breaking**.
-
-### Order of commits
-
-1. Engine, tests and the migration command (CI fails until 2 is applied, so they go in one pull
-   request).
-2. `dpengine migrate-olaf` run on the repository, then `make generate`: renames and key changes
-   only, reviewable with `git diff -M`.
-3. dbt, governance, CI files and docs.
+New: `governance/platform.yml` `provenance_owners` (placeholders); `dpengine new-definition
+--provenance`, writing a `draft` into the owner's folder. Tests: `engine/tests/test_olaf.py`. The
+expected-results seeds did not change: the same phenotypes build the same rows.

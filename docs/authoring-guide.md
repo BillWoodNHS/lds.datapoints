@@ -2,11 +2,11 @@
 
 You are writing a **phenotype**: the rule that produces data points, each the value for one person
 on one date. Its definition is a dbt model plus a `meta.dp` block. Terms follow OLAF, the OneLondon
-Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md)); `class` and `stage` below
-become `provenance` and `lifecycle` in a later change ([design/olaf-alignment.md](design/olaf-alignment.md)).
+Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md),
+[design/olaf-alignment.md](design/olaf-alignment.md)).
 
 ## Anatomy of a phenotype definition
-Folder: `models/definitions/<class>/...`. Model name = id with dots as underscores (`_vN` for version above 1).
+Folder: `models/definitions/<owner>/<domain>/<id_with_underscores>/` (`lds/` for phenotypes shared by every subscriber, `<icb>/` for an ICB's). Folders follow the owner, not the provenance. Model name = id with dots as underscores (`_vN` for version above 1).
 
 ```yaml
 models:
@@ -17,10 +17,10 @@ models:
         dp:
           id: qof.diabetes.gp
           type: status
-          class: certified          # local | certified
+          provenance: national      # OLAF: the level at which the specification is adopted (national | london | local)
           owner: lds
           version: 1
-          stage: certified          # uat | local | certified | deprecated
+          lifecycle: released       # draft | uat | released | retired
           role: component           # component | standalone
           visibility: visible       # hidden is allowed for components only
           sources: [olids.observation]
@@ -29,7 +29,7 @@ models:
           status: {group: diabetes, contesting_groups: [diabetes], expiry_days: null}
 ```
 
-Rules the engine enforces: the column contract for the type (names, order, types), model naming, owner/group/path conventions, one active version per id, valid component and input references, opt-outs only for local definitions.
+Rules the engine enforces: the column contract for the type (names, order, types), model naming, owner/group/path conventions, one released version per id, valid component and input references, inputs built where the phenotype is built (lifecycle), the provenance its owner may hold (`governance/platform.yml`), opt-outs only for phenotypes an ICB owns.
 
 ## What CI rejects
 A definition is a single select that reads sources with `source()` and data points with `ref()`.
@@ -62,16 +62,16 @@ status:
   expiry: {days: 365, from: last_evidence}   # or from: start; null for none
 ```
 
-- **Status groups** (`status_groups/certified/<id>.yml`, `status_groups/local/<icb>/<id>.yml`) hold
+- **Status groups** (`status_groups/lds/<id>.yml`, `status_groups/<icb>/<id>.yml`) hold
   the values, whether they are `ordered` (a change up is progression, down regression; otherwise
   contested), `terminal_values` that end the open period, `terminal: true` for a status that never
   ends, and the implausible-evidence rules: `transitions` (`remap`, `ignore`, `accept`), `unlisted`,
-  `max_regression`. Use a certified group, or your own ICB's. `docs/status-groups.md` (generated)
+  `max_regression`. Use an LDS-owned group, or your own ICB's. `docs/status-groups.md` (generated)
   draws every group as a state machine; `dpengine validate` rejects a second rule for the same
   transition and a remap to a value the group would ignore, and warns about a value nothing can
   follow.
-- **Who may end whom:** a certified point lists only certified points in `ended_by`; a local point
-  lists certified points or its own ICB's. Death (`governance/platform.yml`) ends every resolved
+- **Who may end whom:** an LDS-owned point lists only LDS-owned points in `ended_by`; an ICB's
+  point lists LDS-owned points or its own ICB's. Death (`governance/platform.yml`) ends every resolved
   status without being listed.
 - **What you get:** periods in the canonical table under your definition's id, `has_quality_flags`
   on each, and every rule that fired in `dp_quality_flags`.
@@ -86,10 +86,10 @@ inner join {{ dp_value_set('qof.diabetes_dx') }} as vs on cast(o.snomed_code as 
 Pin each one in `meta.dp.terminology` (`{value_set: <id>, version: "<v>"}`); the validator checks
 that the pins and the SQL agree. Moving a pin is a one-line YAML change, reviewed like any other.
 
-Value sets live in `seeds/value_sets/` (see its README): `certified/<domain>/` or
-`local/<icb>/<domain>/`, a CSV of `value_set_version,code` (codes only) and a YAML with the metadata.
-Certified definitions use certified value sets only; local definitions use certified ones or their
-own ICB's. A version pinned by an active definition never changes: add a new version.
+Value sets live in `seeds/value_sets/` (see its README): `lds/<domain>/` or `<icb>/<domain>/`, a
+CSV of `value_set_version,code` (codes only) and a YAML with the metadata, including the OLAF
+`provenance`. LDS-owned phenotypes use LDS-owned value sets only; an ICB's use LDS-owned ones or
+their own. A version pinned by a released phenotype never changes: add a new version.
 
 ## Convergence
 Declare per-source components (`role: component`), then a convergence definition:
@@ -103,5 +103,9 @@ Declare per-source components (`role: component`), then a convergence definition
 
  The engine generates its SQL into `models/generated/convergence/`; you do not write it. Components stay visible unless you set `visibility: hidden`.
 
-## Stages
-`uat` builds only in the UAT stream. `local` and `certified` build to production. See `docs/governance-setup.md` for who approves what.
+## Lifecycle
+`draft` builds only on your machine and in PR checks: it is in no canonical union. `uat` builds in
+the UAT stream. `released` builds to production (and UAT). `retired` is not built, so nothing still
+built may read it: move readers first. A phenotype reads only inputs built where it is built
+(`draft` reads draft, uat or released; `uat` reads uat or released; `released` reads released).
+See `docs/governance-setup.md` for who approves what.

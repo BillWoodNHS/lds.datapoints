@@ -1,5 +1,5 @@
-# SEL chooses not to receive NEL's local definition (worked example of a subscriber-owned opt-out).
-# Only LOCAL definitions can be excluded; certified definitions cannot.
+# SEL chooses not to receive NEL's phenotype (worked example of a subscriber-owned opt-out).
+# Only phenotypes an ICB owns can be excluded; those LDS owns for every subscriber cannot.
 subscriber: sel
 exclude:
   - nel.segmentation.diabetes_frequent_ae

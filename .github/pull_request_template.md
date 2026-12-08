@@ -1,14 +1,15 @@
 ## What changes
-<!-- One owner per PR: one ICB's local definitions (and its own subscription file), certified definitions, or platform files. -->
+<!-- One owner per PR: one ICB's phenotypes (and its own subscription file), LDS-owned phenotypes, or platform files. -->
 
 - Definition id(s):
 - Type: <!-- status | measurement | relational | accounting | constellation | convergence -->
-- Class: <!-- local | certified -->
-- Change kind: <!-- new | new version | promotion (stage change) | deprecation | opt-out | engine/platform -->
-- Stage requested: <!-- uat | local | certified | deprecated -->
+- Owner: <!-- lds | your ICB -->
+- Provenance (OLAF: the level at which the specification is adopted): <!-- national | london | local -->
+- Change kind: <!-- new | new version | lifecycle change | retirement | adoption by LDS | opt-out | engine/platform -->
+- Lifecycle requested: <!-- draft | uat | released | retired -->
 
 ## Why
-<!-- Clinical or analytical rationale; link the proposal issue for certified definitions. -->
+<!-- Clinical or analytical rationale; link the proposal issue for LDS-owned phenotypes. -->
 
 ## Checklist
 - [ ] `make generate` run and the generated files committed

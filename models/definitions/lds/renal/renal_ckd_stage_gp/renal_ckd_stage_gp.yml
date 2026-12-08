@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: renal_ckd_stage_gp
+    description: "CKD stage, CKD stage recorded in GP records (OLIDS)."
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: renal.ckd_stage.gp
+          type: status
+          provenance: london
+          owner: lds
+          version: 1
+          lifecycle: released
+          role: component
+          visibility: visible
+          sources: [olids.observation]
+          terminology:
+            - {value_set: renal.ckd_stage_1, version: "1"}
+            - {value_set: renal.ckd_stage_3a, version: "1"}
+            - {value_set: renal.ckd_stage_3b, version: "1"}
+            - {value_set: renal.ckd_stage_4, version: "1"}
+            - {value_set: renal.ckd_stage_5, version: "1"}
+            - {value_set: renal.ckd_resolved, version: "1"}
+          status:
+            group: renal.ckd_stage
+            mode: assertions
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

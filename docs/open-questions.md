@@ -23,7 +23,7 @@ are in [known-gaps.md](known-gaps.md).
 | OQ11 | Who certifies at London level, and who sits on the certification board and clinical reviewers? | Not decided | requirements decision 5, architecture decision 7 |
 | OQ12 | IG rule for derived points from sources a subscriber is not entitled to. | No source-based filtering in v1 | requirements decision 6 |
 | OQ13 | Compute cost attribution for partner-authored models. | Not decided | requirements decision 7 |
-| OQ14 | Notice period before a deprecated definition stops building. | Not implemented: `deprecated` stops building at once | architecture decision 6 |
+| OQ14 | Notice period before a retired phenotype stops building. | Not implemented: `retired` stops building at once, and is refused while anything built reads it | architecture decision 6 |
 | OQ15 | Long-term home of deployment: Azure DevOps or GitHub Actions? | ADO for UAT and production; GitHub Actions for PR checks | architecture decision 2 |
 | OQ16 | **One CHANGELOG for many partners.** Every PR edits `CHANGELOG.md`, which will conflict in the merge queue. Move to one file per change (fragments) collected at release? | `dpengine scope --require-changelog` requires an edit to `CHANGELOG.md` | setup review, Dec 2026 |
 | OQ17 | **Where environment-specific names live.** `lds.core.engine` keeps them only in `environments/<env>.yml`; here they are in `profiles.yml` (env-var defaults) and `governance/subscribers.yml` (accounts). | Placeholders in both files | setup review, Dec 2026 |
@@ -77,3 +77,4 @@ are in [known-gaps.md](known-gaps.md).
 | R27 | The engine does not refuse direct care as an approved use. | 2026-12-08 |
 | R28 | Phenotype, value set and status group folders follow the owner (`lds/`, `<icb>/`), not the provenance. `provenance` keeps OLAF's name and values, labelled as the level at which the specification is adopted; which owner may hold which provenance is configuration. | 2026-12-08 |
 | R29 | Published sources are recorded as `citations`, each with `fidelity` (`as_published`, `equivalent`, `adapted`, `inspired_by`) and free-text `modifications`, required unless as published. Proposed to OLAF through OQ43. | 2026-12-08 |
+| R30 | Stage B of the OLAF alignment built without a migration command or backwards compatibility (nothing is in production until the owner says so). Status groups lose `class`; value sets carry `provenance` (QOF ones national); a draft is in no canonical union; `demographics.deceased.pds` is london; "certified" names go (quorum keys, the CODEOWNERS steward team). | 2026-12-08 |

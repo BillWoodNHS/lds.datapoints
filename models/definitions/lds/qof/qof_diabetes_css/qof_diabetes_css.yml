@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: qof_diabetes_css
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: qof.diabetes.css
+          type: status
+          provenance: national
+          owner: lds
+          version: 1
+          lifecycle: released
+          role: component
+          visibility: visible   # visible | hidden (hidden: building block only)
+          sources: [css.contacts]
+          terminology: [{value_set: qof.diabetes_dx, version: "1"}]
+          status:
+            group: diabetes
+            contesting_groups: [diabetes]
+            expiry_days: null
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

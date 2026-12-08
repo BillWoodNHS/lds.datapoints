@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import contracts
-from .registry import ALL_TYPES
+from .registry import ALL_TYPES, SHARED_OWNER
 
 _SQL_HINTS = {
     "status": "-- One row per evidencing record (an assertion): presumed_start = the clinical date, status_value\n-- one of the group's values, presumed_end and end_reason null, has_quality_flags false. The engine\n-- builds the periods and applies every ending (docs/design/status-endings.md).\n",
@@ -25,30 +25,34 @@ def new_definition(
     root: Path,
     *,
     type_: str,
-    klass: str,
     owner: str,
     id_: str,
+    provenance: str | None = None,
     domain: str | None = None,
     version: int = 1,
 ) -> list[Path]:
+    """A draft phenotype in its owner's folder. Provenance defaults to london for lds and local for
+    an ICB; `validate` checks it against governance/platform.yml."""
     if type_ not in ALL_TYPES:
         raise ValueError(f"unknown type '{type_}'")
+    shared = owner == SHARED_OWNER
+    provenance = provenance or ("london" if shared else "local")
     name = id_.replace(".", "_") + (f"_v{version}" if version > 1 else "")
     parts = id_.split(".")
-    if klass == "certified":
+    if shared:
         if domain and domain != parts[0]:
-            raise ValueError(f"a certified id starts with its domain: '{domain}.<name>', not '{id_}'")
-        folder = root / "models/definitions/certified" / parts[0] / id_.replace(".", "_")
+            raise ValueError(f"an LDS id starts with its domain: '{domain}.<name>', not '{id_}'")
+        folder = root / "models/definitions" / owner / parts[0] / id_.replace(".", "_")
     else:
         if len(parts) < 3 or parts[0] != owner:
             raise ValueError(
-                f"a local id is <owner>.<domain>.<name>, e.g. '{owner}.renal.ckd_register', not '{id_}'"
+                f"an ICB's id is <owner>.<domain>.<name>, e.g. '{owner}.renal.ckd_register', not '{id_}'"
             )
-        folder = root / "models/definitions/local" / owner / parts[1] / id_.replace(".", "_")
+        folder = root / "models/definitions" / owner / parts[1] / id_.replace(".", "_")
     folder.mkdir(parents=True, exist_ok=True)
 
     out_type = "status" if type_ == "convergence" else type_
-    group = f"      group: icb_{owner}\n" if klass == "local" else ""
+    group = "" if shared else f"      group: icb_{owner}\n"
     extra = ""
     if type_ == "status":
         extra = (
@@ -80,10 +84,10 @@ def new_definition(
         "        dp:\n"
         f"          id: {id_}\n"
         f"          type: {type_}\n"
-        f"          class: {klass}\n"
+        f"          provenance: {provenance}   # OLAF: national | london | local (the level at which it is adopted)\n"
         f"          owner: {owner}\n"
         f"          version: {version}\n"
-        "          stage: uat            # promote with a reviewed PR\n"
+        "          lifecycle: draft      # draft | uat | released | retired: move on with a reviewed PR\n"
         "          role: standalone      # component | standalone\n"
         "          visibility: visible   # visible | hidden (hidden: building block only)\n"
         f"{sources}"

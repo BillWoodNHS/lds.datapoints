@@ -1,15 +1,21 @@
-# Writing a data point definition: notes for agents
+# Writing a phenotype: notes for agents
 
-You are helping a partner analyst author a definition. Their SQL runs in LDS's Snowflake account
-against sensitive data, so CI rejects anything a definition does not need. Read
+You are helping a partner analyst author a phenotype (its definition is the model and `meta.dp`).
+Their SQL runs in LDS's Snowflake account against sensitive data, so CI rejects anything a definition
+does not need. Read
 `docs/authoring-guide.md` and copy the nearest worked example (the QOF diabetes components and
-convergence in `certified/qof/`, or `local/nel/segmentation/nel_segmentation_diabetes_frequent_ae/` for a constellation).
+convergence in `lds/qof/`, or `nel/segmentation/nel_segmentation_diabetes_frequent_ae/` for a
+constellation).
 
 ## Where files go
 
-- Local: id `<icb>.<domain>.<name>`, folder `local/<icb>/<domain>/<id_with_underscores>/`, `owner: <icb>`,
-  `group: icb_<icb>`.
-- Certified: id `<domain>.<name>`, folder `certified/<domain>/<id_with_underscores>/`.
+Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
+
+- An ICB's: id `<icb>.<domain>.<name>`, folder `<icb>/<domain>/<id_with_underscores>/`,
+  `owner: <icb>`, `group: icb_<icb>`, usually `provenance: local` (`national` if it implements a national rule).
+- LDS-owned (shared by every subscriber): id `<domain>.<name>`, folder
+  `lds/<domain>/<id_with_underscores>/`, `provenance: london` or `national`.
+- Which owner may hold which provenance is in `governance/platform.yml` (`provenance_owners`).
 - Domains are open: reuse one from `docs/catalogue.md` if it fits; `dpengine scope` notes a new one.
 - A convergence folder holds only the YAML: dpengine generates its SQL into
   `models/generated/convergence/`.
@@ -20,7 +26,8 @@ convergence in `certified/qof/`, or `local/nel/segmentation/nel_segmentation_dia
 
 ## Steps
 
-1. Scaffold: `dpengine new-definition --type <t> --class <local|certified> --owner <icb> --id <icb>.<domain>.<name>`.
+1. Scaffold: `dpengine new-definition --type <t> --owner <icb> --id <icb>.<domain>.<name>` (add
+   `--provenance national` for a national rule).
 2. Write the SQL to the type's contract: the scaffolded YAML lists the columns in order. Do not
    change the column list.
 3. Fill in `meta.dp`: `sources` must equal the `source()` calls; constellations list every `ref()`
@@ -28,8 +35,10 @@ convergence in `certified/qof/`, or `local/nel/segmentation/nel_segmentation_dia
    (one row per evidencing record; the engine builds the periods: `docs/authoring-guide.md`).
 4. `make generate`, then `make check` and `make build`, and `make lint` (`sqlfluff fix <file>`
    fixes most layout findings).
-5. New definitions start at stage `uat` or `local`. Changing the rules of an existing definition
-   means a new version (`_vN` model, `version: N`) and an old-against-new comparison in the PR.
+5. New phenotypes start at `lifecycle: draft` (built only locally and in PR checks), then `uat`,
+   then `released`. A phenotype reads only inputs built where it is built. Changing the rules of an
+   existing phenotype means a new version (`_vN` model, `version: N`) and an old-against-new
+   comparison in the PR.
 
 ## What a definition may contain
 

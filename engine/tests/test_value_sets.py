@@ -13,9 +13,9 @@ from dpengine.validate import validate_project
 from dpengine.value_sets import load_value_sets, value_set_calls
 
 ROOT = Path(__file__).resolve().parents[2]
-VS = "seeds/value_sets/certified/qof"
-GP = "models/definitions/certified/qof/qof_diabetes_gp/qof_diabetes_gp"
-NEL = "models/definitions/local/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae"
+VS = "seeds/value_sets/lds/qof"
+GP = "models/definitions/lds/qof/qof_diabetes_gp/qof_diabetes_gp"
+NEL = "models/definitions/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae"
 
 
 @pytest.fixture()
@@ -37,7 +37,9 @@ def _edit(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new, 1))
 
 
-def _value_set(project: Path, folder: str, vid: str, klass: str, owner: str, rows: str = "1,123\n") -> None:
+def _value_set(
+    project: Path, folder: str, vid: str, provenance: str, owner: str, rows: str = "1,123\n"
+) -> None:
     name = "vs_" + vid.replace(".", "_")
     d = project / folder
     d.mkdir(parents=True, exist_ok=True)
@@ -46,7 +48,7 @@ def _value_set(project: Path, folder: str, vid: str, klass: str, owner: str, row
         "version: 2\nseeds:\n"
         f"  - name: {name}\n"
         "    config:\n      meta:\n        value_set:\n"
-        f"          id: {vid}\n          class: {klass}\n          owner: {owner}\n"
+        f"          id: {vid}\n          provenance: {provenance}\n          owner: {owner}\n"
         "          code_system: snomed\n"
         '          versions: [{version: "1", source: "synthetic"}]\n'
     )
@@ -85,7 +87,7 @@ def test_sql_reading_an_unpinned_value_set_fails(project):
 
 
 def test_pin_not_read_by_the_sql_fails(project):
-    css = project / "models/definitions/certified/qof/qof_diabetes_css/qof_diabetes_css.yml"
+    css = project / "models/definitions/lds/qof/qof_diabetes_css/qof_diabetes_css.yml"
     _edit(
         css,
         '[{value_set: qof.diabetes_dx, version: "1"}]',
@@ -126,21 +128,21 @@ def test_same_value_set_pinned_twice_fails(project):
     assert any("pinned more than once" in e for e in _errors(project))
 
 
-# --------------------------------------------------------------------------- class and ownership
-def test_certified_definition_may_not_use_a_local_value_set(project):
-    _value_set(project, "seeds/value_sets/local/nel/renal", "nel.renal.ckd_codes", "local", "nel")
+# --------------------------------------------------------------------------- ownership
+def test_lds_phenotype_may_not_use_an_icbs_value_set(project):
+    _value_set(project, "seeds/value_sets/nel/renal", "nel.renal.ckd_codes", "local", "nel")
     _edit(project / f"{GP}.yml", "{value_set: qof.diabetes_resolved,", "{value_set: nel.renal.ckd_codes,")
     _edit(
         project / f"{GP}.sql", "dp_value_set('qof.diabetes_resolved')", "dp_value_set('nel.renal.ckd_codes')"
     )
-    assert any("may use only certified value sets" in e for e in _errors(project))
+    assert any("may use only LDS-owned value sets" in e for e in _errors(project))
 
 
 def _pin_in_nel(project: Path, vid: str) -> None:
     _edit(
         project / f"{NEL}.yml",
-        "          stage: local\n",
-        f'          stage: local\n          terminology: [{{value_set: {vid}, version: "1"}}]\n',
+        "          lifecycle: released\n",
+        f'          lifecycle: released\n          terminology: [{{value_set: {vid}, version: "1"}}]\n',
     )
     sql = project / f"{NEL}.sql"
     sql.write_text(
@@ -148,49 +150,49 @@ def _pin_in_nel(project: Path, vid: str) -> None:
     )
 
 
-def test_local_definition_may_use_its_own_value_set(project):
-    _value_set(project, "seeds/value_sets/local/nel/renal", "nel.renal.ckd_codes", "local", "nel")
+def test_icb_phenotype_may_use_its_own_value_set(project):
+    _value_set(project, "seeds/value_sets/nel/renal", "nel.renal.ckd_codes", "local", "nel")
     _pin_in_nel(project, "nel.renal.ckd_codes")
     assert [e for e in _errors(project) if "value set" in e or "terminology" in e] == []
 
 
-def test_local_definition_may_not_use_another_icbs_value_set(project):
-    _value_set(project, "seeds/value_sets/local/sel/renal", "sel.renal.ckd_codes", "local", "sel")
+def test_icb_phenotype_may_not_use_another_icbs_value_set(project):
+    _value_set(project, "seeds/value_sets/sel/renal", "sel.renal.ckd_codes", "local", "sel")
     _pin_in_nel(project, "sel.renal.ckd_codes")
     assert any("belongs to sel" in e for e in _errors(project))
 
 
 # --------------------------------------------------------------------------- files
 @pytest.mark.parametrize(
-    "folder,vid,klass,owner,needle",
+    "folder,vid,provenance,owner,needle",
     [
         (
-            "seeds/value_sets/certified/renal",
+            "seeds/value_sets/lds/renal",
             "qof.other",
-            "certified",
+            "london",
             "lds",
-            "must sit in seeds/value_sets/certified/qof/",
+            "must sit in seeds/value_sets/lds/qof/",
         ),
-        ("seeds/value_sets/certified/qof", "qof.other", "certified", "nel", "owned by 'lds'"),
+        ("seeds/value_sets/nel/qof", "nel.qof.other", "london", "nel", "may not hold provenance 'london'"),
         (
-            "seeds/value_sets/local/nel/renal",
+            "seeds/value_sets/nel/renal",
             "sel.renal.x",
             "local",
             "nel",
             "must start with 'nel.<domain>.'",
         ),
         (
-            "seeds/value_sets/local/nel",
+            "seeds/value_sets/nel",
             "nel.renal.x",
             "local",
             "nel",
-            "must sit in seeds/value_sets/local/nel/renal/",
+            "must sit in seeds/value_sets/nel/renal/",
         ),
-        ("seeds/value_sets/local/nel/renal", "nel.renal.x", "other", "nel", "class must be"),
+        ("seeds/value_sets/nel/renal", "nel.renal.x", "other", "nel", "provenance must be one of"),
     ],
 )
-def test_value_set_folder_class_and_owner(project, folder, vid, klass, owner, needle):
-    _value_set(project, folder, vid, klass, owner)
+def test_value_set_folder_provenance_and_owner(project, folder, vid, provenance, owner, needle):
+    _value_set(project, folder, vid, provenance, owner)
     errors = _errors(project)
     assert any(needle in e for e in errors), errors
 
@@ -250,7 +252,7 @@ def test_unpaired_and_foreign_files_are_rejected(project):
 
 
 def test_duplicate_value_set_ids_are_rejected(project):
-    _value_set(project, "seeds/value_sets/certified/qof/more", "qof.diabetes_dx", "certified", "lds")
+    _value_set(project, "seeds/value_sets/lds/qof/more", "qof.diabetes_dx", "national", "lds")
     errors = _errors(project)
     assert any("already defined" in e for e in errors), errors
 
@@ -262,8 +264,8 @@ def test_generate_refuses_broken_value_sets(project):
 
 # --------------------------------------------------------------------------- ownership and immutability
 def test_value_set_paths_have_owners():
-    assert classify("seeds/value_sets/certified/qof/vs_qof_diabetes_dx.csv") == "certified"
-    assert classify("seeds/value_sets/local/nel/renal/vs_nel_renal_x.csv") == "local:nel"
+    assert classify("seeds/value_sets/lds/qof/vs_qof_diabetes_dx.csv") == "owner:lds"
+    assert classify("seeds/value_sets/nel/renal/vs_nel_renal_x.csv") == "owner:nel"
     assert classify("seeds/expected/expected_register_all.csv") == "platform"
 
 

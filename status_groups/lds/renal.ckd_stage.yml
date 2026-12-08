@@ -1,0 +1,9 @@
+id: renal.ckd_stage
+owner: lds
+description: Chronic kidney disease stage. Up the list is progression, down is regression.
+values: [stage_1, stage_2, stage_3a, stage_3b, stage_4, stage_5]
+ordered: true
+terminal_values: [resolved]
+# a fall of two stages or more within 30 days of the last evidence is implausible: ignored and flagged
+max_regression: {steps: 2, within_days: 30}
+end_precedence: [entity_terminated, terminating_clinical_event, progression, regression, contested_or_countermanded, expiry]

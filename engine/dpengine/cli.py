@@ -35,14 +35,20 @@ def main(argv: list[str] | None = None) -> int:
     n = sub.add_parser("new-definition", help="scaffold a phenotype definition")
     n.add_argument("--project-dir", default=".")
     n.add_argument("--type", required=True, choices=ALL_TYPES)
-    n.add_argument("--class", dest="klass", required=True, choices=["local", "certified"])
-    n.add_argument("--owner", required=True, help="owner id, e.g. nel, or lds for London-level work")
+    n.add_argument(
+        "--owner", required=True, help="owner id, e.g. nel, or lds for phenotypes shared by everyone"
+    )
+    n.add_argument(
+        "--provenance",
+        choices=["national", "london", "local"],
+        help="OLAF provenance, the level at which the specification is adopted (default: london for lds, local otherwise)",
+    )
     n.add_argument(
         "--id",
         required=True,
-        help="certified: <domain>.<name>, e.g. qof.diabetes.register; local: <owner>.<domain>.<name>",
+        help="lds: <domain>.<name>, e.g. qof.diabetes.register; an ICB: <owner>.<domain>.<name>",
     )
-    n.add_argument("--domain", help="optional check: the domain the id must start with (certified)")
+    n.add_argument("--domain", help="optional check: the domain the id must start with (lds)")
     n.add_argument("--version", type=int, default=1)
 
     sc = sub.add_parser("scope", help="which owners' files a change touches; fail if it mixes them")
@@ -90,8 +96,8 @@ def main(argv: list[str] | None = None) -> int:
             written = new_definition(
                 root,
                 type_=args.type,
-                klass=args.klass,
                 owner=args.owner,
+                provenance=args.provenance,
                 id_=args.id,
                 domain=args.domain,
                 version=args.version,
@@ -125,7 +131,10 @@ def main(argv: list[str] | None = None) -> int:
         for e in errs:
             print(f"ERROR {e}")
         for d in sorted(defs, key=lambda d: (d.id, d.version)):
-            print(f"{d.id:40} v{d.version:<2} {d.type:13} {d.klass:9} {d.stage:10} {d.role}/{d.visibility}")
+            print(
+                f"{d.id:40} v{d.version:<2} {d.type:13} {d.provenance:9} {d.owner:5} {d.lifecycle:9} "
+                f"{d.role}/{d.visibility}"
+            )
         return 0
     return 2  # pragma: no cover
 
