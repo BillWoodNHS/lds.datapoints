@@ -43,7 +43,7 @@ them apart: where an asset is held does not set its level.
 | OLAF label | Today | Becomes |
 | --- | --- | --- |
 | Layer | worked out from `type` | `olaf_layer` in the registry and catalogue |
-| Provenance: national, London, local, draft | `class: certified \| local` and the `certified/` folder | `provenance: national \| london \| local`. OLAF's "draft" provenance is `lifecycle: draft` (R24) |
+| Provenance: national, London, local, draft | `class: certified \| local` and the `certified/` folder | `provenance: national \| london \| local`: the level at which the specification is adopted. OLAF's "draft" provenance is `lifecycle: draft` (R24). Folders follow the owner instead (R28) |
 | Assurance level: 1 Draft, 2 Published for reuse, 3 Approved for named use, 4 OneLondon Certified | none | Assurance records, one per approved use (OQ37) |
 | Approved use: exploratory only, planning and analysis, direct care | none | A set of uses, each with its own level, evidence and conditions (OQ39) |
 
@@ -55,6 +55,19 @@ The lifecycle of a phenotype version is separate again:
 | `uat` | `uat` | the UAT stream |
 | `local`, `certified` | `released` | production |
 | `deprecated` | `retired` | nowhere, still listed in the registry |
+
+## Three words about origin
+
+| Field | What it records |
+| --- | --- |
+| `provenance` (OLAF) | The level of the NHS at which the specification is adopted: national, london or local |
+| `citations` (proposed, R29) | Published work the logic comes from, with `fidelity` (how faithful we are to it) and `modifications` (what we changed) |
+| `lineage_evidence` | The source records behind each row |
+
+Provenance is not ownership either. The `owner` maintains the code and sets the folder; an ICB may
+own a phenotype of national provenance. We read OLAF's provenance as an adoption level; OQ43 asks
+Jack to confirm that, whether OLAF would call it "adoption", and whether OLAF wants a citations
+field.
 
 ## "Certified" in older records
 

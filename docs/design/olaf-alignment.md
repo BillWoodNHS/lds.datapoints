@@ -9,7 +9,7 @@ words for some of these and has nothing for others. This plan brings the reposit
 that a phenotype built here can be described, assured and catalogued in OLAF's terms without
 translation. [olaf-crosswalk.md](../olaf-crosswalk.md) is the glossary.
 
-Decisions taken: R23 to R27 in [open-questions.md](../open-questions.md). Still open: OQ37 to OQ42.
+Decisions taken: R23 to R29 in [open-questions.md](../open-questions.md). Still open: OQ37 to OQ43.
 
 ## 1. Phenotypes and data points
 
@@ -28,21 +28,41 @@ from its type: `phenotype` for status, measurement, relational and accounting; `
 for constellation and convergence. Authors never write it. There is no `composite` alias: two names
 for one thing is the confusion we are removing.
 
-## 3. Provenance
+## 3. Provenance and ownership
 
-`class` becomes `provenance: national | london | local`.
+`class` becomes `provenance: national | london | local`. In OLAF, provenance is the level of the NHS
+at which a phenotype's specification is adopted (OQ43 asks Jack to confirm this reading). Wherever
+it is shown, it is labelled "Provenance (OLAF): the level at which the specification is adopted".
+It is not where the logic was first published: that is `citations` (section 7).
 
-- Folders: `models/definitions/certified/` becomes `london/`, and a new `national/` holds phenotypes
-  that implement national rules. The same split applies under `seeds/value_sets/` and
-  `status_groups/`. `local/<icb>/` stays.
-- `qof.*` and `pds.*` are national, owned by `lds` (R25). The rest of today's certified phenotypes
-  are london. OQ42 asks whether the QOF extensions that read SUS and CSDS are still national.
+**Folders follow the owner, not the provenance.** Folders exist for access control: CODEOWNERS,
+`dpengine scope` (one owner per change) and the rule that partners write only their own paths all
+read the owner from the path. Provenance and owner are separate in OLAF (an ICB may implement a
+national rule), so tying folders to provenance would need exceptions to those controls, and a change
+of provenance would move files.
+
+```
+models/definitions/<owner>/<domain>/<id>/    lds/qof/qof_diabetes_gp/, nel/segmentation/...
+seeds/value_sets/<owner>/<domain>/
+status_groups/<owner>/
+```
+
+- `certified/` becomes `lds/`; `local/<icb>/` becomes `<icb>/`. Ids do not change: LDS-owned ids are
+  `<domain>.<name>`, ICB-owned ids keep their `<icb>.` prefix.
+- Which owners may hold which provenance is configuration in `governance/platform.yml`, checked by
+  `validate`. To begin with: `london` is owned by `lds` (as R5 has it today); `national` may be
+  owned by anyone; `local` is owned by an ICB.
+- Rules that key on `class` today are really about ownership ("shared" means owned by `lds`):
+  opt-outs only for ICB-owned phenotypes, R4 and R9 (who may end whose points), which value sets a
+  phenotype may read, and `supersedes`. They move to the owner, unchanged in effect.
+- `qof.*` and `pds.*` are national, owned by `lds` (R25), in `lds/qof/` and `lds/pds/`. The rest of
+  today's certified phenotypes are london. OQ42 asks whether the QOF extensions that read SUS and
+  CSDS are still national: a metadata question, not a folder one.
 - OLAF's fourth provenance, draft, is the `draft` lifecycle state (R24). The registry shows OLAF's
   provenance label as `draft` while a version is in that state.
-- Owners: national and london belong to `lds`; local belongs to the ICB, as today.
-- Also changed: `scope.py` owner rules, `.github/CODEOWNERS`, `labeler.yml`, the issue and pull
-  request templates, `azure-pipelines/prod-release.yml`, `governance/*.yml`, `value_sets.py`,
-  `status_groups.py` and the scaffolder.
+- Also changed: `scope.py` scope names (`owner:<id>`), `.github/CODEOWNERS`, `labeler.yml`, the
+  issue and pull request templates, `azure-pipelines/prod-release.yml`, `governance/*.yml`,
+  `value_sets.py`, `status_groups.py` and the scaffolder.
 - Canonical column `definition_class` becomes `definition_provenance`; registry column `class`
   becomes `provenance`.
 
@@ -141,14 +161,50 @@ and above needs everything.
 Output: a catalogue page per phenotype, the record in the registry, and
 `dpengine export-record --format json` for a OneLondon phenotype library.
 
+### Citations and fidelity
+
+OLAF asks for a "documented source" at every level but has no field for it, and its provenance is
+an adoption level, not a source. A phenotype built from an NHS England specification, an OpenSAFELY
+code list, an HDR UK Phenotype Library entry or a published paper records each source as a
+citation. This is a proposal to take back to OLAF (OQ43).
+
+```yaml
+citations:
+  - publisher: academic          # nhs_england, nice, ukhsa, opensafely, hdruk_phenotype_library, academic, other
+    citation: "https://doi.org/10.xxxx/placeholder"
+    version: "published 2016"
+    fidelity: adapted
+    modifications: "OLIDS codes in place of Read v2; lookback 24 months, not 12"
+    licence: "CC BY 4.0"
+```
+
+| `fidelity` | Meaning | `modifications` |
+| --- | --- | --- |
+| `as_published` | Same logic and code lists; only table and column names translated | not needed |
+| `equivalent` | Changed only to fit our data (for example Read v2 codes mapped to SNOMED), meant to find the same patients | required |
+| `adapted` | Deliberate changes to the logic: lookback, thresholds, population | required |
+| `inspired_by` | Uses the idea; the logic is substantially different | required |
+
+- Fidelity is set per citation: a phenotype may take a code list as published and adapt its logic
+  from a paper.
+- `modifications` is free text. A structured list of kinds of modification waits until real cases
+  show which kinds recur; adding one later breaks nothing.
+- `equivalent` is a claim that can be tested: reproducing the published counts on our data is
+  assurance evidence for it. Fidelity says how close the logic is to the source; the assurance
+  level says how far the result can be trusted.
+- Publisher kinds and fidelity values are configuration, listed in `docs/placeholders.md` until
+  agreed.
+- `citations` sits apart from `provenance` (the adoption level) and `lineage_evidence` (the
+  source records behind each row).
+
 ## Stages
 
 | Stage | Content | Breaking? |
 | --- | --- | --- |
 | **A** (done) | Crosswalk, this plan, decisions and open questions, catalogue wording and OLAF layer | no |
-| **B** | Provenance and lifecycle: schema, folder moves, a one-off migration, scope, CODEOWNERS, pipelines, selectors, registry and canonical columns, the minimum-level switch (off) | yes: schema, folders, two canonical columns |
+| **B** | Provenance and lifecycle: schema, folders by owner, a one-off migration, scope, CODEOWNERS, pipelines, selectors, registry and canonical columns, the minimum-level switch (off) | yes: schema, folders, two canonical columns |
 | **C** | Assurance and approved use: records (after OQ37), the weakest-input rule, registry columns, filtering by use behind a setting. Worked example: the NEL segmentation constellation capped by an input | adds required governance |
-| **D** | Minimum record: schema fields, required fields by level, catalogue pages, JSON export | tightens the schema |
+| **D** | Minimum record: schema fields including citations, required fields by level, catalogue pages, JSON export | tightens the schema |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
 principles brought up to date, and passes `make ci` and `make scope`.

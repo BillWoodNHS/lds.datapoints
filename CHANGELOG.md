@@ -8,6 +8,8 @@
   layer column worked out from the type. Decisions R23 to R27 (lifecycle states with `draft` below
   `uat`, QOF and PDS as national, a minimum level to release behind a setting that starts off,
   direct care not refused) and open questions OQ37 to OQ42. No schema or contract change.
+- OLAF alignment plan: folders follow the owner, not the provenance (R28); published sources become
+  `citations` with `fidelity` and `modifications` (R29); OQ43 asks Jack what OLAF provenance means.
 - Status resolution as state machines (status-endings.md section 8.1): dpengine picks the cheapest
   strategy per point. `single_pass` (window functions, no recursion) for points with no transition
   rules, sources that may all reopen and no expiry from the start; `collapsed` (repeated values

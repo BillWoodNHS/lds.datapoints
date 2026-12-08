@@ -42,6 +42,7 @@ are in [known-gaps.md](known-gaps.md).
 | OQ40 | Minimum assurance level to release, per provenance. | Setting off (R26); proposed national 2, london 2, local 1 | OLAF alignment, Dec 2026 |
 | OQ41 | The quorum (`governance/quorum.yml`) becomes consent to release on the shared platform, not clinical assurance. This narrows a decision the briefing marks as settled. | Proposed; quorum rules unchanged until agreed | OLAF alignment, Dec 2026 |
 | OQ42 | Are the QOF diabetes phenotypes that read SUS and CSDS (`qof.diabetes.sus`, `.css` and the registers that combine them) national, like the GP rule, or london? | All national (R25) unless decided otherwise | OLAF alignment, Dec 2026 |
+| OQ43 | **For Jack (OLAF):** is OLAF provenance the level at which a specification is adopted? If so, would OLAF consider calling it "adoption", and recording a phenotype's published sources as citations (with fidelity and modifications) in the minimum record? Should level 3 and above require a citation? | Read as adoption level; `provenance` kept as the name; citations proposed for stage D (design/olaf-alignment.md, section 7) | OLAF alignment, Dec 2026 |
 
 ## Resolved
 
@@ -74,3 +75,5 @@ are in [known-gaps.md](known-gaps.md).
 | R25 | QOF and PDS phenotypes have national provenance, owned by LDS. | 2026-12-08 |
 | R26 | A minimum assurance level to release, behind a setting that starts off. | 2026-12-08 |
 | R27 | The engine does not refuse direct care as an approved use. | 2026-12-08 |
+| R28 | Phenotype, value set and status group folders follow the owner (`lds/`, `<icb>/`), not the provenance. `provenance` keeps OLAF's name and values, labelled as the level at which the specification is adopted; which owner may hold which provenance is configuration. | 2026-12-08 |
+| R29 | Published sources are recorded as `citations`, each with `fidelity` (`as_published`, `equivalent`, `adapted`, `inspired_by`) and free-text `modifications`, required unless as published. Proposed to OLAF through OQ43. | 2026-12-08 |
