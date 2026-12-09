@@ -9,7 +9,7 @@ words for some of these and has nothing for others. This plan brings the reposit
 that a phenotype built here can be described, assured and catalogued in OLAF's terms without
 translation. [olaf-crosswalk.md](../olaf-crosswalk.md) is the glossary.
 
-Decisions taken: R23 to R32 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ46.
+Decisions taken: R23 to R33 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ45.
 
 ## 1. Phenotypes and data points
 

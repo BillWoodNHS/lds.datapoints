@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Decision R33 (OQ46): owners and approving authorities go beyond ICBs to partner organisations such
+  as providers; the list of partners will grow. Design follows.
 - OLAF alignment, stage C (docs/design/olaf-alignment.md sections 5 and 6, R31, R32): assurance
   levels and approved use. Approving authorities in `governance/authorities.yml` (placeholders, none
   established); approvals in `governance/assurance/<authority>/<phenotype id>.yml`, each its own

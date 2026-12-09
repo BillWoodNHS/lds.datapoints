@@ -178,7 +178,11 @@ class AssuranceState:
 
     def best_level(self, phenotype: str, version: int) -> int:
         return max(
-            [a.level for a in self.approvals if (a.phenotype, a.version) == (phenotype, version) and a.is_current],
+            [
+                a.level
+                for a in self.approvals
+                if (a.phenotype, a.version) == (phenotype, version) and a.is_current
+            ],
             default=1,
         )
 
@@ -349,7 +353,9 @@ def check(root: Path, defs: list[Definition] | None = None) -> AssuranceState:
             if len(icbs) < 2:
                 errs.append(f"{where}: level 4 needs replicated_in: at least two ICBs")
             if auth.recommended_by and not a.recommendation_ref:
-                errs.append(f"{where}: level 4 needs recommendation_ref (a {auth.recommended_by} recommendation)")
+                errs.append(
+                    f"{where}: level 4 needs recommendation_ref (a {auth.recommended_by} recommendation)"
+                )
         now = hash_of(d)
         a.is_current = now == a.content_hash
         if not a.is_current:

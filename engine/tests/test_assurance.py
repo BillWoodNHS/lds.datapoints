@@ -17,7 +17,9 @@ from dpengine.validate import project_warnings, validate_project
 ROOT = Path(__file__).resolve().parents[2]
 DEFS = "models/definitions"
 NEL_ID = "nel.segmentation.diabetes_frequent_ae"
-NEL_YML = f"{DEFS}/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae.yml"
+NEL_YML = (
+    f"{DEFS}/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae.yml"
+)
 GP = f"{DEFS}/lds/qof/qof_diabetes_gp/qof_diabetes_gp"
 QOF = ["qof.diabetes.gp", "qof.diabetes.sus", "qof.diabetes.css", "qof.diabetes.register"]
 AE = "urgent_care.ae_attendances_12m"
@@ -46,9 +48,7 @@ def approve(project: Path, authority: str, phenotype: str, level: int, use: str,
         "evidence": "PLACEHOLDER link to the evidence pack",
     }
     args.update(kw)
-    return record_approval(
-        project, authority=authority, phenotype_id=phenotype, level=level, use=use, **args
-    )
+    return record_approval(project, authority=authority, phenotype_id=phenotype, level=level, use=use, **args)
 
 
 def errors_with(project: Path, needle: str) -> list[str]:
@@ -180,7 +180,12 @@ def test_changing_the_logic_stops_an_approval_counting(project):
 def test_moving_lifecycle_or_editing_the_description_keeps_an_approval(project):
     approve(project, "nel_peer_review", NEL_ID, 2, "exploratory")
     _edit(project, NEL_YML, "lifecycle: released", "lifecycle: uat")
-    _edit(project, NEL_YML, "          role: standalone", "          description: edited\n          role: standalone")
+    _edit(
+        project,
+        NEL_YML,
+        "          role: standalone",
+        "          description: edited\n          role: standalone",
+    )
     assert not any("content changed" in w for w in project_warnings(project))
 
 
