@@ -69,12 +69,17 @@ the fix comes with a test in `engine/tests/test_guards.py`.
 
 With `--base`, `dpengine scope` also checks that frozen versions are unchanged
 (`engine/dpengine/freeze.py`, R41): every phenotype version that is released or has an approval at the
-base must compute the same in the pull request. It compares the SQL (comments and spacing aside), the
+base must compute the same in the pull request. It compares the SQL (SQL comments and spacing
+aside, but not a comment holding Jinja code, which dbt still runs, nor anything inside a string), the
 settings, the codes of the pinned value set versions, the pinned status group version and the input
 versions, and names what changed and what reads the version. Deleting a frozen version fails too. An
 amendment in `governance/amendments.yml` (owned by the platform; `validate` checks that every
-approving authority is in `agreed_by`, R42) allows one new hash. If the base cannot be read by this
-engine (a change to the definition format) the check warns instead of passing silently.
+approving authority is in `agreed_by`, R42) allows one change, from the version's hash at the base
+(`from_hash`) to its new hash (`to_hash`). Amendments are read at the base, so one must be merged
+before the change it allows. The check fails closed: a base it cannot fetch or read is an error. The
+one exception is a base in an older definition format (`DEFINITION_FORMAT` in `freeze.py`, raised by
+the platform pull request that changes the layout): then it warns, and the platform reviews that
+pull request's changes to frozen versions by hand.
 
 `engine/dpengine/scope.py` classifies each changed path and fails when a pull request mixes owners.
 It needs no GitHub teams, so it works before the teams are connected.

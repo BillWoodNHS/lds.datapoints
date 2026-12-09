@@ -8,12 +8,18 @@ version it pins and the versions of the inputs it reads. A change is a new versi
 `check_frozen` compares each version that was frozen on the base branch with the working tree, part
 by part, as `dpengine scope --base` runs in every pull request. The one way to change a frozen
 version in place is an amendment in governance/amendments.yml: LDS records it, with every authority
-that approved the version (R42), and it is merged before the change it allows.
+that approved the version (R42), and it is merged before the change it allows (the check reads
+amendments at the base).
+
+The check fails closed: a base it cannot read is an error, unless the base is in an older definition
+format (DEFINITION_FORMAT, below, read from the base's copy of this file). A pull request that
+changes the format changes the engine, so the platform reviews it; it can only warn.
 """
 
 from __future__ import annotations
 
 import io
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -28,6 +34,10 @@ from .status_groups import load_status_groups
 from .value_sets import load_value_sets
 
 AMENDMENTS_FILE = "governance/amendments.yml"
+# The layout of definitions, status groups, value sets and approvals this engine reads. Raise it in the
+# pull request that changes the layout (stage E: status groups became one file per version).
+DEFINITION_FORMAT = 2
+_FORMAT_RE = re.compile(r"^DEFINITION_FORMAT = (\d+)$", re.M)
 _HASH = {"type": "string", "pattern": "^[0-9a-f]{16}$"}
 _AMENDMENTS = Draft202012Validator(
     {
@@ -151,36 +161,55 @@ def _detail(part: str, d: Definition) -> str:
     return PART_NAMES[part]
 
 
+def _base_format(tree: Path) -> int:
+    """The definition format of a base tree: its copy of this file says; none means format 1."""
+    path = tree / "engine/dpengine/freeze.py"
+    m = _FORMAT_RE.search(path.read_text()) if path.exists() else None
+    return int(m.group(1)) if m else 1
+
+
 def check_frozen(root: Path, base: str) -> tuple[list[str], list[str]]:
     """(errors, warnings): every version frozen at `base` (released, or with any approval: R41) must
-    compute the same now, unless an amendment allows its new hash. A base this engine cannot read is
-    a warning, never a silent pass."""
+    compute the same now, unless an amendment merged at `base` allows the change from its frozen hash
+    to its new one. A base that cannot be read is an error, or a warning when its definition format
+    is older than this engine's."""
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp)
         reason = _read_tree(root, base, tree)
         if reason is not None:
-            return [], [f"frozen versions not checked: cannot read {base} ({reason})"]
+            return [f"frozen versions not checked: cannot read {base} ({reason}): fetch it and run again"], []
         base_defs, before, problems = _digests(tree)
         approvals, approval_errs = load_approvals(tree)
-        if problems or approval_errs:
-            return [], [
-                f"frozen versions not checked: this engine cannot read {base} (a change to the definition "
-                f"format?): review changes to released and approved versions by hand. First problem: "
-                f"{(problems + approval_errs)[0]}"
-            ]
-    approved = {(a.phenotype, a.version) for a in approvals}
-    frozen = {(d.id, d.version): d for d in base_defs if d.is_released or (d.id, d.version) in approved}
+        amendments, amendment_errs = load_amendments(tree)
+        problems = problems + approval_errs + amendment_errs
+        if problems:
+            old = _base_format(tree)
+            if old < DEFINITION_FORMAT:
+                return [], [
+                    f"frozen versions not checked: {base} is in definition format {old}, this engine reads "
+                    f"format {DEFINITION_FORMAT}: review changes to released and approved versions by hand. "
+                    f"First problem: {problems[0]}"
+                ]
+            return [
+                f"frozen versions not checked: {base} cannot be read ({problems[0]}); fix the base first"
+            ], []
+        from .assurance import _hasher  # the full hash, as approvals and amendments record it
+
+        hash_before = _hasher(tree, base_defs)
+        approved = {(a.phenotype, a.version) for a in approvals}
+        frozen = {
+            (d.id, d.version): (d, hash_before(d))
+            for d in base_defs
+            if d.is_released or (d.id, d.version) in approved
+        }
 
     defs, after, problems = _digests(root)
     if problems:
-        return [], [f"frozen versions not checked: the working tree has errors ({problems[0]})"]
-    amendments, amendment_errs = load_amendments(root)
-    from .assurance import _hasher  # the full hash, as approvals and amendments record it
-
+        return [f"frozen versions not checked: the working tree has errors ({problems[0]})"], []
     hash_of = _hasher(root, defs)
     now = {(d.id, d.version): d for d in defs}
-    errors: list[str] = list(amendment_errs)
-    for key, was in sorted(frozen.items()):
+    errors: list[str] = []
+    for key, (was, was_hash) in sorted(frozen.items()):
         id_, version = key
         why = "released" if was.is_released else "approved"
         d = now.get(key)
@@ -194,7 +223,10 @@ def check_frozen(root: Path, base: str) -> tuple[list[str], list[str]]:
         if not changed:
             continue
         new_hash = hash_of(d)
-        if any((m["phenotype"], m["version"], m["to_hash"]) == (id_, version, new_hash) for m in amendments):
+        if any(
+            (m["phenotype"], m["version"], m["from_hash"], m["to_hash"]) == (id_, version, was_hash, new_hash)
+            for m in amendments
+        ):
             continue
         latest = max(x.version for x in defs if x.id == id_)
         readers = _readers(defs, id_, version)
@@ -203,7 +235,7 @@ def check_frozen(root: Path, base: str) -> tuple[list[str], list[str]]:
             f"{'; '.join(_detail(p, d) for p in changed)} changed: add version {latest + 1} "
             f"(`dpengine new-version --id {id_}`) rather than change this one"
             + (f"; it is read by {', '.join(readers)}, which will need new versions too" if readers else "")
-            + f". To correct a real error in place, record an amendment in {AMENDMENTS_FILE} (new hash "
-            f"{new_hash})"
+            + f". To correct a real error in place, merge an amendment in {AMENDMENTS_FILE} first (from_hash "
+            f"{was_hash}, to_hash {new_hash})"
         )
     return errors, []

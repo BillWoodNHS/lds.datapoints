@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import yaml
+
 from . import contracts
 from .registry import ALL_TYPES, SHARED_OWNER, ender_pins, input_pins, load_definitions
 
@@ -138,23 +140,61 @@ def new_version(root: Path, id_: str) -> tuple[list[Path], list[str]]:
     n = last.version + 1
     name = id_.replace(".", "_") + f"_v{n}"
     folder = last.yml_path.parent
-    text = last.yml_path.read_text()
-    text = re.sub(rf"^(\s*- name: ){re.escape(last.name)}$", rf"\g<1>{name}", text, count=1, flags=re.M)
-    text = re.sub(rf"^(\s+version: ){last.version}$", rf"\g<1>{n}", text, count=1, flags=re.M)
-    text = re.sub(r"^(\s+lifecycle: )\w+", r"\g<1>draft", text, count=1, flags=re.M)
     written = [folder / f"{name}.yml"]
-    written[0].write_text(text)
+    written[0].write_text(_next_version_yaml(last.yml_path.read_text(), last.name, name, last.version, n))
     if last.sql_path.exists():
-        sql = re.sub(
-            rf"\b{last.version} as definition_version\b",
-            f"{n} as definition_version",
-            last.sql_path.read_text(),
-        )
         written.append(folder / f"{name}.sql")
-        written[1].write_text(sql)
+        written[1].write_text(_next_version_sql(last.sql_path.read_text(), last.version, n))
+    model = ((yaml.safe_load(written[0].read_text()) or {}).get("models") or [{}])[0]
+    dp = ((model.get("config") or {}).get("meta") or {}).get("dp") or {}
+    if (model.get("name"), dp.get("version"), dp.get("lifecycle")) != (name, n, "draft"):
+        for path in written:
+            path.unlink()
+        raise ValueError(
+            f"could not set name, version and lifecycle in a copy of {last.yml_path.name}: copy it to "
+            f"{name}.yml by hand and set name: {name}, version: {n}, lifecycle: draft"
+        )
     readers = sorted(
         f"{d.id} v{d.version}"
         for d in defs
         if {**input_pins(d, defs), **ender_pins(d)}.get(id_) == last.version
     )
     return written, readers
+
+
+def _next_version_yaml(text: str, old_name: str, name: str, old: int, n: int) -> str:
+    """The copy's model name, meta.dp version and lifecycle, set on the keys directly under `dp:`
+    (a citation may have its own `version:`); trailing comments kept."""
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        m = re.match(rf"^(\s*- name: ){re.escape(old_name)}(\s*(#.*)?)$", line)
+        if m:
+            lines[i] = f"{m.group(1)}{name}{m.group(2)}"
+            break
+    dp = next((i for i, line in enumerate(lines) if re.match(r"^\s+dp:\s*(#.*)?$", line)), None)
+    if dp is None:
+        return "\n".join(lines)
+    indent = len(lines[dp]) - len(lines[dp].lstrip()) + 2
+    for i in range(dp + 1, len(lines)):
+        line = lines[i]
+        if line.strip() and len(line) - len(line.lstrip()) < indent:
+            break  # the end of the dp block
+        if len(line) - len(line.lstrip()) != indent:
+            continue
+        m = re.match(rf"^(\s+version:\s*){old}(\s*(#.*)?)$", line)
+        if m:
+            lines[i] = f"{m.group(1)}{n}{m.group(2)}"
+        m = re.match(r"^(\s+lifecycle:\s*)\w+(\s*(#.*)?)$", line)
+        if m:
+            lines[i] = f"{m.group(1)}draft{m.group(2)}"
+    return "\n".join(lines)
+
+
+def _next_version_sql(sql: str, old: int, n: int) -> str:
+    """`definition_version` set to n on the line that selects it, whatever the expression's form."""
+    out = []
+    for line in sql.split("\n"):
+        if re.search(r"\bas\s+definition_version\b", line):
+            line = re.sub(rf"(?<![\w.]){old}(?![\w.])", str(n), line)
+        out.append(line)
+    return "\n".join(out)

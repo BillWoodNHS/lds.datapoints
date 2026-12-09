@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Stage E review fixes. The frozen-version check reads amendments at the base and requires
+  `from_hash` to be the version's hash there, so an amendment must be merged before the change it
+  allows. It fails closed: a base it cannot read is an error, unless the base is in an older
+  definition format (`DEFINITION_FORMAT` in `engine/dpengine/freeze.py`, now 2), when it warns. The
+  SQL hash keeps a comment that holds Jinja code (dbt still runs it), keeps spacing inside strings
+  and reads a backslash-escaped quote. `dpengine new-version` sets the version on `meta.dp` only
+  (not a citation's), keeps trailing comments, sets `definition_version` in any expression and
+  checks the copy, deleting it if wrong. `validate` checks a per-value convergence's components and
+  the death point at the versions used (pinned; released), and rejects `group_version` where no
+  group file is followed. No expected result changed.
 - **Breaking:** OLAF alignment, stage E: frozen versions (R41 to R43). A phenotype version that is
   released or has any approval is frozen: `dpengine scope --base` fails a change to its SQL (comments
   and spacing aside), settings, or the value set, status group or input versions it pins, names the

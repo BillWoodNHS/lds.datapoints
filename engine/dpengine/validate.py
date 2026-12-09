@@ -324,18 +324,23 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
         status = d.dp.get("status") or {}
         conv = d.converge
         if d.type == "status" and not d.is_assertions:
-            for k in _ENDING_KEYS:
+            for k in (*_ENDING_KEYS, "group_version"):
                 if k in status:
-                    errs.append(f"{where}: status.{k} needs mode: assertions (the engine applies endings)")
+                    why = (
+                        "only a group file has versions"
+                        if k == "group_version"
+                        else "the engine applies endings"
+                    )
+                    errs.append(f"{where}: status.{k} needs mode: assertions ({why})")
         if d.type == "convergence" and not d.is_pooled:
-            for k in (*_ENDING_KEYS, "group", "start_from"):
+            for k in (*_ENDING_KEYS, "group", "group_version", "start_from"):
                 if k in conv:
                     errs.append(f"{where}: converge.{k} is only for rule: pooled")
             if any(isinstance(c, dict) and "can_reopen" in c for c in conv.get("components", [])):
                 errs.append(f"{where}: can_reopen is only for rule: pooled")
         if not d.resolves:
             if d.type == "convergence":
-                errs += _check_per_value_convergence(where, d, by_id, groups)
+                errs += _check_per_value_convergence(where, d, defs, groups)
             continue
         if d.is_assertions:
             for k in _LEGACY_STATUS_KEYS:
@@ -414,12 +419,13 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
     return errs
 
 
-def _check_per_value_convergence(where: str, d: Definition, by_id: dict, groups: dict) -> list[str]:
-    """any_of / all_of / min_n converge one value: wrong for a group with several values (S1, K1)."""
-    for comp in d.component_ids:
-        versions = by_id.get(comp)
-        if versions and versions[0].is_assertions:
-            group = groups.get((versions[0].status_group, versions[0].status_group_version))
+def _check_per_value_convergence(where: str, d: Definition, defs: list, groups: dict) -> list[str]:
+    """any_of / all_of / min_n converge one value: wrong for a group with several values (S1, K1).
+    Each component is checked at the version the convergence pins."""
+    for c in d.components:
+        x = find(defs, c["id"], c["version"])
+        if x is not None and x.is_assertions:
+            group = groups.get((x.status_group, x.status_group_version))
             if group is not None and len(group.values) > 1:
                 return [
                     f"{where}: group '{group.id}' has several values; converging per value gives contradictory "
@@ -436,7 +442,8 @@ def _check_death_point(root: Path, by_id: dict, groups: dict) -> list[str]:
     versions = by_id.get(death_id)
     if not versions:
         return [f"{where} does not exist"]
-    d = versions[0]
+    released = [v for v in versions if v.is_released]
+    d = max(released or versions, key=lambda v: v.version)  # the version generate uses (death_chain)
     if not d.is_shared or not d.resolves:
         return [f"{where} must be an LDS-owned status point resolved by the engine (assertions or pooled)"]
     group = groups.get((d.status_group, d.status_group_version))

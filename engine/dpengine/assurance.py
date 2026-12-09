@@ -301,38 +301,54 @@ def load_approvals(root: Path) -> tuple[list[Approval], list[str]]:
 
 # --------------------------------------------------------------------------- content hash
 _QUOTES = ("'", '"')
+_JINJA_CODE = ("{{", "{%")
 
 
 def normalise_sql(sql: str) -> str:
-    """SQL with comments (--, /* */, {# #}) removed and runs of whitespace made one space, outside
-    quoted strings: rewording a comment or reformatting is not a change of logic; a change inside a
-    string is."""
+    """The SQL as it bears on what it computes: Jinja comments ({# #}) removed, SQL comments (--,
+    /* */) removed unless they hold Jinja code (dbt renders Jinja first, so a `{% set %}` inside a
+    SQL comment still runs), and runs of whitespace made one space, except inside quoted strings,
+    which are kept exactly (a backslash escapes the next character). Rewording a comment or
+    reformatting is not a change of logic; a change inside a string is."""
     out: list[str] = []
+
+    def space() -> None:
+        if out and out[-1] != " ":
+            out.append(" ")
+
     i, n = 0, len(sql)
     while i < n:
         c = sql[i]
         if c in _QUOTES:
             j = i + 1
             while j < n and sql[j] != c:
-                j += 1
+                j += 2 if sql[j] == "\\" else 1
             out.append(sql[i : j + 1])
             i = j + 1
-        elif sql.startswith("--", i):
-            j = sql.find("\n", i)
-            i = n if j < 0 else j
-        elif sql.startswith("/*", i) or sql.startswith("{#", i):
-            end = "*/" if sql[i + 1] == "*" else "#}"
-            j = sql.find(end, i + 2)
+        elif sql.startswith("{#", i):
+            j = sql.find("#}", i + 2)
             i = n if j < 0 else j + 2
-            out.append(" ")
+            space()
+        elif sql.startswith("--", i) or sql.startswith("/*", i):
+            if sql[i + 1] == "-":
+                j = sql.find("\n", i)
+                j = n if j < 0 else j
+            else:
+                j = sql.find("*/", i + 2)
+                j = n if j < 0 else j + 2
+            comment = sql[i:j]
+            if any(code in comment for code in _JINJA_CODE):
+                space()
+                out.append(" ".join(comment.split()))
+            space()
+            i = j
         elif c.isspace():
-            while i < n and sql[i].isspace():
-                i += 1
-            out.append(" ")
+            space()
+            i += 1
         else:
             out.append(c)
             i += 1
-    return " ".join("".join(out).split())
+    return "".join(out).strip()
 
 
 # The parts of what a phenotype version computes, named for messages (freeze.py).

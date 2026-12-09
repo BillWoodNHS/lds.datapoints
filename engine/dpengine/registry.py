@@ -142,11 +142,6 @@ class Definition:
         return (block or {}).get("group_version")
 
     @property
-    def uses_group_file(self) -> bool:
-        """Follows a status group file (assertions or pooled), not a legacy group label."""
-        return self.is_assertions or self.is_pooled
-
-    @property
     def endings(self) -> dict:
         """ended_by, end_precedence and expiry of a resolved point."""
         block = self.dp.get("status") if self.type == "status" else self.converge

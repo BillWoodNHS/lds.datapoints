@@ -478,8 +478,12 @@ As planned (R41 to R43), with these differences:
   (released, or with any approval) and compares the hash of each part: `sql`, `settings`,
   `value_sets`, `status_group`, `inputs`. An error names the parts that changed, the readers, the
   command for version N+1 and the hash an amendment would allow. Deleting a frozen version is an error
-  (retire it). If main cannot be read the check warns and does not pass silently. It replaces the
-  pinned-value-set check (`check_pinned_unchanged`), which it covers.
+  (retire it). It fails closed: a main it cannot read is an error, except when main is in an older
+  definition format (`DEFINITION_FORMAT`), when it warns; that happens only on a platform pull request
+  such as this one. Amendments count only once merged (read at the base) and only from the hash on
+  main. It replaces the pinned-value-set check (`check_pinned_unchanged`), which it covers.
+- **What counts as a change to the SQL:** comments and spacing do not, except a comment holding Jinja
+  code (dbt renders it, so a `{% set %}` there still runs); anything inside a string does.
 - **`ended_by` is pinned too:** `{id, version, reason}`, as convergence components are
   `{id, version, can_reopen?}`.
 - **`contesting_groups` need no pin (R43):** they exist only in legacy mode, name status labels, and

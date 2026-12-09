@@ -9,6 +9,10 @@ later), so keep it self-contained: depend only on `pyyaml` and `jsonschema`.
 - After any generator or contract change, run `make generate` from the repository root and commit
   the regenerated files with the change, then `make build` and `make build-sel`: the seeds in
   `seeds/expected/` are the specification.
+- `freeze.py` reads the base branch with this engine. A change to the layout of definitions, status
+  groups, value sets or approvals raises `DEFINITION_FORMAT` in it; otherwise an unreadable base fails
+  every pull request. A change to what the hash covers (`assurance.phenotype_parts`, `normalise_sql`)
+  changes recorded hashes: say so in the CHANGELOG.
 - `contracts.yml` and `dp_meta.schema.json` are the contract with every partner. A change that
   removes or retypes a column, or tightens the schema, breaks existing definitions: say so in the
   CHANGELOG and in the PR, and update `docs/authoring-guide.md`.

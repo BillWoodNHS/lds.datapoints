@@ -8,6 +8,7 @@ new version. Real errors are corrected through governance/amendments.yml.
 import shutil
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
@@ -16,9 +17,9 @@ from dpengine.assurance import _hasher, check, normalise_sql
 from dpengine.cli import main
 from dpengine.freeze import check_frozen, load_amendments
 from dpengine.generate import render_all, render_convergence
-from dpengine.registry import input_pins, load_definitions
+from dpengine.registry import find, input_pins, load_definitions
 from dpengine.status_groups import load_status_groups
-from dpengine.validate import project_warnings, validate_project
+from dpengine.validate import _check_per_value_convergence, project_warnings, validate_project
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFS = "models/definitions/lds"
@@ -168,6 +169,25 @@ def test_comments_and_spacing_do_not_change_the_hash():
 
 def test_a_change_inside_a_string_changes_the_hash():
     assert normalise_sql("select 'a -- b'") != normalise_sql("select 'a -- c'")
+    assert normalise_sql("where code = 'a  b'") != normalise_sql("where code = 'a b'")
+
+
+def test_an_escaped_quote_does_not_end_a_string():
+    a = "select 'it\\'s -- x' as x, 1 as y"
+    b = "select 'it\\'s -- x' as x, 2 as y"
+    assert normalise_sql(a) != normalise_sql(b)
+
+
+def test_jinja_inside_a_sql_comment_is_logic():
+    """dbt renders Jinja before SQL comments mean anything: a `{% set %}` in `--` still runs."""
+    a = "-- {% set min_age = 18 %}\nselect 1 where age >= {{ min_age }}"
+    b = "-- {% set min_age = 21 %}\nselect 1 where age >= {{ min_age }}"
+    assert normalise_sql(a) != normalise_sql(b)
+    assert normalise_sql("/* {{ x }} */ select 1") != normalise_sql("/* {{ y }} */ select 1")
+
+
+def test_a_jinja_comment_is_never_logic():
+    assert normalise_sql("{# {% set a = 1 %} #} select 1") == normalise_sql("select 1")
 
 
 def test_the_hash_covers_the_pinned_group_version(project):
@@ -314,9 +334,43 @@ def test_a_frozen_version_is_retired_not_deleted(repo):
     assert any("social.homeless.gp v1" in e and "retire" in e for e in errors), errors
 
 
-def test_an_unreadable_base_is_reported_not_passed(repo):
-    errors, warnings = check_frozen(repo, "no-such-ref")
-    assert errors == [] and any("not checked" in w for w in warnings), warnings
+def _commit(repo: Path, message: str) -> None:
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", message],
+        cwd=repo,
+        check=True,
+    )
+
+
+def test_a_missing_base_fails(repo):
+    errors, _ = check_frozen(repo, "no-such-ref")
+    assert any("frozen versions not checked" in e for e in errors), errors
+
+
+def test_an_unreadable_base_fails_closed(repo):
+    """A base this engine cannot read, in the same definition format, is an error: anything else would
+    let a broken file on main switch the freeze off."""
+    path = repo / SMOKING_GROUP / "v1.yml"
+    path.write_text(path.read_text().replace("version: 1\n", "", 1))
+    _commit(repo, "a broken group on the base")
+    path.write_text("version: 1\n" + path.read_text())
+    errors, _ = check_frozen(repo, "main")
+    assert any("frozen versions not checked" in e for e in errors), errors
+
+
+def test_a_change_of_definition_format_warns(repo):
+    """A pull request that changes the definition format (platform code, reviewed by the platform)
+    cannot be compared with its base: a warning, as on the stage E pull request itself."""
+    engine = repo / "engine/dpengine/freeze.py"
+    _edit(engine, "DEFINITION_FORMAT = 2", "DEFINITION_FORMAT = 1")
+    path = repo / SMOKING_GROUP / "v1.yml"
+    path.write_text(path.read_text().replace("version: 1\n", "", 1))
+    _commit(repo, "the old format")
+    _edit(engine, "DEFINITION_FORMAT = 1", "DEFINITION_FORMAT = 2")
+    path.write_text("version: 1\n" + path.read_text())
+    errors, warnings = check_frozen(repo, "main")
+    assert errors == [] and any("definition format" in w for w in warnings), warnings
 
 
 # --------------------------------------------------------------------------- E2: amendments
@@ -347,6 +401,10 @@ def test_an_amendment_allows_one_change(repo):
         agreed_by=["london_cdg"],
         decision_ref="PLACEHOLDER",
     )
+    sql = path.read_text()
+    path.write_text(sql.replace("where 1 = 1 and", "where", 1))
+    _commit(repo, "the amendment, merged first")
+    path.write_text(sql)
     assert _frozen_errors(repo) == []
     assert validate_project(repo) == []
     warns = [w for w in project_warnings(repo) if "qof.diabetes.gp" in w and "amended after approval" in w]
@@ -404,3 +462,97 @@ def test_new_version_copies_the_latest_as_a_draft(project, capsys):
 
 def test_new_version_of_an_unknown_id_fails(project):
     assert main(["new-version", "--project-dir", str(project), "--id", "no.such.thing"]) == 1
+
+
+def _amend_qof_gp(repo: Path, from_hash: str, to_hash: str) -> None:
+    _amend(
+        repo,
+        phenotype="qof.diabetes.gp",
+        version=1,
+        from_hash=from_hash,
+        to_hash=to_hash,
+        reason="A wrong code (worked example)",
+        decided_on="2026-12-10",
+        decided_by="lds",
+        agreed_by=["london_cdg"],
+        decision_ref="PLACEHOLDER",
+    )
+
+
+def test_an_amendment_in_the_same_pull_request_does_not_count(repo):
+    """An amendment is merged before the change it allows: the freeze reads amendments at the base."""
+    before = _hash_now(repo, "qof.diabetes.gp", 1)
+    path = repo / f"{QOF_GP}.sql"
+    path.write_text(path.read_text().replace("where", "where 1 = 1 and", 1))
+    _amend_qof_gp(repo, before, _hash_now(repo, "qof.diabetes.gp", 1))
+    errors = _frozen_errors(repo)
+    assert any("qof.diabetes.gp v1" in e for e in errors), errors
+
+
+def test_an_amendment_starts_from_the_frozen_hash(repo):
+    path = repo / f"{QOF_GP}.sql"
+    sql = path.read_text()
+    path.write_text(sql.replace("where", "where 1 = 1 and", 1))
+    after = _hash_now(repo, "qof.diabetes.gp", 1)
+    path.write_text(sql)
+    _amend_qof_gp(repo, "0" * 16, after)
+    _commit(repo, "an amendment from the wrong hash")
+    path.write_text(sql.replace("where", "where 1 = 1 and", 1))
+    errors = _frozen_errors(repo)
+    assert any("qof.diabetes.gp v1" in e for e in errors), errors
+
+
+# --------------------------------------------------------------------------- review fixes
+def test_new_version_sets_the_version_whatever_the_layout(project):
+    yml = project / f"{QOF_GP}.yml"
+    _edit(yml, "          version: 1\n", "          version: 1   # first release\n")
+    _edit(
+        yml,
+        "          citations:\n",
+        "          citations:\n            - version: 1\n              publisher: x\n",
+    )
+    assert main(["new-version", "--project-dir", str(project), "--id", "qof.diabetes.gp"]) == 0
+    defs, _ = load_definitions(project)
+    v2 = find(defs, "qof.diabetes.gp", 2)
+    assert v2 is not None and v2.name == "qof_diabetes_gp_v2" and v2.lifecycle == "draft"
+
+
+def test_new_version_sets_definition_version_in_any_form(project):
+    sql = project / f"{QOF_GP}.sql"
+    _edit(sql, "1 as definition_version", "cast(1 as integer) as definition_version")
+    assert main(["new-version", "--project-dir", str(project), "--id", "qof.diabetes.gp"]) == 0
+    assert "cast(2 as integer) as definition_version" in (project / f"{QOF_GP}_v2.sql").read_text()
+
+
+def test_a_per_value_convergence_checks_the_pinned_version():
+    groups, _ = load_status_groups(ROOT)
+    v1 = SimpleNamespace(id="x", version=1, is_assertions=False, status_group=None, status_group_version=None)
+    v2 = SimpleNamespace(
+        id="x", version=2, is_assertions=True, status_group="lifestyle.smoking", status_group_version=1
+    )
+    conv = SimpleNamespace(components=[{"id": "x", "version": 2}])
+    errors = _check_per_value_convergence("c", conv, [v1, v2], groups)
+    assert any("several values" in e for e in errors), errors
+
+
+def test_group_version_only_where_a_group_file_is_followed(project):
+    reg = project / f"{DEFS}/qof/qof_diabetes_register/qof_diabetes_register.yml"
+    _edit(reg, "          converge:\n", "          converge:\n            group_version: 1\n")
+    _errors_with(project, "converge.group_version is only for rule: pooled")
+    gp = project / f"{QOF_GP}.yml"
+    _edit(gp, "            group: diabetes\n", "            group: diabetes\n            group_version: 1\n")
+    _errors_with(project, "status.group_version needs mode: assertions")
+
+
+def test_the_death_point_checked_is_the_released_version(project):
+    """validate checks the version generate uses: the released one."""
+    folder = project / f"{DEFS}/demographics/demographics_deceased"
+    v1 = folder / "demographics_deceased.yml"
+    text = v1.read_text()
+    (folder / "demographics_deceased_v2.yml").write_text(
+        text.replace("- name: demographics_deceased\n", "- name: demographics_deceased_v2\n", 1)
+        .replace("          version: 1\n", "          version: 2\n", 1)
+        .replace("            group: demographics.deceased\n", "            group: lifestyle.smoking\n", 1)
+    )
+    _edit(v1, "lifecycle: released", "lifecycle: retired")
+    _errors_with(project, "must be in a terminal group")
