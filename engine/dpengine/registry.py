@@ -58,7 +58,7 @@ class Definition:
 
     @property
     def provenance(self) -> str:
-        """OLAF provenance: the level at which the specification is adopted."""
+        """OLAF provenance: the level of the body responsible for the definition."""
         return self.dp.get("provenance", "")
 
     @property

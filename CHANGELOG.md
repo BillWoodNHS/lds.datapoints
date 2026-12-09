@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Provenance relabelled as "the level of the body responsible for the definition" (national,
+  london, local) everywhere it is shown: the earlier "level at which the specification is adopted"
+  was our interpretation, not OLAF's ("where the definition comes from"), and is withdrawn. OQ43
+  rewritten as six questions for Jack. Labels only; no behaviour change.
 - OLAF alignment, stage C3: presented views filtered by approved use, behind
   `filter_presented_by_use` in `governance/platform.yml` (off). A subscriber may list the uses its
   data sharing agreement permits (`uses` in `governance/subscribers.yml`; NEL lists

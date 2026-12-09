@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument(
         "--provenance",
         choices=["national", "london", "local"],
-        help="OLAF provenance, the level at which the specification is adopted (default: london for lds, local otherwise)",
+        help="OLAF provenance, the level of the body responsible for the definition (default: london for lds, local otherwise)",
     )
     n.add_argument(
         "--id",

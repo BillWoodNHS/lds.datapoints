@@ -32,7 +32,7 @@
         "london",
         "local"
       ],
-      "description": "OLAF provenance: the level at which the specification is adopted (docs/olaf-crosswalk.md). Which owners may hold which is set in governance/platform.yml."
+      "description": "OLAF provenance: the level of the body responsible for the definition: national (prescribed nationally), london (defined across London) or local (defined by one organisation) (docs/olaf-crosswalk.md). Which owners may hold which is set in governance/platform.yml."
     },
     "owner": {
       "type": "string",

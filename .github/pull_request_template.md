@@ -4,7 +4,7 @@
 - Definition id(s):
 - Type: <!-- status | measurement | relational | accounting | constellation | convergence -->
 - Owner: <!-- lds | your ICB -->
-- Provenance (OLAF: the level at which the specification is adopted): <!-- national | london | local -->
+- Provenance (OLAF: the level of the body responsible for the definition): <!-- national | london | local -->
 - Change kind: <!-- new | new version | lifecycle change | retirement | adoption by LDS | opt-out | engine/platform -->
 - Lifecycle requested: <!-- draft | uat | released | retired -->
 

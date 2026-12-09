@@ -30,10 +30,21 @@ for one thing is the confusion we are removing.
 
 ## 3. Provenance and ownership
 
-`class` becomes `provenance: national | london | local`. In OLAF, provenance is the level of the NHS
-at which a phenotype's specification is adopted (OQ43 asks Jack to confirm this reading). Wherever
-it is shown, it is labelled "Provenance (OLAF): the level at which the specification is adopted".
-It is not where the logic was first published: that is `citations` (section 7).
+`class` becomes `provenance: national | london | local`. OLAF defines provenance as "where the
+definition comes from", with values by level of the NHS (OLAF 1, section 6.1; OLAF 1.2). We read it
+as **the level of the body responsible for the definition**: nationally prescribed, defined across
+London, or defined by one organisation. That reading fits OLAF's examples ("national
+specifications", "local logic", "agreed across London but not nationally specified") and R25 (QOF is
+national); OQ43 asks Jack to confirm it. Wherever provenance is shown, it is labelled "Provenance
+(OLAF): the level of the body responsible for the definition". An earlier wording here, "the level
+at which the specification is adopted", was our interpretation, not OLAF's, and is withdrawn.
+
+Responsibility for the definition is not responsibility for the code: that is the `owner`. NHS
+England is responsible for the QOF definition; LDS owns its implementation. Nor is it where the
+logic was published: that is `citations` (section 7), whose `fidelity` settles the hard case. A
+national specification followed as published or only mapped to our codes stays national; one an
+organisation has adapted becomes that organisation's (local), citing what it adapted. Stage D adds
+`definition_authority`, the responsible body itself, from which the level can be checked (section 7).
 
 **Folders follow the owner, not the provenance.** Folders exist for access control: CODEOWNERS,
 `dpengine scope` (one owner per change) and the rule that partners write only their own paths all
@@ -194,7 +205,7 @@ Output: a catalogue page per phenotype, the record in the registry, and
 ### Citations and fidelity
 
 OLAF asks for a "documented source" at every level but has no field for it, and its provenance is
-an adoption level, not a source. A phenotype built from an NHS England specification, an OpenSAFELY
+a level of responsibility, not a source. A phenotype built from an NHS England specification, an OpenSAFELY
 code list, an HDR UK Phenotype Library entry or a published paper records each source as a
 citation. This is a proposal to take back to OLAF (OQ43).
 
@@ -224,7 +235,7 @@ citations:
   level says how far the result can be trusted.
 - Publisher kinds and fidelity values are configuration, listed in `docs/placeholders.md` until
   agreed.
-- `citations` sits apart from `provenance` (the adoption level) and `lineage_evidence` (the
+- `citations` sits apart from `provenance` (the level of the responsible body) and `lineage_evidence` (the
   source records behind each row).
 
 ## Stages

@@ -84,7 +84,7 @@ def new_definition(
         "        dp:\n"
         f"          id: {id_}\n"
         f"          type: {type_}\n"
-        f"          provenance: {provenance}   # OLAF: national | london | local (the level at which it is adopted)\n"
+        f"          provenance: {provenance}   # OLAF: national | london | local (level of the body responsible for the definition)\n"
         f"          owner: {owner}\n"
         f"          version: {version}\n"
         "          lifecycle: draft      # draft | uat | released | retired: move on with a reviewed PR\n"

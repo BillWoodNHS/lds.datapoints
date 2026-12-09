@@ -11,7 +11,7 @@ body:
     attributes: {label: Owner, options: [lds (shared by every subscriber), my ICB]}
     validations: {required: true}
   - type: dropdown
-    attributes: {label: "Provenance (OLAF: the level at which the specification is adopted)", options: [national, london, local]}
+    attributes: {label: "Provenance (OLAF: the level of the body responsible for the definition)", options: [national, london, local]}
     validations: {required: true}
   - type: textarea
     attributes: {label: Clinical or analytic purpose and contributing datasets}

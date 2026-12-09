@@ -3,7 +3,7 @@
 
 Every phenotype (data point definition), by domain. Domains are not a fixed list: before adding
 one, check whether an existing domain fits. The OLAF layer is worked out from the type;
-provenance (OLAF) is the level at which the specification is adopted; the owner maintains it
+provenance (OLAF) is the level of the body responsible for the definition; the owner maintains the code
 (docs/olaf-crosswalk.md). Assurance lists current approvals as level, use and scope; 1 means none
 (governance/assurance/).
 

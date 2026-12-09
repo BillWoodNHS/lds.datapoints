@@ -17,7 +17,7 @@ models:
         dp:
           id: qof.diabetes.gp
           type: status
-          provenance: national      # OLAF: the level at which the specification is adopted (national | london | local)
+          provenance: national      # OLAF: level of the body responsible for the definition (national | london | local)
           owner: lds
           version: 1
           lifecycle: released       # draft | uat | released | retired
