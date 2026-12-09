@@ -7,10 +7,13 @@
 #                    (matched with CURRENT_ACCOUNT())
 #   key_set          subscribers in one key set receive the same pseudonymised keys (R39). All share
 #                    one set to begin with; giving a subscriber its own set moves it to its own keys.
+#   uses             optional: the approved uses (governance/platform.yml approved_uses) its data
+#                    sharing agreement permits. With filter_presented_by_use enabled, the subscriber
+#                    sees only phenotypes approved for one of them (stage C3, OQ50).
 #
-# PLACEHOLDERS (docs/placeholders.md): commissioner ids and account names.
+# PLACEHOLDERS (docs/placeholders.md): commissioner ids, account names and uses.
 subscribers:
-  - {id: nel,  key_set: london, commissioner_id: NEL, accounts: [NEL_ICB_ACCOUNT]}
+  - {id: nel,  uses: [planning_and_analysis], key_set: london, commissioner_id: NEL, accounts: [NEL_ICB_ACCOUNT]}
   - {id: ncl,  key_set: london, commissioner_id: NCL, accounts: [NCL_ICB_ACCOUNT]}
   - {id: nwl,  key_set: london, commissioner_id: NWL, accounts: [NWL_ICB_ACCOUNT]}
   - {id: sel,  key_set: london, commissioner_id: SEL, accounts: [SEL_ICB_ACCOUNT]}

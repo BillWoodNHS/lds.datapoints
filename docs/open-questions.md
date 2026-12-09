@@ -45,6 +45,7 @@ are in [known-gaps.md](known-gaps.md).
 | OQ44 | **A form for approvers:** non-technical approvers need a way to record an approval without an IDE or editing YAML (for example a web form that opens the pull request `dpengine approve` would write). | Not built; approvers delegate entry to a technical user, named in `recorded_by` (R31) | OLAF alignment, Dec 2026 |
 | OQ45 | **The repository's licence:** it is AGPL-3.0. Is that right for phenotype definitions shared across London and with OLAF, or should definitions and records carry a separate licence (for example OGL or CC BY)? Needs IG or legal review. | AGPL-3.0 for everything | OLAF alignment, Dec 2026 |
 | OQ47 | **Organisation codes:** does every organisation carry an external code, and from which assigning authority (ODS, ONS, or a local code assigned by LDS)? | Proposed: required, a list of `{system: ods \| ons \| local, code}`, ODS where one exists; the short `id` stays the key for folders and ids (design/olaf-alignment.md, stage C2) | OLAF alignment, Dec 2026 |
+| OQ50 | **Who sets a subscriber's permitted uses,** and when is the use filter switched on? Proposed: LDS sets `uses` in `governance/subscribers.yml` from each subscriber's data sharing agreement (a platform file); a subscriber narrows further with opt-outs. Which uses each subscriber's agreement permits needs confirming. | `uses` in subscribers.yml; NEL `planning_and_analysis` as a placeholder; `filter_presented_by_use` off | Stage C3, Dec 2026 |
 
 ## Resolved
 

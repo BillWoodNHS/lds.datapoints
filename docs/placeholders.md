@@ -12,6 +12,8 @@ where they may live.
 | `github_team` (`lds-datapoints-<org>`) | `governance/organisations.yml` | Organisation owner (OQ3) | Review routing, partner-quorum (not built) |
 | Organisation codes (`TBC_ODS_*`, `TBC_ONS_*`, `LDS_TBC_*`) and kinds | `governance/organisations.yml` | LDS data engineering (OQ47) | Identifying partner organisations; nothing reads the codes yet |
 | GSTT: `commissioner_id: SEL`, account `GSTT_ACCOUNT` | `governance/subscribers.yml` | LDS platform team (R35) | GSTT's presented views |
+| NEL `uses: [planning_and_analysis]` (worked example); no uses for the others | `governance/subscribers.yml` | LDS data engineering, from each data sharing agreement (OQ50) | `dp_use_filter`; presented views once the filter is on |
+| `filter_presented_by_use: enabled: false` | `governance/platform.yml` | Head of Data Engineering, LDS (OQ50) | `dp_present` |
 | `key_set: london` for every subscriber | `governance/subscribers.yml` | LDS data engineering, IG (R39) | Which subscribers share keys |
 | Authorities `gstt_peer_review`, `gstt_governance`; `london_cdg` and `onelondon` held by organisation `onelondon` | `governance/authorities.yml`, `governance/organisations.yml` | Head of Data Engineering, LDS; Jack Barker (OQ38) | `validate` |
 | `@lds-org/lds-datapoints-*` teams | `.github/CODEOWNERS` | Organisation owner (OQ1, OQ3) | Review routing. Inactive until the teams exist |

@@ -152,8 +152,10 @@ def render_subscribers(root: Path) -> str:
         ("subscriber_name", "varchar"),
         ("organisation_kind", "varchar"),
         ("github_team", "varchar"),
+        ("is_filtered_by_use", "boolean"),
     ]
     orgs, _ = load_organisations(root)
+    enabled = bool((load_platform(root).get("filter_presented_by_use") or {}).get("enabled"))
     rows = []
     for s in load_subscribers(root):
         org = orgs.get(s["id"])
@@ -167,6 +169,7 @@ def render_subscribers(root: Path) -> str:
                     org.name if org else None,
                     org.kind if org else None,
                     org.github_team if org else None,
+                    enabled and bool(s.get("uses")),
                 )
             )
     return HEADER_SQL + _values_select(columns, rows)
@@ -568,6 +571,37 @@ def render_assurance(root: Path, defs: list[Definition] | None = None) -> str:
 
 
 # --------------------------------------------------------------------------- #
+# models/generated/dp_use_filter.sql
+# --------------------------------------------------------------------------- #
+USE_FILTER_COLUMNS = [
+    ("subscriber_id", "varchar"),
+    ("data_point_id", "varchar"),
+    ("definition_version", "integer"),
+    ("approved_use", "varchar"),
+    ("assurance_level", "integer"),
+]
+
+
+def render_use_filter(root: Path, defs: list[Definition] | None = None) -> str:
+    """Per subscriber that lists `uses`: each phenotype version with a current approval for one of
+    them, at the level the use needs (governance/platform.yml approved_uses), by an authority whose
+    scope covers the subscriber (London, or its own organisation). dp_present keeps only these rows
+    for a subscriber whose `is_filtered_by_use` is true (filter_presented_by_use enabled)."""
+    if defs is None:
+        defs, _ = load_definitions(root)
+    state = assurance.check(root, defs)
+    needs = load_platform(root).get("approved_uses") or {}
+    rows = []
+    for s in sorted(load_subscribers(root), key=lambda s: s["id"]):
+        for d in sorted(defs, key=lambda d: (d.id, d.version)):
+            for use in s.get("uses") or []:
+                level = state.level(d.id, d.version, use, s["id"])
+                if use in needs and level >= needs[use]:
+                    rows.append((s["id"], d.id, d.version, use, level))
+    return HEADER_SQL + _values_select(USE_FILTER_COLUMNS, rows)
+
+
+# --------------------------------------------------------------------------- #
 # models/generated/dp_value_sets.sql
 # --------------------------------------------------------------------------- #
 VALUE_SET_COLUMNS = [
@@ -630,6 +664,7 @@ def render_all(root: Path) -> dict[Path, str]:
     out[root / "docs/status-groups.md"] = render_group_doc(groups)
     out[root / "docs/catalogue.md"] = render_catalogue(defs, root)
     out[root / "models/generated/dp_assurance.sql"] = render_assurance(root, defs)
+    out[root / "models/generated/dp_use_filter.sql"] = render_use_filter(root, defs)
     value_sets, vs_errors = load_value_sets(root)
     if vs_errors:
         raise ValueError("Cannot generate: " + "; ".join(vs_errors))

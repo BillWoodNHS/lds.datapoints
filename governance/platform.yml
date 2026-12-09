@@ -29,3 +29,10 @@ release_requires_level:
   national: 2
   london: 2
   local: 1
+
+# filter_presented_by_use: when enabled, a subscriber that lists `uses` in governance/subscribers.yml
+# sees only phenotype versions with a current approval for one of them, at the level the use needs,
+# by an authority whose scope covers the subscriber (stage C3, OQ50). Off to begin with:
+# dp_use_filter is generated either way, so its effect can be reviewed before it is switched on.
+filter_presented_by_use:
+  enabled: false

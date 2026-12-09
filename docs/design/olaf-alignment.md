@@ -9,7 +9,7 @@ words for some of these and has nothing for others. This plan brings the reposit
 that a phenotype built here can be described, assured and catalogued in OLAF's terms without
 translation. [olaf-crosswalk.md](../olaf-crosswalk.md) is the glossary.
 
-Decisions taken: R23 to R40 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ45, OQ47.
+Decisions taken: R23 to R40 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ45, OQ47, OQ50.
 
 ## 1. Phenotypes and data points
 
@@ -163,8 +163,11 @@ and analysis at level 3 on aggregate evidence alone. Exploratory use is implied 
   under direct care, since it identifies individuals for intervention.
 - The uses and the minimum level each needs are `approved_uses` in `governance/platform.yml`.
   `dp_assurance` and the catalogue show every approval with its use.
-- Not built yet: each subscription may declare the uses it is permitted, and presented views then
-  filter on approved use behind a setting, off to begin with, with a worked example.
+- Filtering by use (stage C3, as built below): each subscriber may list the uses its data sharing
+  agreement permits (`uses` in `governance/subscribers.yml`, OQ50). With `filter_presented_by_use`
+  enabled (off to begin with), such a subscriber sees only phenotype versions with a current
+  approval for one of its uses, at the level the use needs, by an authority whose scope covers it.
+  `exploratory` admits every phenotype.
 
 ## 7. Minimum record
 
@@ -232,7 +235,7 @@ citations:
 | **B** (done) | Provenance and lifecycle: schema, folders by owner, scope, CODEOWNERS, pipelines, registry, canonical and presented columns. As built below | yes: schema, folders, two canonical and presented columns |
 | **C** (done, but filtering by use) | Assurance and approved use: authorities and records (R31, R32), the weakest-input rule, `dp_assurance` and the catalogue, the minimum level to release behind a setting. As built below. Filtering presented views by use, behind a setting, follows with its worked example | adds governance files |
 | **C2** (done) | Partner organisations (R33 to R38): organisations separate from subscribers, owners and authorities by organisation, GSTT receiving SEL's cut, opt-out of any visible phenotype. As built below | yes: governance files, rule 8, presented keys |
-| **C3** (next) | Filtering presented views by approved use, behind a setting, with its worked example | adds a setting |
+| **C3** (done) | Filtering presented views by approved use, behind a setting that starts off, with its worked example. As built below | adds a setting and a generated model |
 | **D** | Minimum record: schema fields including citations, required fields by level, catalogue pages, JSON export | tightens the schema |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
@@ -328,3 +331,22 @@ opt-out of a shared component (`tests/test_optout_hides_only_its_phenotype.sql`,
 type); GSTT seeing SEL's rows with the same keys (`tests/test_gstt_receives_sels_cut.sql`); keys
 following the key set (`tests/test_key_sets.sql`). Engine tests: `engine/tests/test_organisations.py`.
 The other expected-results seeds did not change.
+
+## Stage C3: as built
+
+| Piece | Where |
+| --- | --- |
+| A subscriber's permitted uses (`uses`, optional; NEL: `planning_and_analysis` as the worked example) | `governance/subscribers.yml`, checked against `approved_uses` |
+| The switch, off | `governance/platform.yml` `filter_presented_by_use` |
+| Per subscriber, the phenotype versions approved for one of its uses: use, level | `models/generated/dp_use_filter.sql` (`render_use_filter`), generated whether or not the switch is on, so its effect can be reviewed first |
+| Whether a subscriber is filtered (switch on and uses listed) | `dp_subscribers.is_filtered_by_use` |
+| The filter | `macros/dp_present.sql` (`use_filter` forces it on or off in tests) |
+
+A phenotype version counts for a use when it has a current approval (its logic unchanged) for that
+use at the level `approved_uses` sets, by an authority scoped to London or to the subscriber's own
+organisation, the same rule as the weakest input. An approval names a version, so a new version
+starts unapproved. Worked example: with the filter forced on, NEL sees only the four QOF diabetes
+phenotypes the London CDG approved at level 3 for planning and analysis
+(`seeds/expected/expected_nel_use_filter.csv`, `tests/test_use_filter_nel.sql`); its own
+constellation, approved at level 2 for exploratory use, drops out. Engine tests:
+`engine/tests/test_use_filter.py`. The other expected-results seeds did not change.

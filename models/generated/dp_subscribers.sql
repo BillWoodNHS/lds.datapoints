@@ -6,12 +6,13 @@ select
   cast(account_name as varchar) as account_name,
   cast(subscriber_name as varchar) as subscriber_name,
   cast(organisation_kind as varchar) as organisation_kind,
-  cast(github_team as varchar) as github_team
+  cast(github_team as varchar) as github_team,
+  cast(is_filtered_by_use as boolean) as is_filtered_by_use
 from (values
-  ('nel', 'NEL', 'london', 'NEL_ICB_ACCOUNT', 'North East London ICB', 'icb', 'lds-datapoints-nel'),
-  ('ncl', 'NCL', 'london', 'NCL_ICB_ACCOUNT', 'North Central London ICB', 'icb', 'lds-datapoints-ncl'),
-  ('nwl', 'NWL', 'london', 'NWL_ICB_ACCOUNT', 'North West London ICB', 'icb', 'lds-datapoints-nwl'),
-  ('sel', 'SEL', 'london', 'SEL_ICB_ACCOUNT', 'South East London ICB', 'icb', 'lds-datapoints-sel'),
-  ('swl', 'SWL', 'london', 'SWL_ICB_ACCOUNT', 'South West London ICB', 'icb', 'lds-datapoints-swl'),
-  ('gstt', 'SEL', 'london', 'GSTT_ACCOUNT', 'Guy''s and St Thomas'' NHS Foundation Trust', 'provider', 'lds-datapoints-gstt')
-) as t(subscriber_id, commissioner_id, key_set, account_name, subscriber_name, organisation_kind, github_team)
+  ('nel', 'NEL', 'london', 'NEL_ICB_ACCOUNT', 'North East London ICB', 'icb', 'lds-datapoints-nel', false),
+  ('ncl', 'NCL', 'london', 'NCL_ICB_ACCOUNT', 'North Central London ICB', 'icb', 'lds-datapoints-ncl', false),
+  ('nwl', 'NWL', 'london', 'NWL_ICB_ACCOUNT', 'North West London ICB', 'icb', 'lds-datapoints-nwl', false),
+  ('sel', 'SEL', 'london', 'SEL_ICB_ACCOUNT', 'South East London ICB', 'icb', 'lds-datapoints-sel', false),
+  ('swl', 'SWL', 'london', 'SWL_ICB_ACCOUNT', 'South West London ICB', 'icb', 'lds-datapoints-swl', false),
+  ('gstt', 'SEL', 'london', 'GSTT_ACCOUNT', 'Guy''s and St Thomas'' NHS Foundation Trust', 'provider', 'lds-datapoints-gstt', false)
+) as t(subscriber_id, commissioner_id, key_set, account_name, subscriber_name, organisation_kind, github_team, is_filtered_by_use)

@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft202012Validator
 
-from .registry import SHARED_OWNER, load_subscribers
+from .registry import SHARED_OWNER, load_platform, load_subscribers
 
 ORGANISATIONS_FILE = "governance/organisations.yml"
 SUBSCRIBERS_FILE = "governance/subscribers.yml"
@@ -72,6 +72,7 @@ _SUBSCRIBER_SCHEMA = Draft202012Validator(
             "key_set": {"type": "string", "pattern": _SLUG},
             "commissioner_id": {"type": "string", "minLength": 1},
             "accounts": {"type": "array", "items": {"type": "string"}},
+            "uses": {"type": "array", "uniqueItems": True, "items": {"type": "string", "pattern": _SLUG}},
         },
     }
 )
@@ -142,6 +143,7 @@ def check_subscribers(root: Path, orgs: dict[str, Organisation]) -> list[str]:
     """Every subscriber is an organisation, listed once, with a cut, accounts and a key set."""
     errs: list[str] = []
     seen: set[str] = set()
+    uses = load_platform(root).get("approved_uses") or {}
     for s in load_subscribers(root):
         where = f"{SUBSCRIBERS_FILE}: {s.get('id', '?')}"
         problems = _schema_errors(where, _SUBSCRIBER_SCHEMA, s)
@@ -153,4 +155,7 @@ def check_subscribers(root: Path, orgs: dict[str, Organisation]) -> list[str]:
         seen.add(s["id"])
         if orgs and s["id"] not in orgs:
             errs.append(f"{where}: '{s['id']}' is not an organisation ({ORGANISATIONS_FILE})")
+        for use in s.get("uses") or []:
+            if use not in uses:
+                errs.append(f"{where}: use '{use}' is not in governance/platform.yml approved_uses")
     return errs

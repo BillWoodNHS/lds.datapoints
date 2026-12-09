@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- OLAF alignment, stage C3: presented views filtered by approved use, behind
+  `filter_presented_by_use` in `governance/platform.yml` (off). A subscriber may list the uses its
+  data sharing agreement permits (`uses` in `governance/subscribers.yml`; NEL lists
+  `planning_and_analysis` as the worked example). New generated model `dp_use_filter`: per
+  subscriber, the phenotype versions with a current approval for one of its uses, at the level the
+  use needs, by an authority scoped to London or the subscriber. `dp_subscribers` gains
+  `is_filtered_by_use`; `dp_present` applies the filter when it is true. Worked example with the
+  filter forced on: NEL sees the four QOF diabetes phenotypes only. New open question OQ50 (who sets
+  permitted uses). Expected results otherwise unchanged.
 - **Breaking:** OLAF alignment, stage C2: partner organisations (R33 to R40). New
   `governance/organisations.yml` (id, kind, parent ICB, ODS/ONS/local codes as placeholders, team):
   any organisation may own phenotypes (`provenance_owners` `local: organisations`, dbt groups

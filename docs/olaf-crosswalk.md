@@ -45,7 +45,7 @@ them apart: where an asset is held does not set its level.
 | Layer | none | `olaf_layer` in the registry and catalogue, worked out from `type` |
 | Provenance: national, London, local, draft | `class: certified \| local` and the `certified/` folder | `provenance: national \| london \| local`: the level at which the specification is adopted. OLAF's "draft" provenance is `lifecycle: draft` (R24). Folders follow the owner instead (R28) |
 | Assurance level: 1 Draft, 2 Published for reuse, 3 Approved for named use, 4 OneLondon Certified | none | Records by approving authority in `governance/assurance/<authority>/` (R31, R32), tied to the logic by a hash; weakest input applies; `dp_assurance` and the catalogue show them. No record: level 1 |
-| Approved use: exploratory only, planning and analysis, direct care | none | A set of uses, each approval with its own level, evidence and conditions; uses and the level each needs in `governance/platform.yml` (OQ39). Filtering presented views by use: not built |
+| Approved use: exploratory only, planning and analysis, direct care | none | A set of uses, each approval with its own level, evidence and conditions; uses and the level each needs in `governance/platform.yml` (OQ39). Each subscriber may list the uses it is permitted; presented views filter on them when `filter_presented_by_use` is on (off to begin with) |
 
 The lifecycle of a phenotype version is separate again:
 

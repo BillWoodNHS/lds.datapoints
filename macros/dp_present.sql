@@ -12,7 +12,10 @@
        when the relationship ended before the point's own end. The canonical record is unchanged.
     6. replaces the core pseudonym with the key of the subscriber's key set (R39): subscribers in one
        set receive the same keys; a subscriber moved to its own set receives its own.
-  `subscriber` (a SQL expression) and `apply_optouts` are for tests: the models use the defaults.
+    7. with filter_presented_by_use enabled, for a subscriber that lists uses: keeps only phenotype
+       versions in dp_use_filter, those approved for one of its uses (stage C3).
+  `subscriber` (a SQL expression), `apply_optouts` and `use_filter` (true or false forces the use
+  filter on or off) are for tests: the models use the defaults.
   lineage_evidence is not presented (decision pending, docs/known-gaps.md).
 #}
 
@@ -31,14 +34,15 @@
   md5(cast({{ expr }} as varchar) || '|' || {{ key_set_expr }} || '|' || '{{ var("dp_key_salt") }}')
 {% endmacro %}
 
-{% macro dp_present(type, stream, subscriber=none, apply_optouts=true) %}
+{% macro dp_present(type, stream, subscriber=none, apply_optouts=true, use_filter=none) %}
 {%- set who = subscriber if subscriber is not none else dp_current_subscriber() -%}
+{%- set filtered = 'sub.is_filtered_by_use' if use_filter is none else ('true' if use_filter else 'false') -%}
 {%- set suffix = '' if stream == 'prod' else '_uat' -%}
 {%- set bound = dp_visibility_bound(type) -%}
 {%- set skip = ['entity_key', 'lineage_evidence'] + (['presumed_end', 'end_reason'] if type == 'status' else []) -%}
 
 with sub as (
-  select distinct subscriber_id, commissioner_id, key_set
+  select distinct subscriber_id, commissioner_id, key_set, is_filtered_by_use
   from {{ ref('dp_subscribers') }}
   where subscriber_id = {{ who }}
 ),
@@ -75,4 +79,13 @@ cross join sub
 where c.definition_visibility = 'visible'
   and {{ bound | replace('measured_at', 'c.measured_at') | replace('presumed_start', 'c.presumed_start') | replace('start_date', 'c.start_date') | replace('window_end', 'c.window_end') | replace('valid_from', 'c.valid_from') }} <= e.last_end
   and c.data_point_id not in (select data_point_id from optouts)
+  and (
+    not {{ filtered }}
+    or exists (
+      select 1 from {{ ref('dp_use_filter') }} f
+      where f.subscriber_id = sub.subscriber_id
+        and f.data_point_id = c.data_point_id
+        and f.definition_version = c.definition_version
+    )
+  )
 {% endmacro %}
