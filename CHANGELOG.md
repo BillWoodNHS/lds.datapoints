@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Decisions R39 (one shared set of keys for every subscriber to begin with, each movable to its own
+  later) and R40 (an opt-out hides only that phenotype's rows). R37 stands: the reversed opt-out rule
+  was the owner's own.
 - Decisions R34 to R38: organisations separate from subscribers; GSTT receives SEL's cut; an
   organisation's approval covers itself; any visible phenotype may be opted out of (reverses the
   briefing's settled rule 8); level 4 replication counts ICBs. Open questions OQ47 to OQ49. Stage C2

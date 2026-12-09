@@ -45,8 +45,6 @@ are in [known-gaps.md](known-gaps.md).
 | OQ44 | **A form for approvers:** non-technical approvers need a way to record an approval without an IDE or editing YAML (for example a web form that opens the pull request `dpengine approve` would write). | Not built; approvers delegate entry to a technical user, named in `recorded_by` (R31) | OLAF alignment, Dec 2026 |
 | OQ45 | **The repository's licence:** it is AGPL-3.0. Is that right for phenotype definitions shared across London and with OLAF, or should definitions and records carry a separate licence (for example OGL or CC BY)? Needs IG or legal review. | AGPL-3.0 for everything | OLAF alignment, Dec 2026 |
 | OQ47 | **Organisation codes:** does every organisation carry an external code, and from which assigning authority (ODS, ONS, or a local code assigned by LDS)? | Proposed: required, a list of `{system: ods \| ons \| local, code}`, ODS where one exists; the short `id` stays the key for folders and ids (design/olaf-alignment.md, stage C2) | OLAF alignment, Dec 2026 |
-| OQ48 | Does GSTT receive the same pseudonymised keys as SEL ICB (so the two can link records), or its own? | Its own: keys are remapped per subscriber | R35, Dec 2026 |
-| OQ49 | When a subscriber opts out of a phenotype that others are built from (for example `demographics.deceased`, which drives departure closure), does the opt-out hide only that phenotype's rows, leaving closure and dependent phenotypes as they are? | Proposed: only its rows | R37, Dec 2026 |
 
 ## Resolved
 
@@ -88,5 +86,7 @@ are in [known-gaps.md](known-gaps.md).
 | R34 | Partner organisations are a list of their own, separate from subscribers: an organisation can own phenotypes and hold approving authorities without receiving data. | 2026-12-09 |
 | R35 | Only ICBs receive data, with one exception: GSTT receives the same cut as SEL ICB (the same entitlement, under its own subscription and opt-outs). | 2026-12-09 |
 | R36 | An organisation's approval covers that organisation only; its own governance body may approve at level 3 for its own use, as an ICB's CDG does for its ICB. | 2026-12-09 |
-| R37 | **Reverses a settled decision** (briefing, "Opt-outs apply to local definitions only"; was R4-era rule 8): a subscriber may opt out of any phenotype whose data points would be visible to it, shared ones included. Everything is visible by default; opting out is the subscriber's choice, in its own file. | 2026-12-09 |
+| R37 | **Reverses a settled decision**, the owner's own (briefing, "Opt-outs apply to local definitions only"; was R4-era rule 8): a subscriber may opt out of any phenotype whose data points would be visible to it, shared ones included. Everything is visible by default; opting out is the subscriber's choice, in its own file. | 2026-12-09 |
 | R38 | Level 4 needs replication in at least two ICBs (not any two organisations). | 2026-12-09 |
+| R39 | Keys (OQ48): every subscriber receives the same pseudonymised keys to begin with (as now on the platform), GSTT included. Later each subscriber can be moved to its own keys independently. Built as a key set per subscriber in `governance/subscribers.yml`: subscribers in one set share keys; giving a subscriber its own set moves it to its own keys. The repo's placeholder remap, which made keys differ per subscriber, changes to follow this (stage C2). | 2026-12-09 |
+| R40 | An opt-out hides only that phenotype's own rows for that subscriber (OQ49): departure closure and phenotypes built from it are unchanged. | 2026-12-09 |

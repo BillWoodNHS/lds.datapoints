@@ -9,7 +9,7 @@ words for some of these and has nothing for others. This plan brings the reposit
 that a phenotype built here can be described, assured and catalogued in OLAF's terms without
 translation. [olaf-crosswalk.md](../olaf-crosswalk.md) is the glossary.
 
-Decisions taken: R23 to R38 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ45, OQ47 to OQ49.
+Decisions taken: R23 to R40 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ45, OQ47.
 
 ## 1. Phenotypes and data points
 
@@ -284,15 +284,15 @@ expected-results seeds did not change.
 
 ## Stage C2: work list (partner organisations)
 
-Decisions R33 to R38; proposed defaults for OQ47 to OQ49. Built without migration (R30).
+Decisions R33 to R40; proposed default for OQ47. Built without migration (R30).
 
 1. `governance/organisations.yml`: `id` (short, stable: folders, phenotype ids, scopes), `name`,
    `kind` (a configured list: `icb`, `provider`, `pcn`, `academic`, `national_body`, `lds`),
    `parent` (the ICB it sits in, optional), `codes` (OQ47: `{system: ods | ons | local, code}`,
    placeholders until confirmed), `github_team`. `lds` is an organisation.
 2. `governance/subscribers.yml`: each subscriber names its `organisation` and the cut it receives
-   (`commissioner_id`). GSTT is added with SEL's cut (R35), its own placeholder account and its own
-   keys (OQ48). Only ICBs and GSTT subscribe; the validator checks a subscriber is an organisation.
+   (`commissioner_id`). GSTT is added with SEL's cut (R35), its own placeholder account, and SEL's
+   keys for now (R39). Only ICBs and GSTT subscribe; the validator checks a subscriber is an organisation.
 3. Owners are organisations: folders, `owner:<org>` scopes, CODEOWNERS, `provenance_owners`
    (`local: organisations` instead of `subscribers`), value sets and status groups. A worked example
    phenotype owned by a provider (placeholder `gstt`).
@@ -302,7 +302,11 @@ Decisions R33 to R38; proposed defaults for OQ47 to OQ49. Built without migratio
 5. Opt-outs (R37): a subscriber may exclude any phenotype visible to it. The validator drops the
    "local only" rule; `tests/test_shared_cannot_be_hidden_by_optout.sql` becomes a test that a shared
    phenotype opted out by one subscriber stays visible to the others; an opt-out hides only that
-   phenotype's rows (OQ49). Briefing, CLAUDE.md rule 8, principles and the authoring guide change
+   phenotype's rows (R40). Briefing, CLAUDE.md rule 8, principles and the authoring guide change
    with it.
-6. Tests first (`engine/tests/test_organisations.py`), expected-results seeds for GSTT's presented
+6. Keys (R39): `key_set` per subscriber in `governance/subscribers.yml`, one shared set to begin
+   with; `dp_remap_key` hashes the key set, not the subscriber, so subscribers in one set receive
+   the same keys. Moving a subscriber to its own set gives it its own keys. A test shows SEL and GSTT
+   matching while shared and differing once GSTT has its own set.
+7. Tests first (`engine/tests/test_organisations.py`), expected-results seeds for GSTT's presented
    views and a SEL opt-out of a shared phenotype, docs, `make ci`, CHANGELOG.
