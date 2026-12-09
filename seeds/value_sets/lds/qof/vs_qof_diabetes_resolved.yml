@@ -1,0 +1,15 @@
+version: 2
+
+seeds:
+  - name: vs_qof_diabetes_resolved
+    description: "Diabetes resolved codes. SYNTHETIC example: one code, not the QOF cluster."
+    config:
+      meta:
+        value_set:
+          id: qof.diabetes_resolved
+          provenance: national
+          definition_authority: nhs_england
+          owner: lds
+          code_system: snomed
+          versions:
+            - {version: "1", source: "Synthetic example (placeholder for the QOF business rules cluster)"}

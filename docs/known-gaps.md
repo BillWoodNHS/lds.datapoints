@@ -4,6 +4,12 @@ Verified on DuckDB with synthetic data: validation, generation, full `dbt build`
 
 NOT verified: anything on Snowflake (the recursive CTE in `dp_resolve_status_steps`, used only by points that need it, and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
 
+Snowflake checks to run by hand, once an environment is named: `scripts/snowflake-checks/`. Each is
+self-contained (inline data, no tables or grants) and says what result to expect.
+`use_filter_exists_in_or.sql` asks whether the use filter in `macros/dp_present.sql` (a correlated
+`exists` inside an `or`) compiles on Snowflake (OQ51); `engine/tests/test_snowflake_checks.py` keeps
+it valid on DuckDB.
+
 Not built: the `partner-quorum` check, the old-against-new `comparison-report`, a `lineage-check` of evidence-set structure, the least-privilege Snowflake build role, the PR sandbox on Snowflake (docs/open-questions.md OQ2).
 
 Guards (`engine/dpengine/guards.py`) are lexical, not a SQL parser: they err towards rejecting, and they are defence in depth behind the build role, which does not exist yet.
@@ -14,7 +20,7 @@ Choices made that need a decision:
 1. Visibility bound date per type (contracts.yml): status uses `presumed_start`, measurement `measured_at`, relational `start_date`, accounting `window_end`, constellation `valid_from`. A point is visible when that date is on or before the end of the patient's relationship to the commissioner.
 2. Departure closure uses the LAST departure (maximum end date of the relationship), for status points only.
 3. `lineage_evidence` is not exposed in presented views.
-4. Per-subscriber key remap is a salted-hash placeholder (`dp_remap_key`), not the production mapping.
+4. The key remap is a salted-hash placeholder (`dp_remap_key`), one key per key set (R39), not the production mapping table.
 5. Convergence lineage lists every component period that overlaps an output period, including ones not needed to establish it.
 6. The PMI is built from canonical (not per-subscriber); a presented PMI overlay is not built.
 7. Research (SDE) account entitlement is not modelled.
@@ -55,3 +61,9 @@ Status resolution (docs/design/status-endings.md), as built in v0. Choices that 
     why it holds in general is in section 8.1, not a formal proof.
 22. `tests/test_status_event_depth.sql` still counts every event, so it is conservative for points
     that use `single_pass` (no recursion) or `collapsed` (one step per run of repeated values).
+
+Pinned value sets on the stage B pull request: `dpengine scope --base` compares pinned value set
+versions with the base branch, finding pins by `lifecycle: released`. Before stage B the base used
+`stage`, so against it the check finds no pins and passes without checking. On the OLAF alignment
+branch the value set CSVs only moved (`certified/` to `lds/`), so nothing slipped through; once it
+is merged the check works again.

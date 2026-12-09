@@ -16,9 +16,9 @@ select
   relationship_type,
   start_date,
   end_date,
-  'certified' as definition_class,
+  'national' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('pds_registered_practice') }}

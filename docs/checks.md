@@ -17,7 +17,7 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | --- | --- | --- | --- |
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
 | `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up) | |
-| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path, domain and owner (`certified/<domain>/`, `local/<icb>/<domain>/`), `supersedes` (certified only, naming existing local definitions), no hand-written convergence SQL, value sets (file shape, folder, owner, versions; `terminology` pins equal the `dp_value_set()` calls and respect class and ownership), status groups (schema, folder, owner, values named by rules, one rule per transition, remaps that agree with the group's own rules; a warning for a value nothing can follow) and status resolution settings (assertion mode, `ended_by` ownership and type, terminal groups, `pooled` components in one group, per-value convergence of multi-value groups, the death point), one active version, convergence and constellation references, opt-outs, and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
+| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no hand-written convergence SQL, value sets (file shape, folder, owner (an organisation), versions; `terminology` pins equal the `dp_value_set()` calls and respect ownership; value set provenance), status groups (schema, folder, owner, values named by rules, one rule per transition, remaps that agree with the group's own rules; a warning for a value nothing can follow) and status resolution settings (assertion mode, `ended_by` ownership and type, terminal groups, `pooled` components in one group, per-value convergence of multi-value groups, the death point), one released version, convergence and constellation references, lifecycle reads (a phenotype reads only inputs built where it is built; nothing built reads a retired one), organisations, subscribers (each an organisation, with a cut and a key set) and owners (each an organisation), opt-outs (the subscriber and phenotype exist), approval records (authority, level, use, scope, content hash; the weakest input), the minimum record each version's assurance level needs (`minimum_record`), citations (publisher, fidelity, `modifications` unless as published), `variant_of`, no email in `contact_role`, the definition authority's level against the provenance (`definition_levels`; a warning for a national phenotype with no national-fidelity citation, and for a past `review_by`), and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
@@ -75,16 +75,19 @@ It needs no GitHub teams, so it works before the teams are connected.
 
 | Scope | Paths |
 | --- | --- |
-| `local:<icb>` | `models/definitions/local/<icb>/**`, `seeds/value_sets/local/<icb>/**`, `status_groups/local/<icb>/**` |
-| `subscription:<icb>` | `governance/subscriptions/<icb>.yml` |
-| `certified` | `models/definitions/certified/**`, `seeds/value_sets/certified/**`, `status_groups/certified/**` |
-| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**`, `tests/generated/**`, `docs/catalogue.md`, `docs/status-groups.md` (not owned) |
+| `owner:<org>` | `models/definitions/<org>/**`, `seeds/value_sets/<org>/**`, `status_groups/<org>/**`: a partner organisation's (an ICB, a provider, ...) |
+| `subscription:<subscriber>` | `governance/subscriptions/<subscriber>.yml` |
+| `owner:lds` | `models/definitions/lds/**`, `seeds/value_sets/lds/**`, `status_groups/lds/**` |
+| `approval:<authority>` | `governance/assurance/<authority>/**`: one approving authority's records (R31) |
+| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**`, `tests/generated/**`, `docs/catalogue.md`, `docs/status-groups.md`, `docs/phenotypes/**` (not owned) |
 | `platform` | everything else |
 
-Fails when a change touches more than one ICB, mixes an ICB's files with platform files, or carries
-a subscription change with anything but that ICB's local definitions. Allowed: one ICB's
-definitions with its own subscription file; local plus certified (a promotion); platform plus
-certified (an engine change with its worked examples). A `CHANGELOG.md` line is required.
+Fails when a change touches more than one partner organisation, mixes an organisation's files with platform files, or carries
+a subscription change with anything but that organisation's phenotypes. Allowed: one organisation's phenotypes with
+its own subscription file; an ICB's plus LDS-owned (an adoption by LDS); platform plus LDS-owned
+(an engine change with its worked examples). An approval travels alone (with generated files and a
+`CHANGELOG.md` line), never with the logic it approves, another authority's records or platform
+files. A `CHANGELOG.md` line is required.
 
 A platform-wide change that has to touch partner files (a lint or contract change applied to every
 definition, as in the first hardening change) fails `scope` by design. Merge it through the

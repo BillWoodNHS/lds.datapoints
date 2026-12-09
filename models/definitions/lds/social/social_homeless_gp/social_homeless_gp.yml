@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: social_homeless_gp
+    description: "Homeless while it keeps being recorded: expires 365 days after the last record."
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: social.homeless.gp
+          type: status
+          provenance: london
+          owner: lds
+          name: "Homeless (GP records)"
+          purpose: "Homelessness recorded in GP records, lasting while it keeps being recorded: expires 365 days after the last record."
+          version: 1
+          lifecycle: released
+          role: standalone
+          visibility: visible
+          sources: [olids.observation]
+          terminology:
+            - {value_set: social.homeless, version: "1"}
+          status:
+            group: social.homeless
+            mode: assertions
+            expiry: {days: 365, from: last_evidence}
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

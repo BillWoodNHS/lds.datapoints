@@ -19,9 +19,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('demographics_deceased') }}
@@ -46,9 +46,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('demographics_deceased_apc__periods') }}
@@ -73,9 +73,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('demographics_deceased_civil_registration__periods') }}
@@ -100,9 +100,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('demographics_deceased_ecds__periods') }}
@@ -127,9 +127,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('demographics_deceased_gp__periods') }}
@@ -154,9 +154,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('demographics_deceased_pds__periods') }}
@@ -181,9 +181,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('lifestyle_smoking') }}
@@ -208,9 +208,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('lifestyle_smoking_csds__periods') }}
@@ -235,9 +235,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('lifestyle_smoking_gp__periods') }}
@@ -262,9 +262,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('lifestyle_smoking_mhsds__periods') }}
@@ -289,9 +289,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('maternity_pregnancy_gp__periods') }}
@@ -316,9 +316,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('maternity_pregnancy_outcome_gp__periods') }}
@@ -343,9 +343,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'national' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('qof_diabetes_css') }}
@@ -370,9 +370,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'national' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('qof_diabetes_gp') }}
@@ -397,9 +397,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'national' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('qof_diabetes_register') }}
@@ -424,9 +424,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'national' as definition_provenance,
   'lds' as definition_owner,
-  'uat' as definition_stage,
+  'uat' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('qof_diabetes_register_all') }}
@@ -451,9 +451,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'national' as definition_provenance,
   'lds' as definition_owner,
-  'uat' as definition_stage,
+  'uat' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('qof_diabetes_register_min2') }}
@@ -478,9 +478,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'national' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('qof_diabetes_sus') }}
@@ -505,9 +505,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('renal_ckd_register') }}
@@ -532,9 +532,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('renal_ckd_register_apc__periods') }}
@@ -559,9 +559,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('renal_ckd_register_gp__periods') }}
@@ -586,9 +586,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('renal_ckd_register_corroborated') }}
@@ -613,9 +613,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('renal_ckd_stage') }}
@@ -640,9 +640,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('renal_ckd_stage_csds__periods') }}
@@ -667,9 +667,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'component' as definition_role,
   'visible' as definition_visibility
 from {{ ref('renal_ckd_stage_gp__periods') }}
@@ -694,9 +694,9 @@ select
   presumed_end,
   end_reason,
   has_quality_flags,
-  'certified' as definition_class,
+  'london' as definition_provenance,
   'lds' as definition_owner,
-  'certified' as definition_stage,
+  'released' as definition_lifecycle,
   'standalone' as definition_role,
   'visible' as definition_visibility
 from {{ ref('social_homeless_gp__periods') }}

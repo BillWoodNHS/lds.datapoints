@@ -1,8 +1,14 @@
 # governance/: notes for agents
 
-- `subscriptions/<icb>.yml` belongs to that ICB alone. Change only the file of the ICB you are
-  working for, and only to exclude **local** definitions owned by another ICB; certified
-  definitions cannot be excluded (`dpengine validate` and a dbt test check both).
+- `subscriptions/<subscriber>.yml` belongs to that subscriber alone. Change only the file of the
+  subscriber you are working for. It may exclude any phenotype (R37); the exclusion hides only that
+  phenotype's rows for that subscriber (R40), checked by `tests/test_optout_hides_only_its_phenotype.sql`.
+- `organisations.yml` lists partner organisations (owners and authority holders, R34);
+  `subscribers.yml` the organisations that receive data, their cut, key set and permitted uses (R35, R39, OQ50);
+  `authorities.yml` the approving authorities. Codes and team names are placeholders.
+- `platform.yml` holds `death_point`, `definition_levels` (the provenance each kind of organisation
+  implies as a definition authority), the minimum record, citation values and approved uses
+  (placeholders in `docs/placeholders.md`).
 - `subscribers.yml` and `quorum.yml` are platform files (LDS data engineering). Their account
   names, commissioner ids and team names are placeholders (`docs/placeholders.md`): do not replace
   them with real values without the owner's sign-off, and never with real Snowflake account

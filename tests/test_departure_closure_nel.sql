@@ -5,8 +5,9 @@ with actual as (
   select {{ cols }} from {{ ref('dp_status') }} where data_point_id = 'qof.diabetes.register'
 ),
 expected as (
-  select {{ dp_remap_key('entity_key', "'nel'") }} as entity_key, presumed_start, presumed_end, end_reason
-  from {{ ref('expected_nel_register_presented') }}
+  select {{ dp_remap_key('e.entity_key', 'k.key_set') }} as entity_key, presumed_start, presumed_end, end_reason
+  from {{ ref('expected_nel_register_presented') }} e
+  cross join (select distinct key_set from {{ ref('dp_subscribers') }} where subscriber_id = 'nel') k
 ),
 a_minus_e as (select {{ cols }} from actual except select {{ cols }} from expected),
 e_minus_a as (select {{ cols }} from expected except select {{ cols }} from actual)

@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: qof_diabetes_sus
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: qof.diabetes.sus
+          type: status
+          provenance: national
+          owner: lds
+          name: "Diabetes (hospital spells, SUS)"
+          purpose: "Diabetes evidenced by a hospital spell with an E10 to E14 primary diagnosis (SUS), as a component of the diabetes register."
+          intended_users: "ICB and LDS analysts for population health planning; a component of the diabetes register."
+          coverage: "Admitted patient care spells in SUS with an ICD-10 E10 to E14 primary diagnosis."
+          contact_role: "LDS data points stewards"
+          limitations: "Hospital coding finds people the GP register may not; a spell alone may not reflect a confirmed diagnosis."
+          effective_from: '2026-12-01'
+          review_by: '2027-12-01'
+          definition_authority: nhs_england
+          citations:
+            - publisher: nhs_england
+              citation: "Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm)"
+              fidelity: adapted
+              modifications: "Uses hospital (SUS) evidence, which the QOF rules do not: ICD-10 E10 to E14 primary diagnosis."
+          version: 1
+          lifecycle: released
+          role: component
+          visibility: visible   # visible | hidden (hidden: building block only)
+          sources: [sus.apc_spells]
+          status:
+            group: diabetes
+            contesting_groups: [diabetes]
+            expiry_days: null
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

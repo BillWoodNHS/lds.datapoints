@@ -5,10 +5,10 @@
   "required": [
     "id",
     "type",
-    "class",
+    "provenance",
     "owner",
     "version",
-    "stage"
+    "lifecycle"
   ],
   "additionalProperties": false,
   "properties": {
@@ -26,11 +26,13 @@
         "convergence"
       ]
     },
-    "class": {
+    "provenance": {
       "enum": [
-        "local",
-        "certified"
-      ]
+        "national",
+        "london",
+        "local"
+      ],
+      "description": "OLAF provenance: the level of the body responsible for the definition: national (prescribed nationally), london (defined across London) or local (defined by one organisation) (docs/olaf-crosswalk.md). Which owners may hold which is set in governance/platform.yml."
     },
     "owner": {
       "type": "string",
@@ -40,13 +42,14 @@
       "type": "integer",
       "minimum": 1
     },
-    "stage": {
+    "lifecycle": {
       "enum": [
+        "draft",
         "uat",
-        "local",
-        "certified",
-        "deprecated"
-      ]
+        "released",
+        "retired"
+      ],
+      "description": "draft: built on dev and in PR checks only; uat: the UAT stream; released: production and UAT; retired: not built."
     },
     "role": {
       "enum": [
@@ -274,6 +277,97 @@
           }
         }
       }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Minimum record: a short human name."
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Minimum record: what it identifies and why it exists."
+    },
+    "intended_users": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Minimum record: who it is for."
+    },
+    "coverage": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Minimum record (OLAF 'scope'): the population, settings and period it covers, and what it leaves out."
+    },
+    "contact_role": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Minimum record: a team or role to contact, never a person's email (the repository is public)."
+    },
+    "limitations": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Minimum record: known limitations."
+    },
+    "variant_of": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "description": "Minimum record: the phenotype this is a local variant of."
+    },
+    "effective_from": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Minimum record: when this version takes effect."
+    },
+    "review_by": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Minimum record: when it should be reviewed; validate warns once past."
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Minimum record: licence and reuse conditions; defaults to governance/platform.yml default_licence."
+    },
+    "definition_authority": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "The organisation responsible for the definition (governance/organisations.yml); defaults to the owner. Its level must match provenance."
+    },
+    "citations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "publisher",
+          "citation",
+          "fidelity"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "publisher": {
+            "type": "string"
+          },
+          "citation": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string"
+          },
+          "fidelity": {
+            "type": "string"
+          },
+          "modifications": {
+            "type": "string",
+            "minLength": 1
+          },
+          "licence": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Published sources (R29): publisher and fidelity values are configured in governance/platform.yml."
     }
   },
   "allOf": [
@@ -371,52 +465,6 @@
                 "output"
               ]
             }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "class": {
-            "const": "local"
-          }
-        },
-        "required": [
-          "class"
-        ]
-      },
-      "then": {
-        "properties": {
-          "stage": {
-            "enum": [
-              "uat",
-              "local",
-              "deprecated"
-            ]
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "class": {
-            "const": "certified"
-          }
-        },
-        "required": [
-          "class"
-        ]
-      },
-      "then": {
-        "properties": {
-          "stage": {
-            "enum": [
-              "uat",
-              "certified",
-              "deprecated"
-            ]
           }
         }
       }

@@ -1,4 +1,4 @@
-# Production release: builds the prod stream (local + certified definitions) after approval.
+# Production release: builds the prod stream (released phenotypes) after approval.
 # The 'datapoints-prod' ADO Environment must be configured with one approval check per partner team and
 # "All approvers must approve" (Environment > Approvals and checks). Moving to GitHub Actions later means chained
 # per-ICB environments plus the partner-quorum check, because GitHub environments approve on any-one.

@@ -1,4 +1,4 @@
-certified: ["models/definitions/certified/**"]
-local: ["models/definitions/local/**"]
+lds: ["models/definitions/lds/**", "seeds/value_sets/lds/**", "status_groups/lds/**"]
+icb: ["models/definitions/*/**", "seeds/value_sets/*/**", "status_groups/*/**", "!models/definitions/lds/**", "!seeds/value_sets/lds/**", "!status_groups/lds/**"]
 engine: ["engine/**", "macros/**"]
 governance: ["governance/**", ".github/**", "azure-pipelines/**"]

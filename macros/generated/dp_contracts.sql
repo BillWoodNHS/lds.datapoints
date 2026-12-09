@@ -8,7 +8,7 @@
 {% endmacro %}
 
 {% macro dp_metadata_columns() %}
-  {{ return(['definition_class', 'definition_owner', 'definition_stage', 'definition_role', 'definition_visibility']) }}
+  {{ return(['definition_provenance', 'definition_owner', 'definition_lifecycle', 'definition_role', 'definition_visibility']) }}
 {% endmacro %}
 
 {% macro dp_visibility_bound(type) %}

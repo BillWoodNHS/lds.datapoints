@@ -13,23 +13,25 @@ If you use Claude Code, it reads `CLAUDE.md` and `models/definitions/CLAUDE.md`.
 
 ## Add or change a definition
 
-1. For a certified definition (optional for local), raise an issue with the "Propose a data point
-   definition" form.
+1. For a phenotype LDS will own for every subscriber (optional for an ICB's own), raise an issue
+   with the "Propose a phenotype" form.
 2. Branch as `dp/<owner>/<name>`, then scaffold:
-   `dpengine new-definition --type status --class local --owner <icb> --id <icb>.<name>`.
+   `dpengine new-definition --type status --owner <icb> --id <icb>.<domain>.<name>`. It starts as
+   `lifecycle: draft` with `provenance: local`.
 3. Write the SQL (sources via `source()`, other data points via `ref()`) and fill in `meta.dp`.
    See `docs/authoring-guide.md`, and `docs/checks.md` for what CI rejects.
 4. `make generate && make ci`, and add a line to `CHANGELOG.md`.
-5. Open a pull request and fill in the template. A new local definition may start at stage `uat`
-   (UAT stream only) or `local` (production). Promotion to `certified` is a separate reviewed change.
+5. Open a pull request and fill in the template. A `draft` builds only on your machine and in PR
+   checks; move it to `uat` (UAT stream) and then `released` (production) with reviewed changes.
+   Adoption for London is a new LDS-owned phenotype that `supersedes` yours.
 6. Changing the rules of an existing definition: add a new version (new model `_vN`,
-   `version: N`, stage `uat`) and attach the old-against-new comparison.
+   `version: N`, lifecycle `uat`) and attach the old-against-new comparison.
 
 **One owner per pull request.** Change one ICB's folder (and, if needed, its own subscription
-file), or certified definitions, or platform files: never a mix. `make scope` checks this.
+file), or LDS-owned phenotypes, or platform files: never a mix. `make scope` checks this.
 
 ## Review
 
-Local definitions need the owning ICB's team and LDS data engineering; certified definitions need
+An ICB's phenotypes need the owning ICB's team and LDS data engineering; LDS-owned phenotypes need
 every partner team (`partner-quorum`, not built yet). Team names are placeholders until the
 repository is in its organisation. See `docs/governance-setup.md`.

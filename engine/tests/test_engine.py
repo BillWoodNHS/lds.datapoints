@@ -54,15 +54,6 @@ def _find(project: Path, name: str) -> Path:
     return next(project.rglob(name))
 
 
-def test_certified_cannot_be_opted_out(project):
-    _edit(
-        project / "governance/subscriptions/sel.yml",
-        "nel.segmentation.diabetes_frequent_ae",
-        "qof.diabetes.register",
-    )
-    assert any("certified" in e for e in validate_project(project))
-
-
 def test_wrong_column_order_or_type_is_rejected(project):
     _edit(
         _find(project, "clinical_body_weight.yml"),
@@ -87,13 +78,13 @@ def test_convergence_component_must_exist(project):
     assert validate_project(project)
 
 
-def test_two_active_versions_rejected(project):
+def test_two_released_versions_rejected(project):
     _edit(
         _find(project, "qof_diabetes_register_min2.yml"),
         "id: qof.diabetes.register_min2",
         "id: qof.diabetes.register",
     )
-    _edit(_find(project, "qof_diabetes_register_min2.yml"), "stage: uat", "stage: certified")
+    _edit(_find(project, "qof_diabetes_register_min2.yml"), "lifecycle: uat", "lifecycle: released")
     assert validate_project(project)
 
 

@@ -8,10 +8,11 @@ import pytest
 
 from dpengine.cli import main
 from dpengine.generate import check_all, write_all
-from dpengine.validate import project_warnings, validate_project
+from dpengine.registry import ALL_TYPES, olaf_layer
+from dpengine.validate import validate_project
 
 ROOT = Path(__file__).resolve().parents[2]
-NEL_DIR = "models/definitions/local/nel/segmentation/nel_segmentation_diabetes_frequent_ae"
+NEL_DIR = "models/definitions/nel/segmentation/nel_segmentation_diabetes_frequent_ae"
 NEL_YML = f"{NEL_DIR}/nel_segmentation_diabetes_frequent_ae.yml"
 
 
@@ -37,26 +38,26 @@ def test_example_layout_is_valid():
     assert validate_project(ROOT) == []
 
 
-def test_certified_domain_folder_must_match_id(project):
-    _move(project, "models/definitions/certified/clinical", "models/definitions/certified/measures")
+def test_lds_domain_folder_must_match_id(project):
+    _move(project, "models/definitions/lds/clinical", "models/definitions/lds/measures")
     errors = validate_project(project)
-    assert any("certified/clinical/" in e for e in errors), errors
+    assert any("lds/clinical/" in e for e in errors), errors
 
 
 def test_definition_folder_must_match_id(project):
-    base = "models/definitions/certified/pds"
+    base = "models/definitions/lds/pds"
     _move(project, f"{base}/pds_registered_practice", f"{base}/registered_practice")
     errors = validate_project(project)
     assert any("pds_registered_practice/" in e for e in errors), errors
 
 
-def test_local_definition_needs_a_domain_folder(project):
-    _move(project, NEL_DIR, "models/definitions/local/nel/nel_segmentation_diabetes_frequent_ae")
+def test_icb_definition_needs_a_domain_folder(project):
+    _move(project, NEL_DIR, "models/definitions/nel/nel_segmentation_diabetes_frequent_ae")
     errors = validate_project(project)
-    assert any("local/nel/segmentation/" in e for e in errors), errors
+    assert any("nel/segmentation/" in e for e in errors), errors
 
 
-def test_local_id_must_start_with_owner_and_domain(project):
+def test_icb_id_must_start_with_owner_and_domain(project):
     yml = project / NEL_YML
     yml.write_text(yml.read_text().replace("owner: nel", "owner: sel"))
     errors = validate_project(project)
@@ -69,42 +70,44 @@ def test_convergence_sql_is_generated_outside_definition_folders():
 
 
 def test_hand_written_convergence_sql_is_rejected(project):
-    folder = project / "models/definitions/certified/qof/qof_diabetes_register"
+    folder = project / "models/definitions/lds/qof/qof_diabetes_register"
     (folder / "qof_diabetes_register.sql").write_text("select 1 as x\n")
     errors = validate_project(project)
     assert any("convergence SQL is generated" in e for e in errors), errors
 
 
-def test_supersedes_must_name_a_local_definition(project):
-    yml = project / "models/definitions/certified/clinical/clinical_body_weight/clinical_body_weight.yml"
+def test_supersedes_must_name_an_icb_phenotype(project):
+    yml = project / "models/definitions/lds/clinical/clinical_body_weight/clinical_body_weight.yml"
     text = yml.read_text().replace(
-        "          stage: certified", "          stage: certified\n          supersedes: [qof.diabetes.gp]"
+        "          lifecycle: released",
+        "          lifecycle: released\n          supersedes: [qof.diabetes.gp]",
     )
     yml.write_text(text)
     errors = validate_project(project)
     assert any("supersedes 'qof.diabetes.gp'" in e for e in errors), errors
 
 
-def test_supersedes_is_for_certified_definitions(project):
+def test_supersedes_is_for_lds_phenotypes(project):
     yml = project / NEL_YML
     yml.write_text(
         yml.read_text().replace(
-            "          stage: local", "          stage: local\n          supersedes: [qof.diabetes.gp]"
+            "          lifecycle: released",
+            "          lifecycle: released\n          supersedes: [qof.diabetes.gp]",
         )
     )
     errors = validate_project(project)
-    assert any("only a certified definition" in e for e in errors), errors
+    assert any("only an LDS-owned phenotype" in e for e in errors), errors
 
 
-def test_reference_to_a_deprecated_definition_warns(project):
+def test_a_released_phenotype_may_not_read_a_retired_one(project):
     yml = (
         project
-        / "models/definitions/certified/urgent_care/urgent_care_ae_attendances_12m/urgent_care_ae_attendances_12m.yml"
+        / "models/definitions/lds/urgent_care/urgent_care_ae_attendances_12m/urgent_care_ae_attendances_12m.yml"
     )
-    yml.write_text(yml.read_text().replace("stage: certified", "stage: deprecated"))
-    assert validate_project(project) == []
-    warnings = project_warnings(project)
-    assert any("urgent_care.ae_attendances_12m" in w and "deprecated" in w for w in warnings), warnings
+    yml.write_text(yml.read_text().replace("lifecycle: released", "lifecycle: retired"))
+    # a retired phenotype is not built, so retiring one is blocked until its readers have moved
+    errors = validate_project(project)
+    assert any("urgent_care.ae_attendances_12m" in e and "retired" in e for e in errors), errors
 
 
 def test_catalogue_lists_domains_and_definitions():
@@ -119,6 +122,31 @@ def test_catalogue_lists_domains_and_definitions():
         assert needle in text
 
 
+def test_catalogue_shows_each_phenotypes_olaf_layer():
+    text = (ROOT / "docs/catalogue.md").read_text()
+    assert "# Catalogue of phenotypes" in text
+    assert "| Id | Version | Type | OLAF layer |" in text
+    rows = {
+        line.split("|")[1].split("]")[0].strip(" `["): line.split("|")[4].strip()
+        for line in text.splitlines()
+        if line.startswith("| [`")
+    }
+    assert rows["clinical.body_weight"] == "phenotype"
+    assert rows["lifestyle.smoking"] == "composite_phenotype"
+    assert rows["nel.segmentation.diabetes_frequent_ae"] == "composite_phenotype"
+
+
+def test_olaf_layer_is_worked_out_from_the_type():
+    assert {t: olaf_layer(t) for t in ALL_TYPES} == {
+        "status": "phenotype",
+        "measurement": "phenotype",
+        "relational": "phenotype",
+        "accounting": "phenotype",
+        "constellation": "composite_phenotype",
+        "convergence": "composite_phenotype",
+    }
+
+
 def test_generated_output_is_current_after_a_regenerate(project):
     write_all(project)
     assert check_all(project) == []
@@ -131,13 +159,13 @@ def test_scope_notes_a_new_domain(tmp_path, capsys):
     git("init", "-q", "-b", "main")
     git("config", "user.email", "t@example.invalid")
     git("config", "user.name", "t")
-    old = tmp_path / "models/definitions/certified/qof/qof_a/qof_a.yml"
+    old = tmp_path / "models/definitions/lds/qof/qof_a/qof_a.yml"
     old.parent.mkdir(parents=True)
     old.write_text("version: 2\n")
     git("add", ".")
     git("commit", "-q", "-m", "base")
     git("checkout", "-q", "-b", "dp/lds/renal")
-    new = tmp_path / "models/definitions/certified/renal/renal_ckd/renal_ckd.yml"
+    new = tmp_path / "models/definitions/lds/renal/renal_ckd/renal_ckd.yml"
     new.parent.mkdir(parents=True)
     new.write_text("version: 2\n")
     (tmp_path / "CHANGELOG.md").write_text("- x\n")

@@ -1,5 +1,7 @@
-# SEL chooses not to receive NEL's local definition (worked example of a subscriber-owned opt-out).
-# Only LOCAL definitions can be excluded; certified definitions cannot.
+# SEL's opt-outs (R37): a subscriber may opt out of any phenotype visible to it, shared ones
+# included. Everything is visible by default. An opt-out hides only that phenotype's own rows for
+# this subscriber; phenotypes built from it, and departure closure, are unchanged (R40).
 subscriber: sel
 exclude:
-  - nel.segmentation.diabetes_frequent_ae
+  - nel.segmentation.diabetes_frequent_ae   # another ICB's local phenotype
+  - qof.diabetes.gp                         # a shared (national) component: the register stays

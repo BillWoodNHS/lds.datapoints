@@ -1,6 +1,101 @@
 # Changelog
 
 ## Unreleased
+- Code review fixes and simplifications. `governance/platform.yml` `provenance_owners` removed: the
+  provenance of a phenotype or value set is checked only against its definition authority's kind
+  (`definition_levels`), so any organisation may maintain a national or London definition by naming
+  the body responsible (R28 reworded). Value sets gain optional `definition_authority` (the QOF
+  clusters name `nhs_england`), and their owner must be an organisation. Messages and help say
+  "partner organisation" where they said ICB. `dpengine approve` and `export-record` share one rule
+  for the default version (`registry.pick_version`). `generate` and `validate` work out the approval
+  state once per run (`validate.check_project`). New open question OQ51 (does the use filter compile
+  on Snowflake?) with a check script, `scripts/snowflake-checks/use_filter_exists_in_or.sql`, kept
+  valid on DuckDB by `engine/tests/test_snowflake_checks.py`. No expected result changed.
+- **Breaking:** OLAF alignment, stage D: the minimum record. Every definition needs `name` and
+  `purpose`; level 2 adds `intended_users`, `coverage` and `contact_role` (never an email); level 3
+  adds `limitations`, `effective_from` and `review_by` (a warning once past), as
+  `governance/platform.yml` `minimum_record` sets. Citations are not required yet (OQ43). New optional
+  fields: `variant_of`, `licence` (default `default_licence`), `citations` (publisher, citation,
+  version, `fidelity`, `modifications` unless as published, licence; values configured) and
+  `definition_authority` (the organisation responsible for the definition, default the owner), whose
+  kind must imply the phenotype's provenance (`definition_levels`). New organisation `nhs_england`,
+  definition authority of the QOF and PDS phenotypes. A national phenotype with no
+  national-fidelity citation warns: the SUS, CSDS and register QOF phenotypes do (OQ42). Descriptive
+  fields left out of the approval hash, so every hash changed and the worked-example approvals were
+  re-hashed. Registry gains `definition_authority` and `definition_name`; a generated page per
+  phenotype in `docs/phenotypes/`, linked from the catalogue; `dpengine export-record` gives the
+  record as JSON. The scaffolder writes `name` and `purpose` placeholders. No expected result
+  changed.
+- Provenance relabelled as "the level of the body responsible for the definition" (national,
+  london, local) everywhere it is shown: the earlier "level at which the specification is adopted"
+  was our interpretation, not OLAF's ("where the definition comes from"), and is withdrawn. OQ43
+  rewritten as six questions for Jack. Labels only; no behaviour change.
+- OLAF alignment, stage C3: presented views filtered by approved use, behind
+  `filter_presented_by_use` in `governance/platform.yml` (off). A subscriber may list the uses its
+  data sharing agreement permits (`uses` in `governance/subscribers.yml`; NEL lists
+  `planning_and_analysis` as the worked example). New generated model `dp_use_filter`: per
+  subscriber, the phenotype versions with a current approval for one of its uses, at the level the
+  use needs, by an authority scoped to London or the subscriber. `dp_subscribers` gains
+  `is_filtered_by_use`; `dp_present` applies the filter when it is true. Worked example with the
+  filter forced on: NEL sees the four QOF diabetes phenotypes only. New open question OQ50 (who sets
+  permitted uses). Expected results otherwise unchanged.
+- **Breaking:** OLAF alignment, stage C2: partner organisations (R33 to R40). New
+  `governance/organisations.yml` (id, kind, parent ICB, ODS/ONS/local codes as placeholders, team):
+  any organisation may own phenotypes (`provenance_owners` `local: organisations`, dbt groups
+  `org_<id>`, scope `owner:<org>`) and hold approving authorities, which now name their organisation
+  and are scoped to London or an organisation. `governance/subscribers.yml` lists the organisations
+  that receive data, with `commissioner_id` and a new `key_set`; GSTT subscribes with SEL's cut. A
+  subscriber may opt out of any phenotype, shared ones included, and the opt-out hides only that
+  phenotype's rows (reverses the briefing's settled rule 8, by the owner). Keys are remapped per key
+  set, not per subscriber: every subscriber shares one set to begin with. `dp_subscribers` gains
+  `key_set` and `organisation_kind`. Worked examples: a GSTT-owned constellation
+  (`gstt.diabetes.weight_recorded`) with expected results, SEL opting out of `qof.diabetes.gp`, and
+  dbt tests for opt-outs, key sets and GSTT's cut. Level 4 replication counts ICBs.
+- Decisions R39 (one shared set of keys for every subscriber to begin with, each movable to its own
+  later) and R40 (an opt-out hides only that phenotype's rows). R37 stands: the reversed opt-out rule
+  was the owner's own.
+- Decisions R34 to R38: organisations separate from subscribers; GSTT receives SEL's cut; an
+  organisation's approval covers itself; any visible phenotype may be opted out of (reverses the
+  briefing's settled rule 8); level 4 replication counts ICBs. Open questions OQ47 to OQ49. Stage C2
+  work list (docs/design/olaf-alignment.md).
+- Decision R33 (OQ46): owners and approving authorities go beyond ICBs to partner organisations such
+  as providers; the list of partners will grow. Design follows.
+- OLAF alignment, stage C (docs/design/olaf-alignment.md sections 5 and 6, R31, R32): assurance
+  levels and approved use. Approving authorities in `governance/authorities.yml` (placeholders, none
+  established); approvals in `governance/assurance/<authority>/<phenotype id>.yml`, each its own
+  pull request (scope `approval:<authority>`) owned by the authority's team, written by the new
+  `dpengine approve`. `validate` checks levels against the authority, levels 1 and 2 as exploratory
+  only, level 4's replication and recommendation, and the weakest input for the same use and
+  scope; an approval whose logic has changed (content hash) warns and stops counting. Approved uses
+  and the minimum level to release (off) are in `governance/platform.yml`. New generated model
+  `dp_assurance`; the catalogue gains an Assurance column. Worked examples: London CDG level 3 for
+  the QOF diabetes phenotypes, peer review level 2 for A&E attendances and the NEL constellation.
+  New open questions OQ44 (approver form), OQ45 (licence), OQ46 (provider organisations); OQ37
+  resolved, OQ38 narrowed. Expected results unchanged.
+- **Breaking:** OLAF alignment, stage B (docs/design/olaf-alignment.md, R28, R30). `meta.dp.class`
+  becomes `provenance` (`national | london | local`: OLAF's level at which the specification is
+  adopted) and `meta.dp.stage` becomes `lifecycle` (`draft | uat | released | retired`). Folders
+  follow the owner: `models/definitions/lds/`, `<icb>/` (and the same under `seeds/value_sets/` and
+  `status_groups/`). Value sets carry `provenance`; status groups lose `class`. QOF and PDS
+  phenotypes are national. A `draft` is in no canonical union; a phenotype reads only inputs built
+  where it is built, and nothing built may read a retired one (an error, was a warning). Which owner
+  may hold which provenance is set in `governance/platform.yml` (`provenance_owners`). Registry
+  columns `class`, `stage`, `is_active` become `provenance`, `olaf_provenance`, `lifecycle`,
+  `is_released`, with `olaf_layer`; canonical and presented `definition_class` and
+  `definition_stage` become `definition_provenance` and `definition_lifecycle`. Quorum keys, scope
+  names (`owner:lds`, `owner:<icb>`) and the CODEOWNERS steward team drop "certified". `dpengine
+  new-definition` loses `--class`, gains `--provenance` and writes a draft. Value set pins are
+  checked by id, so moving files is not a change. Expected results unchanged.
+- OLAF alignment, stage A (docs/design/olaf-alignment.md): the repository adopts the OneLondon
+  Shared Analytics Framework's vocabulary. Definitions are **phenotypes**; rows stay data points;
+  `constellation` keeps its name as a composite phenotype (R23). New glossary
+  `docs/olaf-crosswalk.md`. `docs/catalogue.md` is now the catalogue of phenotypes, with an OLAF
+  layer column worked out from the type. Decisions R23 to R27 (lifecycle states with `draft` below
+  `uat`, QOF and PDS as national, a minimum level to release behind a setting that starts off,
+  direct care not refused) and open questions OQ37 to OQ42. No schema or contract change.
+- OLAF alignment plan: folders follow the owner, not the provenance (R28); published sources become
+  `citations` with `fidelity` and `modifications` (R29); OQ43 asks Jack what OLAF provenance means.
+  Stage B work list added; the minimum level to release moves to stage C, when levels exist.
 - Status resolution as state machines (status-endings.md section 8.1): dpengine picks the cheapest
   strategy per point. `single_pass` (window functions, no recursion) for points with no transition
   rules, sources that may all reopen and no expiry from the start; `collapsed` (repeated values

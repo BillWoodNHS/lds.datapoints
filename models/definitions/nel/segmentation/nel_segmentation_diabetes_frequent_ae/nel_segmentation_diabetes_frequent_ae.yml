@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: nel_segmentation_diabetes_frequent_ae
+    config:
+      contract: {enforced: true}
+      group: org_nel
+      meta:
+        dp:
+          id: nel.segmentation.diabetes_frequent_ae
+          type: constellation
+          provenance: local
+          owner: nel
+          name: "Diabetes with frequent A&E use (NEL segmentation)"
+          purpose: "Flags patients on the open diabetes register with two or more A&E attendances in the last 12 months, for NEL's population segmentation."
+          intended_users: "NEL ICB population health analysts."
+          coverage: "Patients with an open diabetes register status at the as-of date and two or more A&E attendances in the 12 months before it."
+          contact_role: "NEL ICB population health analytics team (PLACEHOLDER)"
+          version: 1
+          lifecycle: released
+          role: standalone
+          visibility: visible   # visible | hidden (hidden: building block only)
+          inputs: [qof.diabetes.register, urgent_care.ae_attendances_12m]
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: result_kind
+        data_type: varchar
+      - name: result_value
+        data_type: varchar
+      - name: result_score
+        data_type: double
+      - name: valid_from
+        data_type: date
+      - name: valid_to
+        data_type: date

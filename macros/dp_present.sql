@@ -6,10 +6,16 @@
     2. keeps patients with a relationship to the subscriber's commissioner in the entitlement timeline
     3. applies the visibility bound: points are visible up to the END of that relationship
        (maximum end date; open if the patient is still in the sphere)
-    4. drops hidden definitions and definitions the subscriber has opted out of
+    4. drops hidden phenotypes and those the subscriber has opted out of (any phenotype, R37). An
+       opt-out removes only that phenotype's rows (R40).
     5. status only: closes the point at the departure date with end reason 'departure_of_entity'
        when the relationship ended before the point's own end. The canonical record is unchanged.
-    6. replaces the core pseudonym with the subscriber-specific key
+    6. replaces the core pseudonym with the key of the subscriber's key set (R39): subscribers in one
+       set receive the same keys; a subscriber moved to its own set receives its own.
+    7. with filter_presented_by_use enabled, for a subscriber that lists uses: keeps only phenotype
+       versions in dp_use_filter, those approved for one of its uses (stage C3).
+  `subscriber` (a SQL expression), `apply_optouts` and `use_filter` (true or false forces the use
+  filter on or off) are for tests: the models use the defaults.
   lineage_evidence is not presented (decision pending, docs/known-gaps.md).
 #}
 
@@ -23,20 +29,22 @@
   (select subscriber_id from {{ ref('dp_subscribers') }} where account_name = current_account() limit 1)
 {% endmacro %}
 
-{# PLACEHOLDER remap. Production uses the LDS mapping table so that no two subscribers share a key. #}
-{% macro dp_remap_key(expr, subscriber_expr) %}
-  md5(cast({{ expr }} as varchar) || '|' || {{ subscriber_expr }} || '|' || '{{ var("dp_key_salt") }}')
+{# PLACEHOLDER remap. Production uses the LDS mapping table, one key per key set (R39). #}
+{% macro dp_remap_key(expr, key_set_expr) %}
+  md5(cast({{ expr }} as varchar) || '|' || {{ key_set_expr }} || '|' || '{{ var("dp_key_salt") }}')
 {% endmacro %}
 
-{% macro dp_present(type, stream) %}
+{% macro dp_present(type, stream, subscriber=none, apply_optouts=true, use_filter=none) %}
+{%- set who = subscriber if subscriber is not none else dp_current_subscriber() -%}
+{%- set filtered = 'sub.is_filtered_by_use' if use_filter is none else ('true' if use_filter else 'false') -%}
 {%- set suffix = '' if stream == 'prod' else '_uat' -%}
 {%- set bound = dp_visibility_bound(type) -%}
 {%- set skip = ['entity_key', 'lineage_evidence'] + (['presumed_end', 'end_reason'] if type == 'status' else []) -%}
 
 with sub as (
-  select subscriber_id, commissioner_id
+  select distinct subscriber_id, commissioner_id, key_set, is_filtered_by_use
   from {{ ref('dp_subscribers') }}
-  where subscriber_id = {{ dp_current_subscriber() }}
+  where subscriber_id = {{ who }}
 ),
 ent as (
   select t.entity_key, max(coalesce(t.end_date, {{ dp_far() }})) as last_end
@@ -46,10 +54,10 @@ ent as (
 ),
 optouts as (
   select data_point_id from {{ ref('dp_subscription_optouts') }}
-  where subscriber_id = {{ dp_current_subscriber() }}
+  where subscriber_id = {{ who }}{% if not apply_optouts %} and 1 = 0{% endif %}
 )
 select
-  {{ dp_remap_key('c.entity_key', 'sub.subscriber_id') }} as entity_key,
+  {{ dp_remap_key('c.entity_key', 'sub.key_set') }} as entity_key,
   {%- for col in dp_columns(type) if col not in skip %}
   c.{{ col }},
   {%- endfor %}
@@ -61,9 +69,9 @@ select
   case when e.last_end < {{ dp_far() }} and (c.presumed_end is null or c.presumed_end > e.last_end)
        then true else false end as departure_closed,
   {%- endif %}
-  c.definition_class,
+  c.definition_provenance,
   c.definition_owner,
-  c.definition_stage,
+  c.definition_lifecycle,
   c.definition_role
 from {{ ref('dp_canonical_' ~ type ~ suffix) }} c
 join ent e on e.entity_key = c.entity_key
@@ -71,4 +79,13 @@ cross join sub
 where c.definition_visibility = 'visible'
   and {{ bound | replace('measured_at', 'c.measured_at') | replace('presumed_start', 'c.presumed_start') | replace('start_date', 'c.start_date') | replace('window_end', 'c.window_end') | replace('valid_from', 'c.valid_from') }} <= e.last_end
   and c.data_point_id not in (select data_point_id from optouts)
+  and (
+    not {{ filtered }}
+    or exists (
+      select 1 from {{ ref('dp_use_filter') }} f
+      where f.subscriber_id = sub.subscriber_id
+        and f.data_point_id = c.data_point_id
+        and f.definition_version = c.definition_version
+    )
+  )
 {% endmacro %}

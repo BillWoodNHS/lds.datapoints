@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: qof_diabetes_gp
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: qof.diabetes.gp
+          type: status
+          provenance: national
+          owner: lds
+          name: "Diabetes (QOF rule, GP records)"
+          purpose: "Identifies patients with diabetes as the QOF diabetes register does, from GP records (OLIDS), as a status over time."
+          intended_users: "ICB and LDS analysts for population health planning; a component of the diabetes register."
+          coverage: "Patients with GP records in OLIDS, from diagnosis and resolution codes in the QOF diabetes clusters."
+          contact_role: "LDS data points stewards"
+          limitations: "Synthetic placeholder value sets (one code each) stand in for the QOF clusters until they are loaded (OQ29); not yet compared with published QOF figures."
+          effective_from: '2026-12-01'
+          review_by: '2027-12-01'
+          definition_authority: nhs_england
+          citations:
+            - publisher: nhs_england
+              citation: "Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm)"
+              fidelity: equivalent
+              modifications: "Translated to OLIDS, as a status over time; placeholder value sets stand in for the QOF clusters (OQ29)."
+          version: 1
+          lifecycle: released
+          role: component
+          visibility: visible   # visible | hidden (hidden: building block only)
+          sources: [olids.observation]
+          status:
+            group: diabetes
+            contesting_groups: [diabetes]
+            expiry_days: null
+          terminology:
+            - {value_set: qof.diabetes_dx, version: "1"}
+            - {value_set: qof.diabetes_resolved, version: "1"}
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

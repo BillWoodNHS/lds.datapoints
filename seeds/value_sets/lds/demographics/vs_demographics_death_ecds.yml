@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: vs_demographics_death_ecds
+    description: "ECDS discharge status: died in department. SYNTHETIC example codes."
+    config:
+      meta:
+        value_set:
+          id: demographics.death_ecds
+          provenance: london
+          owner: lds
+          code_system: snomed
+          versions:
+            - {version: "1", source: "Synthetic example (placeholder for the clinically reviewed list)"}

@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: renal_ckd_register_apc
+    description: "CKD register evidence in admitted patient care."
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: renal.ckd_register.apc
+          type: status
+          provenance: london
+          owner: lds
+          name: "CKD register evidence (admitted care)"
+          purpose: "CKD stage 3 to 5 coded in admitted care (SUS APC), as a component of the CKD register."
+          version: 1
+          lifecycle: released
+          role: component
+          visibility: visible
+          sources: [sus.apc_spells]
+          terminology:
+            - {value_set: renal.ckd_icd10, version: "1"}
+          status:
+            group: renal.ckd_register
+            mode: assertions
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean

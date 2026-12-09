@@ -2,14 +2,33 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
 
-ACTIVE_STAGES = ("local", "certified")
+LIFECYCLES = ("draft", "uat", "released", "retired")
+# What each lifecycle state may read: a phenotype reads only inputs built where it is built.
+MAY_READ = {
+    "draft": ("draft", "uat", "released"),
+    "uat": ("uat", "released"),
+    "released": ("released",),
+    "retired": LIFECYCLES,
+}
+SHARED_OWNER = "lds"  # phenotypes, value sets and status groups every subscriber relies on
 BASE_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
 ALL_TYPES = BASE_TYPES + ("convergence",)
+COMPOSITE_TYPES = ("constellation", "convergence")
+DATE_KEYS = ("effective_from", "review_by")
+
+
+def olaf_layer(type_: str) -> str:
+    """The OLAF layer of a type (docs/olaf-crosswalk.md): a rule over other phenotypes is a
+    composite phenotype; anything else is a phenotype."""
+    return "composite_phenotype" if type_ in COMPOSITE_TYPES else "phenotype"
+
+
 CONVERGENCE_DIR = "models/generated/convergence"
 STATUS_DIR = "models/generated/status"
 
@@ -36,12 +55,27 @@ class Definition:
         return self.dp.get("type", "")
 
     @property
-    def stage(self) -> str:
-        return self.dp.get("stage", "")
+    def lifecycle(self) -> str:
+        return self.dp.get("lifecycle", "")
 
     @property
-    def klass(self) -> str:
-        return self.dp.get("class", "")
+    def provenance(self) -> str:
+        """OLAF provenance: the level of the body responsible for the definition."""
+        return self.dp.get("provenance", "")
+
+    @property
+    def olaf_provenance(self) -> str:
+        """OLAF's provenance label, which reads 'draft' while the version is a draft (R24)."""
+        return "draft" if self.lifecycle == "draft" else self.provenance
+
+    @property
+    def owner(self) -> str:
+        return self.dp.get("owner", "")
+
+    @property
+    def is_shared(self) -> bool:
+        """Owned by LDS for every subscriber (the old 'certified' class)."""
+        return self.owner == SHARED_OWNER
 
     @property
     def output_type(self) -> str:
@@ -69,6 +103,11 @@ class Definition:
             spec.setdefault("can_reopen", True)
             out.append(spec)
         return out
+
+    @property
+    def definition_authority(self) -> str:
+        """The organisation responsible for the definition; the owner unless named."""
+        return self.dp.get("definition_authority") or self.owner
 
     @property
     def component_ids(self) -> list[str]:
@@ -111,8 +150,8 @@ class Definition:
         return self.name + "__steps"
 
     @property
-    def is_active(self) -> bool:
-        return self.stage in ACTIVE_STAGES
+    def is_released(self) -> bool:
+        return self.lifecycle == "released"
 
     @property
     def sql_path(self) -> Path:
@@ -125,7 +164,7 @@ class Definition:
 
 
 def load_platform(root: Path) -> dict:
-    """governance/platform.yml: platform-wide settings (death_point)."""
+    """governance/platform.yml: platform-wide settings (death_point, definition_levels, ...)."""
     path = root / "governance" / "platform.yml"
     if not path.exists():
         return {}
@@ -152,6 +191,9 @@ def load_definitions(root: Path) -> tuple[list[Definition], list[str]]:
             if dp is None:
                 errors.append(f"{yml}: model '{model.get('name')}' has no config.meta.dp block")
                 continue
+            for key in DATE_KEYS:  # YAML reads an unquoted date as a date: the record holds text
+                if isinstance(dp.get(key), dt.date):
+                    dp[key] = dp[key].isoformat()
             defs.append(
                 Definition(
                     name=model["name"],
@@ -169,6 +211,7 @@ def load_definitions(root: Path) -> tuple[list[Definition], list[str]]:
 
 
 def load_subscribers(root: Path) -> list[dict]:
+    """governance/subscribers.yml: organisations that receive data (checked in organisations.py)."""
     path = root / "governance" / "subscribers.yml"
     if not path.exists():
         return []
@@ -187,5 +230,16 @@ def load_subscriptions(root: Path) -> dict[str, list[str]]:
     return out
 
 
-def active_versions(defs: list[Definition]) -> dict[str, Definition]:
-    return {d.id: d for d in defs if d.is_active}
+def pick_version(defs: list[Definition], phenotype_id: str, version: int | None = None) -> Definition:
+    """The version a command means: `version` if given, else the released one, else the latest.
+    One rule for `dpengine approve` and `dpengine export-record`."""
+    versions = sorted((d for d in defs if d.id == phenotype_id), key=lambda d: d.version)
+    if not versions:
+        raise ValueError(f"phenotype '{phenotype_id}' does not exist")
+    if version is not None:
+        for d in versions:
+            if d.version == version:
+                return d
+        raise ValueError(f"'{phenotype_id}' has no version {version}")
+    released = [d for d in versions if d.is_released]
+    return (released or versions)[-1]

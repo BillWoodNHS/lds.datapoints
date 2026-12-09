@@ -3,8 +3,11 @@
 A status group is declared once, in its own file, and every assertion-mode definition in the group
 refers to it:
 
-    status_groups/certified/<group id>.yml        owned by lds
-    status_groups/local/<icb>/<group id>.yml      id starts with '<icb>.'
+    status_groups/lds/<group id>.yml        owned by lds
+    status_groups/<org>/<group id>.yml      id starts with '<org>.'
+
+Folders follow the owner (R28). A status group is engine configuration, not an OLAF asset, so it
+carries no provenance.
 
 The group holds the values, whether they are ordered, the terminal values, the implausible-evidence
 rules and the default end-reason precedence. Groups are plain YAML read only by dpengine, which
@@ -21,6 +24,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from .guards import check_yaml_text
+from .registry import SHARED_OWNER
 
 STATUS_GROUPS_DIR = "status_groups"
 
@@ -42,11 +46,10 @@ _ID = "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
 _VALUE = "^[a-z][a-z0-9_]*$"
 GROUP_SCHEMA = {
     "type": "object",
-    "required": ["id", "class", "owner", "values"],
+    "required": ["id", "owner", "values"],
     "additionalProperties": False,
     "properties": {
         "id": {"type": "string", "pattern": _ID},
-        "class": {"enum": ["certified", "local"]},
         "owner": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
         "description": {"type": "string"},
         "values": {
@@ -100,7 +103,6 @@ _VALIDATOR = Draft202012Validator(GROUP_SCHEMA)
 @dataclass
 class StatusGroup:
     id: str
-    klass: str
     owner: str
     values: list[str]
     ordered: bool
@@ -147,7 +149,6 @@ def load_status_groups(root: Path) -> tuple[dict[str, StatusGroup], list[str]]:
             continue
         g = StatusGroup(
             id=doc["id"],
-            klass=doc["class"],
             owner=doc["owner"],
             values=list(doc["values"]),
             ordered=bool(doc.get("ordered", False)),
@@ -169,19 +170,10 @@ def load_status_groups(root: Path) -> tuple[dict[str, StatusGroup], list[str]]:
 
 def _check_group(rel: str, g: StatusGroup, parts: tuple[str, ...]) -> list[str]:
     errs = []
-    if g.klass == "certified":
-        if g.owner != "lds":
-            errs.append(f"{rel}: certified status groups are owned by 'lds'")
-        if parts != ("certified", f"{g.id}.yml"):
-            errs.append(
-                f"{rel}: certified status group '{g.id}' must be {STATUS_GROUPS_DIR}/certified/{g.id}.yml"
-            )
-    elif not g.id.startswith(g.owner + "."):
-        errs.append(f"{rel}: local status group id '{g.id}' must start with '{g.owner}.'")
-    elif parts != ("local", g.owner, f"{g.id}.yml"):
-        errs.append(
-            f"{rel}: local status group '{g.id}' must be {STATUS_GROUPS_DIR}/local/{g.owner}/{g.id}.yml"
-        )
+    if g.owner != SHARED_OWNER and not g.id.startswith(g.owner + "."):
+        errs.append(f"{rel}: status group id '{g.id}' (owner {g.owner}) must start with '{g.owner}.'")
+    elif parts != (g.owner, f"{g.id}.yml"):
+        errs.append(f"{rel}: status group '{g.id}' must be {STATUS_GROUPS_DIR}/{g.owner}/{g.id}.yml")
     overlap = set(g.values) & set(g.terminal_values)
     if overlap:
         errs.append(f"{rel}: {sorted(overlap)} cannot be both a value and a terminal value")
@@ -289,7 +281,7 @@ def render_group_doc(groups: dict[str, StatusGroup]) -> str:
     for g in sorted(groups.values(), key=lambda g: g.id):
         table = transition_table(g)
         lines += [f"## {g.id}", ""] + ([g.description, ""] if g.description else [])
-        facts = [f"class {g.klass}, owner {g.owner}", "ordered" if g.ordered else "unordered"]
+        facts = [f"owner {g.owner}", "ordered" if g.ordered else "unordered"]
         if g.terminal:
             facts.append("terminal: once started, never ends")
         if g.terminal_values:

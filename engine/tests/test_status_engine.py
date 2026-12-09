@@ -23,7 +23,7 @@ from dpengine.status_groups import (
 from dpengine.validate import project_warnings, validate_project
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFS = "models/definitions/certified"
+DEFS = "models/definitions/lds"
 SMOKING_GP = f"{DEFS}/lifestyle/lifestyle_smoking_gp/lifestyle_smoking_gp.yml"
 SMOKING = f"{DEFS}/lifestyle/lifestyle_smoking/lifestyle_smoking.yml"
 PREGNANCY = f"{DEFS}/maternity/maternity_pregnancy_gp/maternity_pregnancy_gp.yml"
@@ -124,23 +124,23 @@ def test_jinja_literal():
 
 
 def test_status_group_paths_have_owners():
-    assert classify("status_groups/certified/renal.ckd_stage.yml") == "certified"
-    assert classify("status_groups/local/nel/nel.frailty.yml") == "local:nel"
+    assert classify("status_groups/lds/renal.ckd_stage.yml") == "owner:lds"
+    assert classify("status_groups/nel/nel.frailty.yml") == "owner:nel"
 
 
 # --------------------------------------------------------------------------- group files
-GROUP_FILE = "status_groups/certified/renal.ckd_stage.yml"
+GROUP_FILE = "status_groups/lds/renal.ckd_stage.yml"
 
 
 @pytest.mark.parametrize(
     "old,new,needle",
     [
         ("ordered: true", "ordered: true\ncolour: red", "Additional properties"),
-        ("owner: lds", "owner: nel", "owned by 'lds'"),
+        ("owner: lds", "owner: nel", "must start with 'nel.'"),
         (
             "id: renal.ckd_stage",
             "id: renal.ckd_stages",
-            "must be status_groups/certified/renal.ckd_stages.yml",
+            "must be status_groups/lds/renal.ckd_stages.yml",
         ),
         (
             "terminal_values: [resolved]",
@@ -178,22 +178,20 @@ def test_group_file_is_checked(project, old, new, needle):
 
 
 def test_local_group_rules(project):
-    base = project / "status_groups/local/nel"
+    base = project / "status_groups/nel"
     base.mkdir(parents=True)
-    (base / "sel.frailty.yml").write_text("id: sel.frailty\nclass: local\nowner: nel\nvalues: [frail]\n")
+    (base / "sel.frailty.yml").write_text("id: sel.frailty\nowner: nel\nvalues: [frail]\n")
     _errors_with(project, "must start with 'nel.'")
     (base / "sel.frailty.yml").unlink()
-    (project / "status_groups/local/nel.frailty.yml").write_text(
-        "id: nel.frailty\nclass: local\nowner: nel\nvalues: [frail]\n"
-    )
-    _errors_with(project, "must be status_groups/local/nel/nel.frailty.yml")
+    (project / "status_groups/nel.frailty.yml").write_text("id: nel.frailty\nowner: nel\nvalues: [frail]\n")
+    _errors_with(project, "must be status_groups/nel/nel.frailty.yml")
 
 
 def test_duplicate_groups_and_foreign_files(project):
-    shutil.copy(project / GROUP_FILE, project / "status_groups/certified/notes.txt")
-    other = project / "status_groups/local/nel"
+    shutil.copy(project / GROUP_FILE, project / "status_groups/lds/notes.txt")
+    other = project / "status_groups/nel"
     other.mkdir(parents=True)
-    (other / "nel.x.yml").write_text("id: renal.ckd_stage\nclass: certified\nowner: lds\nvalues: [a]\n")
+    (other / "nel.x.yml").write_text("id: renal.ckd_stage\nowner: lds\nvalues: [a]\n")
     errors = validate_project(project)
     assert any("only .yml status group files" in e for e in errors), errors
     assert any("is already defined" in e for e in errors), errors
@@ -295,7 +293,7 @@ def test_pooled_needs_a_group(project):
     "platform,needle",
     [
         ("death_point: demographics.alive\n", "death_point 'demographics.alive' does not exist"),
-        ("death_point: qof.diabetes.gp\n", "must be a certified status point resolved by the engine"),
+        ("death_point: qof.diabetes.gp\n", "must be an LDS-owned status point resolved by the engine"),
         ("death_point: lifestyle.smoking\n", "must be in a terminal group"),
     ],
 )
@@ -304,15 +302,15 @@ def test_death_point_is_checked(project, platform, needle):
     _errors_with(project, needle)
 
 
-def test_local_point_may_use_certified_and_own_groups_and_enders(project):
+def test_icb_point_may_use_shared_and_own_groups_and_enders(project):
     from dpengine.scaffold import new_definition
 
-    (project / "status_groups/local/nel").mkdir(parents=True)
-    (project / "status_groups/local/nel/nel.frailty.yml").write_text(
-        "id: nel.frailty\nclass: local\nowner: nel\nvalues: [frail]\n"
+    (project / "status_groups/nel").mkdir(parents=True)
+    (project / "status_groups/nel/nel.frailty.yml").write_text(
+        "id: nel.frailty\nowner: nel\nvalues: [frail]\n"
     )
-    new_definition(project, type_="status", klass="local", owner="nel", id_="nel.frailty.gp")
-    yml = next((project / "models/definitions/local/nel/frailty").rglob("*.yml"))
+    new_definition(project, type_="status", owner="nel", id_="nel.frailty.gp")
+    yml = next((project / "models/definitions/nel/frailty").rglob("*.yml"))
     _edit(yml, "group: change.me", "group: nel.frailty")
     _edit(
         yml,
@@ -320,19 +318,21 @@ def test_local_point_may_use_certified_and_own_groups_and_enders(project):
         "            ended_by: [{id: demographics.deceased.gp, reason: terminating_clinical_event}]\n            # x:",
     )
     assert [e for e in validate_project(project) if "nel_frailty_gp" in e and "change_me" not in e] == []
-    # a certified point may not be ended by a local one
+    # an LDS-owned point may not be ended by an ICB's
     _edit(project / PREGNANCY, "{id: maternity.pregnancy_outcome.gp,", "{id: nel.frailty.gp,")
-    _errors_with(project, "may be ended only by certified points")
+    _errors_with(project, "may be ended only by LDS-owned points")
+    # any partner organisation, not only an ICB (R33): the message says so
+    _errors_with(project, "a partner organisation's point by LDS-owned points or its own organisation's")
     _edit(yml, "group: nel.frailty", "group: sel.frailty")
-    (project / "status_groups/local/sel").mkdir(parents=True)
-    (project / "status_groups/local/sel/sel.frailty.yml").write_text(
-        "id: sel.frailty\nclass: local\nowner: sel\nvalues: [frail]\n"
+    (project / "status_groups/sel").mkdir(parents=True)
+    (project / "status_groups/sel/sel.frailty.yml").write_text(
+        "id: sel.frailty\nowner: sel\nvalues: [frail]\n"
     )
     _errors_with(project, "status group 'sel.frailty' belongs to sel")
 
 
 # --------------------------------------------------------------------------- groups as state machines
-SMOKING_GROUP = "status_groups/certified/lifestyle.smoking.yml"
+SMOKING_GROUP = "status_groups/lds/lifestyle.smoking.yml"
 
 
 @pytest.mark.parametrize(
@@ -421,7 +421,6 @@ def test_unlisted_ignore_draws_every_allowed_change(project):
 def _group(**kw) -> StatusGroup:
     base = dict(
         id="x.y",
-        klass="certified",
         owner="lds",
         values=["a", "b"],
         ordered=False,

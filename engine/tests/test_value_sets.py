@@ -13,9 +13,9 @@ from dpengine.validate import validate_project
 from dpengine.value_sets import load_value_sets, value_set_calls
 
 ROOT = Path(__file__).resolve().parents[2]
-VS = "seeds/value_sets/certified/qof"
-GP = "models/definitions/certified/qof/qof_diabetes_gp/qof_diabetes_gp"
-NEL = "models/definitions/local/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae"
+VS = "seeds/value_sets/lds/qof"
+GP = "models/definitions/lds/qof/qof_diabetes_gp/qof_diabetes_gp"
+NEL = "models/definitions/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae"
 
 
 @pytest.fixture()
@@ -37,7 +37,9 @@ def _edit(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new, 1))
 
 
-def _value_set(project: Path, folder: str, vid: str, klass: str, owner: str, rows: str = "1,123\n") -> None:
+def _value_set(
+    project: Path, folder: str, vid: str, provenance: str, owner: str, rows: str = "1,123\n", extra: str = ""
+) -> None:
     name = "vs_" + vid.replace(".", "_")
     d = project / folder
     d.mkdir(parents=True, exist_ok=True)
@@ -46,7 +48,7 @@ def _value_set(project: Path, folder: str, vid: str, klass: str, owner: str, row
         "version: 2\nseeds:\n"
         f"  - name: {name}\n"
         "    config:\n      meta:\n        value_set:\n"
-        f"          id: {vid}\n          class: {klass}\n          owner: {owner}\n"
+        f"          id: {vid}\n          provenance: {provenance}\n          owner: {owner}\n{extra}"
         "          code_system: snomed\n"
         '          versions: [{version: "1", source: "synthetic"}]\n'
     )
@@ -85,7 +87,7 @@ def test_sql_reading_an_unpinned_value_set_fails(project):
 
 
 def test_pin_not_read_by_the_sql_fails(project):
-    css = project / "models/definitions/certified/qof/qof_diabetes_css/qof_diabetes_css.yml"
+    css = project / "models/definitions/lds/qof/qof_diabetes_css/qof_diabetes_css.yml"
     _edit(
         css,
         '[{value_set: qof.diabetes_dx, version: "1"}]',
@@ -126,21 +128,21 @@ def test_same_value_set_pinned_twice_fails(project):
     assert any("pinned more than once" in e for e in _errors(project))
 
 
-# --------------------------------------------------------------------------- class and ownership
-def test_certified_definition_may_not_use_a_local_value_set(project):
-    _value_set(project, "seeds/value_sets/local/nel/renal", "nel.renal.ckd_codes", "local", "nel")
+# --------------------------------------------------------------------------- ownership
+def test_lds_phenotype_may_not_use_an_icbs_value_set(project):
+    _value_set(project, "seeds/value_sets/nel/renal", "nel.renal.ckd_codes", "local", "nel")
     _edit(project / f"{GP}.yml", "{value_set: qof.diabetes_resolved,", "{value_set: nel.renal.ckd_codes,")
     _edit(
         project / f"{GP}.sql", "dp_value_set('qof.diabetes_resolved')", "dp_value_set('nel.renal.ckd_codes')"
     )
-    assert any("may use only certified value sets" in e for e in _errors(project))
+    assert any("may use only LDS-owned value sets" in e for e in _errors(project))
 
 
 def _pin_in_nel(project: Path, vid: str) -> None:
     _edit(
         project / f"{NEL}.yml",
-        "          stage: local\n",
-        f'          stage: local\n          terminology: [{{value_set: {vid}, version: "1"}}]\n',
+        "          lifecycle: released\n",
+        f'          lifecycle: released\n          terminology: [{{value_set: {vid}, version: "1"}}]\n',
     )
     sql = project / f"{NEL}.sql"
     sql.write_text(
@@ -148,49 +150,55 @@ def _pin_in_nel(project: Path, vid: str) -> None:
     )
 
 
-def test_local_definition_may_use_its_own_value_set(project):
-    _value_set(project, "seeds/value_sets/local/nel/renal", "nel.renal.ckd_codes", "local", "nel")
+def test_icb_phenotype_may_use_its_own_value_set(project):
+    _value_set(project, "seeds/value_sets/nel/renal", "nel.renal.ckd_codes", "local", "nel")
     _pin_in_nel(project, "nel.renal.ckd_codes")
     assert [e for e in _errors(project) if "value set" in e or "terminology" in e] == []
 
 
-def test_local_definition_may_not_use_another_icbs_value_set(project):
-    _value_set(project, "seeds/value_sets/local/sel/renal", "sel.renal.ckd_codes", "local", "sel")
+def test_icb_phenotype_may_not_use_another_icbs_value_set(project):
+    _value_set(project, "seeds/value_sets/sel/renal", "sel.renal.ckd_codes", "local", "sel")
     _pin_in_nel(project, "sel.renal.ckd_codes")
     assert any("belongs to sel" in e for e in _errors(project))
 
 
 # --------------------------------------------------------------------------- files
 @pytest.mark.parametrize(
-    "folder,vid,klass,owner,needle",
+    "folder,vid,provenance,owner,needle",
     [
         (
-            "seeds/value_sets/certified/renal",
+            "seeds/value_sets/lds/renal",
             "qof.other",
-            "certified",
+            "london",
             "lds",
-            "must sit in seeds/value_sets/certified/qof/",
+            "must sit in seeds/value_sets/lds/qof/",
         ),
-        ("seeds/value_sets/certified/qof", "qof.other", "certified", "nel", "owned by 'lds'"),
         (
-            "seeds/value_sets/local/nel/renal",
+            "seeds/value_sets/nel/qof",
+            "nel.qof.other",
+            "london",
+            "nel",
+            "provenance 'london' does not match its definition authority 'nel'",
+        ),
+        (
+            "seeds/value_sets/nel/renal",
             "sel.renal.x",
             "local",
             "nel",
             "must start with 'nel.<domain>.'",
         ),
         (
-            "seeds/value_sets/local/nel",
+            "seeds/value_sets/nel",
             "nel.renal.x",
             "local",
             "nel",
-            "must sit in seeds/value_sets/local/nel/renal/",
+            "must sit in seeds/value_sets/nel/renal/",
         ),
-        ("seeds/value_sets/local/nel/renal", "nel.renal.x", "other", "nel", "class must be"),
+        ("seeds/value_sets/nel/renal", "nel.renal.x", "other", "nel", "provenance must be one of"),
     ],
 )
-def test_value_set_folder_class_and_owner(project, folder, vid, klass, owner, needle):
-    _value_set(project, folder, vid, klass, owner)
+def test_value_set_folder_provenance_and_owner(project, folder, vid, provenance, owner, needle):
+    _value_set(project, folder, vid, provenance, owner)
     errors = _errors(project)
     assert any(needle in e for e in errors), errors
 
@@ -250,7 +258,7 @@ def test_unpaired_and_foreign_files_are_rejected(project):
 
 
 def test_duplicate_value_set_ids_are_rejected(project):
-    _value_set(project, "seeds/value_sets/certified/qof/more", "qof.diabetes_dx", "certified", "lds")
+    _value_set(project, "seeds/value_sets/lds/qof/more", "qof.diabetes_dx", "national", "lds")
     errors = _errors(project)
     assert any("already defined" in e for e in errors), errors
 
@@ -262,8 +270,8 @@ def test_generate_refuses_broken_value_sets(project):
 
 # --------------------------------------------------------------------------- ownership and immutability
 def test_value_set_paths_have_owners():
-    assert classify("seeds/value_sets/certified/qof/vs_qof_diabetes_dx.csv") == "certified"
-    assert classify("seeds/value_sets/local/nel/renal/vs_nel_renal_x.csv") == "local:nel"
+    assert classify("seeds/value_sets/lds/qof/vs_qof_diabetes_dx.csv") == "owner:lds"
+    assert classify("seeds/value_sets/nel/renal/vs_nel_renal_x.csv") == "owner:nel"
     assert classify("seeds/expected/expected_register_all.csv") == "platform"
 
 
@@ -302,3 +310,36 @@ def test_a_new_version_may_be_added(project, capsys):
     git("commit", "-qam", "add version 2")
     assert main(["scope", "--project-dir", str(project), "--base", "main"]) == 0, capsys.readouterr().out
     assert _errors(project) == []
+
+
+# --------------------------------------------------------------------------- owners and definition authority
+def test_a_value_set_owner_is_an_organisation(project):
+    _value_set(project, "seeds/value_sets/acme/renal", "acme.renal.x", "local", "acme")
+    errors = _errors(project)
+    assert any("owner 'acme' is not an organisation" in e for e in errors), errors
+
+
+def test_a_national_value_set_names_its_national_body(project):
+    _value_set(project, "seeds/value_sets/nel/renal", "nel.renal.x", "national", "nel")
+    errors = _errors(project)
+    assert any("provenance 'national' does not match its definition authority 'nel'" in e for e in errors), (
+        errors
+    )
+    shutil.rmtree(project / "seeds/value_sets/nel/renal")
+    _value_set(
+        project,
+        "seeds/value_sets/nel/renal",
+        "nel.renal.x",
+        "national",
+        "nel",
+        extra="          definition_authority: nhs_england\n",
+    )
+    assert not [e for e in _errors(project) if "nel.renal.x" in e or "vs_nel_renal_x" in e]
+
+
+def test_the_qof_value_sets_name_nhs_england():
+    sets, errors = load_value_sets(ROOT)
+    assert errors == []
+    by_id = {s.id: s for s in sets}
+    assert by_id["qof.diabetes_dx"].definition_authority == "nhs_england"
+    assert by_id["lifestyle.smoking_current"].definition_authority == "lds"

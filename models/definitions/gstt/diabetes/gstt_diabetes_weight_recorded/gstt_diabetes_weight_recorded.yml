@@ -1,0 +1,49 @@
+version: 2
+
+models:
+  - name: gstt_diabetes_weight_recorded
+    config:
+      contract: {enforced: true}
+      group: org_gstt
+      meta:
+        dp:
+          id: gstt.diabetes.weight_recorded
+          type: constellation
+          provenance: local
+          owner: gstt
+          name: "Diabetes with a recorded body weight (GSTT)"
+          purpose: "Flags patients on the open diabetes register with a body weight recorded since joining it: the worked example of a provider-owned phenotype."
+          version: 1
+          lifecycle: released
+          role: standalone      # component | standalone
+          visibility: visible   # visible | hidden (hidden: building block only)
+          inputs: [qof.diabetes.register, clinical.body_weight]
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: result_kind
+        data_type: varchar
+      - name: result_value
+        data_type: varchar
+      - name: result_score
+        data_type: double
+      - name: valid_from
+        data_type: date
+      - name: valid_to
+        data_type: date
