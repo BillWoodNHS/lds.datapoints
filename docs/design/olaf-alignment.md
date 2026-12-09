@@ -266,6 +266,7 @@ citations:
 | **C2** (done) | Partner organisations (R33 to R38): organisations separate from subscribers, owners and authorities by organisation, GSTT receiving SEL's cut, opt-out of any visible phenotype. As built below | yes: governance files, rule 8, presented keys |
 | **C3** (done) | Filtering presented views by approved use, behind a setting that starts off, with its worked example. As built below | adds a setting and a generated model |
 | **D** (done) | Minimum record: schema fields including citations and `definition_authority`, required fields by level, catalogue pages, JSON export. As built below | yes: `name` and `purpose` required on every definition |
+| **E** | Frozen versions: once approved or released, a version's logic and everything it pins (value sets, status group version, inputs) cannot change; a change is a new version. Amendments for real errors. Plan below | yes: status group files, convergence pins |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
 principles brought up to date, and passes `make ci` and `make scope`.
@@ -401,3 +402,60 @@ national phenotype has no national-fidelity citation: OQ42, now with evidence fo
 LDS's (london). Engine tests: `engine/tests/test_minimum_record.py`. Moving descriptive fields out of
 the content hash changed every hash; the worked-example approvals were re-hashed, nothing else in
 them changed. No expected-results seed changed.
+
+## Stage E: plan (frozen versions)
+
+**The rule:** once a phenotype version is approved or released, what it computes cannot change. A
+change of logic is a new version, which starts unapproved. This replaces "an approval goes stale when
+the logic changes", which let a change to an approved input block its approved composites with no
+way through (code review, issue 1).
+
+Status groups are versioned and pinned like value sets (option A). Example: the made-up rule book
+`clinical.frailty` ignores a lower frailty score after a higher one. If clinicians decide frailty can
+improve, LDS adds group v2; every approved phenotype keeps following v1, and gives the same answers,
+until its owner makes a new version pinning v2 and it is approved again. Approvals always describe
+what is running, at the cost of a slower fix.
+
+### E1. Pin everything a version depends on
+
+1. Status groups get versions, one file each: `status_groups/<owner>/<id>/v<N>.yml`. A definition
+   pins one: `status: {group: <id>, group_version: N}`. A group version pinned by a released or
+   approved phenotype never changes. Today's groups become v1.
+2. Inputs are pinned. A constellation's input versions are read from its `ref()` names (the model
+   name carries the version), so its YAML does not change. A convergence declares
+   `components: [{id: ..., version: N}]` and the generator uses exactly those versions.
+3. The weakest-input rule follows the pinned input versions.
+4. The hash covers the definition's own logic (SQL comments and whitespace ignored), the codes of
+   its pinned value set versions, its pinned group version, and its inputs' ids and versions.
+
+### E2. Freeze
+
+5. A version is frozen once, on the base branch, it is released or has any approval (OQ52).
+   `validate --base` compares its hash with the base, as pinned value sets are checked; a change is
+   an error that says "add version N+1" and names the phenotypes that read it.
+6. Drafts and unapproved UAT versions stay freely editable.
+7. Amendments for real errors (a wrong code, a data protection problem): `governance/amendments.yml`,
+   owned by LDS (OQ53), lists id, version, the hash now allowed, the reason, the date and who decided.
+   It is merged first; the owner's pull request then passes. Approvals made before an amendment warn
+   "approved before amendment: review", never fail.
+8. "Content changed since approval" can then happen only through an amendment.
+
+### E3. Help authors with the cascade
+
+9. `dpengine new-version --id X` copies the latest version to a draft `X_vN+1` and lists its
+   readers: what will need its own new version before X's can be released (the existing lifecycle
+   rules already enforce the cascade).
+10. Phenotype pages show the pins and any amendments.
+
+### E4. Tests, worked example, docs
+
+11. Tests first, including issue 1 itself: an edit to an approved component can no longer deadlock.
+12. Worked example: draft `lifestyle.smoking` group v2 and a draft `lifestyle.smoking.gp` v2 pinning
+    it; v1 and its expected results unchanged.
+13. Principles, authoring guide (how to change an approved phenotype), checks, CHANGELOG.
+
+### One owner per pull request
+
+Approval records gain `hash_version`; the engine accepts the old hash and the new one during the
+change. Stage E then merges as a platform change, and each authority re-hashes its own records in its
+own pull request; the old form is then removed.

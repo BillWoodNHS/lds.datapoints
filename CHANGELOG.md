@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Plan for OLAF alignment stage E, frozen versions (`docs/design/olaf-alignment.md`): once approved
+  or released, a version cannot change; status groups versioned and pinned like value sets (decided:
+  option A); open questions OQ52 to OQ54. Plan only; no behaviour change.
 - Code review fixes and simplifications. `governance/platform.yml` `provenance_owners` removed: the
   provenance of a phenotype or value set is checked only against its definition authority's kind
   (`definition_levels`), so any organisation may maintain a national or London definition by naming
