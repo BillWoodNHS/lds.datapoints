@@ -32,3 +32,19 @@
 /governance/subscriptions/nwl.yml   @lds-org/lds-datapoints-nwl
 /governance/subscriptions/sel.yml   @lds-org/lds-datapoints-sel
 /governance/subscriptions/swl.yml   @lds-org/lds-datapoints-swl
+
+# Approving authorities (governance/authorities.yml): each owns its own approval records (R31).
+/governance/authorities.yml          @lds-org/lds-datapoints-engine @lds-org/lds-datapoints-stewards
+/governance/assurance/lds_peer_review/ @lds-org/lds-datapoints-stewards
+/governance/assurance/nel_peer_review/ @lds-org/lds-datapoints-nel
+/governance/assurance/nel_cdg/      @lds-org/lds-datapoints-nel-cdg
+/governance/assurance/ncl_peer_review/ @lds-org/lds-datapoints-ncl
+/governance/assurance/ncl_cdg/      @lds-org/lds-datapoints-ncl-cdg
+/governance/assurance/nwl_peer_review/ @lds-org/lds-datapoints-nwl
+/governance/assurance/nwl_cdg/      @lds-org/lds-datapoints-nwl-cdg
+/governance/assurance/sel_peer_review/ @lds-org/lds-datapoints-sel
+/governance/assurance/sel_cdg/      @lds-org/lds-datapoints-sel-cdg
+/governance/assurance/swl_peer_review/ @lds-org/lds-datapoints-swl
+/governance/assurance/swl_cdg/      @lds-org/lds-datapoints-swl-cdg
+/governance/assurance/london_cdg/    @lds-org/lds-datapoints-london-cdg
+/governance/assurance/onelondon/     @lds-org/lds-datapoints-onelondon

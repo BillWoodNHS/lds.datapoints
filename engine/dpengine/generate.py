@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import contracts
+from . import assurance, contracts
 from .registry import (
     BASE_TYPES,
     MAY_READ,
@@ -450,8 +450,23 @@ def render_pmi(defs: list[Definition]) -> str:
 # --------------------------------------------------------------------------- #
 # docs/catalogue.md
 # --------------------------------------------------------------------------- #
-def render_catalogue(defs: list[Definition]) -> str:
-    """Domains and their phenotypes, so reviewers can spot near-duplicate domains and phenotypes."""
+def render_catalogue(defs: list[Definition], root: Path | None = None) -> str:
+    """Domains and their phenotypes, so reviewers can spot near-duplicate domains and phenotypes,
+    with each phenotype's current approvals (assurance level, use and scope)."""
+    state = assurance.check(root, defs) if root is not None else None
+
+    def assured(d: Definition) -> str:
+        if state is None:
+            return ""
+        got = sorted(
+            {
+                (a.level, a.use, a.scope)
+                for a in state.approvals
+                if (a.phenotype, a.version) == (d.id, d.version) and a.is_current
+            },
+            key=lambda x: (-x[0], x[1], x[2]),
+        )
+        return "; ".join(f"{lvl} {use} ({scope})" for lvl, use, scope in got) or "1"
 
     def domain(d: Definition) -> str:
         parts = d.id.split(".")
@@ -464,22 +479,70 @@ def render_catalogue(defs: list[Definition]) -> str:
         "Every phenotype (data point definition), by domain. Domains are not a fixed list: before adding",
         "one, check whether an existing domain fits. The OLAF layer is worked out from the type;",
         "provenance (OLAF) is the level at which the specification is adopted; the owner maintains it",
-        "(docs/olaf-crosswalk.md).",
+        "(docs/olaf-crosswalk.md). Assurance lists current approvals as level, use and scope; 1 means none",
+        "(governance/assurance/).",
     ]
     for dom in sorted({domain(d) for d in defs}):
         lines += [
             "",
             f"## {dom}",
             "",
-            "| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |",
-            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+            "| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for d in sorted((d for d in defs if domain(d) == dom), key=lambda d: (d.id, d.version)):
             type_ = f"convergence ({d.dp.get('converges')})" if d.type == "convergence" else d.type
             lines.append(
-                f"| `{d.id}` | {d.version} | {type_} | {olaf_layer(d.type)} | {d.provenance} | {d.owner} | {d.lifecycle} | {d.role} |"
+                f"| `{d.id}` | {d.version} | {type_} | {olaf_layer(d.type)} | {d.provenance} | {d.owner} | {d.lifecycle} | {d.role} | {assured(d)} |"
             )
     return "\n".join(lines) + "\n"
+
+
+# --------------------------------------------------------------------------- #
+# models/generated/dp_assurance.sql
+# --------------------------------------------------------------------------- #
+ASSURANCE_COLUMNS = [
+    ("data_point_id", "varchar"),
+    ("definition_version", "integer"),
+    ("approved_use", "varchar"),
+    ("assurance_level", "integer"),
+    ("scope", "varchar"),
+    ("authority", "varchar"),
+    ("decided_on", "date"),
+    ("decision_ref", "varchar"),
+    ("recorded_by", "varchar"),
+    ("content_hash", "varchar"),
+    ("is_current", "boolean"),
+    ("is_established", "boolean"),
+]
+
+
+def render_assurance(root: Path, defs: list[Definition] | None = None) -> str:
+    """Every recorded approval (governance/assurance/), with whether it still matches the logic it
+    approved (is_current) and whether its authority exists yet (is_established). A phenotype with no
+    current approval for a use is at level 1 for it."""
+    state = assurance.check(root, defs)
+    rows = [
+        (
+            a.phenotype,
+            a.version,
+            a.use,
+            a.level,
+            a.scope,
+            a.authority,
+            a.decided_on,
+            a.decision_ref,
+            a.recorded_by,
+            a.content_hash,
+            a.is_current,
+            state.authorities[a.authority].established,
+        )
+        for a in sorted(
+            state.approvals, key=lambda a: (a.phenotype, a.version, a.use, a.authority, a.decided_on)
+        )
+        if a.authority in state.authorities
+    ]
+    return HEADER_SQL + _values_select(ASSURANCE_COLUMNS, rows)
 
 
 # --------------------------------------------------------------------------- #
@@ -543,7 +606,8 @@ def render_all(root: Path) -> dict[Path, str]:
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
     out[root / "docs/status-groups.md"] = render_group_doc(groups)
-    out[root / "docs/catalogue.md"] = render_catalogue(defs)
+    out[root / "docs/catalogue.md"] = render_catalogue(defs, root)
+    out[root / "models/generated/dp_assurance.sql"] = render_assurance(root, defs)
     value_sets, vs_errors = load_value_sets(root)
     if vs_errors:
         raise ValueError("Cannot generate: " + "; ".join(vs_errors))

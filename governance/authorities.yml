@@ -1,0 +1,107 @@
+# Approving authorities (docs/design/olaf-alignment.md, section 5; OQ38). Read by dpengine.
+#
+# Each authority records its approvals in its own folder, governance/assurance/<authority id>/
+# (R31), owned in CODEOWNERS by its team. Non-technical approvers may delegate entering a record to
+# a technical user, named in the record's recorded_by.
+#
+#   grants        OLAF levels it may grant. 1 needs no record: every phenotype starts there.
+#   scope         where its approval applies: london, or a subscriber id (one ICB).
+#   owners        whose phenotypes it may approve: any, or a list of owner ids. Level 2 is peer
+#                 review within the owner's own group (R32).
+#   recommended_by  for level 4: the body whose recommendation the record must cite.
+#   established   false until the body exists and its team is real: its records give a warning.
+#
+# PLACEHOLDERS (docs/placeholders.md): every team name, and established: false throughout.
+authorities:
+  - id: lds_peer_review
+    name: LDS peer review
+    grants: [2]
+    scope: london
+    owners: [lds]
+    github_team: lds-datapoints-stewards
+    established: false
+  - id: nel_peer_review
+    name: North East London ICB peer review
+    grants: [2]
+    scope: nel
+    owners: [nel]
+    github_team: lds-datapoints-nel
+    established: false
+  - id: nel_cdg
+    name: North East London ICB clinical definitions group
+    grants: [3]
+    scope: nel
+    owners: any
+    github_team: lds-datapoints-nel-cdg
+    established: false
+  - id: ncl_peer_review
+    name: North Central London ICB peer review
+    grants: [2]
+    scope: ncl
+    owners: [ncl]
+    github_team: lds-datapoints-ncl
+    established: false
+  - id: ncl_cdg
+    name: North Central London ICB clinical definitions group
+    grants: [3]
+    scope: ncl
+    owners: any
+    github_team: lds-datapoints-ncl-cdg
+    established: false
+  - id: nwl_peer_review
+    name: North West London ICB peer review
+    grants: [2]
+    scope: nwl
+    owners: [nwl]
+    github_team: lds-datapoints-nwl
+    established: false
+  - id: nwl_cdg
+    name: North West London ICB clinical definitions group
+    grants: [3]
+    scope: nwl
+    owners: any
+    github_team: lds-datapoints-nwl-cdg
+    established: false
+  - id: sel_peer_review
+    name: South East London ICB peer review
+    grants: [2]
+    scope: sel
+    owners: [sel]
+    github_team: lds-datapoints-sel
+    established: false
+  - id: sel_cdg
+    name: South East London ICB clinical definitions group
+    grants: [3]
+    scope: sel
+    owners: any
+    github_team: lds-datapoints-sel-cdg
+    established: false
+  - id: swl_peer_review
+    name: South West London ICB peer review
+    grants: [2]
+    scope: swl
+    owners: [swl]
+    github_team: lds-datapoints-swl
+    established: false
+  - id: swl_cdg
+    name: South West London ICB clinical definitions group
+    grants: [3]
+    scope: swl
+    owners: any
+    github_team: lds-datapoints-swl-cdg
+    established: false
+  - id: london_cdg
+    name: OneLondon Clinical Definitions Group
+    grants: [3]
+    scope: london
+    owners: any
+    github_team: lds-datapoints-london-cdg
+    established: false
+  - id: onelondon
+    name: OneLondon certifying authority (to be named, OQ38)
+    grants: [4]
+    scope: london
+    owners: any
+    recommended_by: london_cdg
+    github_team: lds-datapoints-onelondon
+    established: false

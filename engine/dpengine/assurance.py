@@ -1,0 +1,459 @@
+"""OLAF assurance: approving authorities and their records (docs/design/olaf-alignment.md, 5 and 6).
+
+    governance/authorities.yml                              who may grant which level, for where
+    governance/assurance/<authority id>/<phenotype id>.yml  that authority's approvals (R31)
+
+An approval names a phenotype version, a use, a level, the scope it applies to (the authority's)
+and a hash of the logic it approved. When the logic changes the hash no longer matches and the
+approval stops counting until it is renewed. A composite phenotype (constellation or convergence) is
+no higher than its weakest input, for the same use and scope. Every phenotype is at level 1 without
+a record.
+
+Approvals are their own change (`dpengine scope`), made by the authority's team or by a technical
+user it delegates to, named in `recorded_by`. `dpengine approve` writes a record with the hash.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator
+
+from .guards import check_yaml_text
+from .registry import (
+    COMPOSITE_TYPES,
+    MAY_READ,
+    Definition,
+    load_definitions,
+    load_platform,
+    load_subscribers,
+)
+from .status_groups import load_status_groups
+from .value_sets import load_value_sets
+
+AUTHORITIES_FILE = "governance/authorities.yml"
+ASSURANCE_DIR = "governance/assurance"
+LONDON = "london"
+EXPLORATORY = "exploratory"
+# meta.dp keys that do not change what a phenotype computes: changing them keeps its approvals.
+_NOT_LOGIC = {"lifecycle", "description", "visibility", "pmi"}
+
+_SLUG = "^[a-z][a-z0-9_]*$"
+_AUTHORITY_SCHEMA = Draft202012Validator(
+    {
+        "type": "object",
+        "required": ["authorities"],
+        "additionalProperties": False,
+        "properties": {
+            "authorities": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["id", "name", "grants", "scope", "owners", "established"],
+                    "additionalProperties": False,
+                    "properties": {
+                        "id": {"type": "string", "pattern": _SLUG},
+                        "name": {"type": "string"},
+                        "grants": {
+                            "type": "array",
+                            "minItems": 1,
+                            "uniqueItems": True,
+                            "items": {"enum": [2, 3, 4]},
+                        },
+                        "scope": {"type": "string", "pattern": _SLUG},
+                        "owners": {
+                            "oneOf": [
+                                {"const": "any"},
+                                {"type": "array", "items": {"type": "string", "pattern": _SLUG}},
+                            ]
+                        },
+                        "recommended_by": {"type": "string", "pattern": _SLUG},
+                        "github_team": {"type": "string"},
+                        "established": {"type": "boolean"},
+                    },
+                },
+            }
+        },
+    }
+)
+_RECORD_SCHEMA = Draft202012Validator(
+    {
+        "type": "object",
+        "required": ["phenotype", "approvals"],
+        "additionalProperties": False,
+        "properties": {
+            "phenotype": {"type": "string"},
+            "approvals": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "object",
+                    "required": [
+                        "version",
+                        "level",
+                        "use",
+                        "content_hash",
+                        "decided_on",
+                        "decision_ref",
+                        "recorded_by",
+                    ],
+                    "additionalProperties": False,
+                    "properties": {
+                        "version": {"type": "integer", "minimum": 1},
+                        "level": {"enum": [2, 3, 4]},
+                        "use": {"type": "string", "pattern": _SLUG},
+                        "content_hash": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+                        "decided_on": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+                        "decision_ref": {"type": "string", "minLength": 1},
+                        "recorded_by": {"type": "string", "minLength": 1},
+                        "evidence": {"type": "string"},
+                        "conditions": {"type": "string"},
+                        "replicated_in": {"type": "array", "items": {"type": "string"}},
+                        "recommendation_ref": {"type": "string"},
+                    },
+                },
+            },
+        },
+    }
+)
+
+
+@dataclass
+class Authority:
+    id: str
+    name: str
+    grants: list[int]
+    scope: str
+    owners: list[str] | str
+    established: bool
+    recommended_by: str | None = None
+    github_team: str | None = None
+
+    def may_approve(self, owner: str) -> bool:
+        return self.owners == "any" or owner in self.owners
+
+
+@dataclass
+class Approval:
+    authority: str
+    phenotype: str
+    version: int
+    level: int
+    use: str
+    content_hash: str
+    decided_on: str
+    decision_ref: str
+    recorded_by: str
+    path: Path
+    replicated_in: list[str] = field(default_factory=list)
+    recommendation_ref: str | None = None
+    is_current: bool = False  # the hash matches the phenotype's logic now
+    scope: str = ""
+
+
+@dataclass
+class AssuranceState:
+    authorities: dict[str, Authority]
+    approvals: list[Approval]
+    errors: list[str]
+    warnings: list[str]
+
+    def level(self, phenotype: str, version: int, use: str, scope: str) -> int:
+        """The phenotype version's level for a use in a scope: its best current approval for that use
+        (any approval covers exploratory use) by an authority whose scope covers it; 1 without one."""
+        best = 1
+        for a in self.approvals:
+            if (a.phenotype, a.version) != (phenotype, version) or not a.is_current:
+                continue
+            if a.scope not in (LONDON, scope):
+                continue
+            if a.use == use or use == EXPLORATORY:
+                best = max(best, a.level)
+        return best
+
+    def best_level(self, phenotype: str, version: int) -> int:
+        return max(
+            [a.level for a in self.approvals if (a.phenotype, a.version) == (phenotype, version) and a.is_current],
+            default=1,
+        )
+
+
+def _rel(root: Path, path: Path) -> str:
+    return path.relative_to(root).as_posix()
+
+
+def load_authorities(root: Path) -> tuple[dict[str, Authority], list[str]]:
+    path = root / AUTHORITIES_FILE
+    if not path.exists():
+        return {}, []
+    doc = yaml.safe_load(path.read_text()) or {}
+    errs = [
+        f"{AUTHORITIES_FILE}: {'.'.join(str(p) for p in e.path) or 'file'}: {e.message}"
+        for e in sorted(_AUTHORITY_SCHEMA.iter_errors(doc), key=lambda e: list(e.path))
+    ]
+    if errs:
+        return {}, errs
+    out: dict[str, Authority] = {}
+    for a in doc["authorities"]:
+        if a["id"] in out:
+            errs.append(f"{AUTHORITIES_FILE}: authority '{a['id']}' is listed twice")
+        out[a["id"]] = Authority(**a)
+    for a in out.values():
+        if a.recommended_by and a.recommended_by not in out:
+            errs.append(f"{AUTHORITIES_FILE}: {a.id} recommended_by '{a.recommended_by}' is not an authority")
+    return out, errs
+
+
+def _normalise(doc):
+    """YAML reads an unquoted date as a date: records hold it as text."""
+    for rec in (doc or {}).get("approvals") or [] if isinstance(doc, dict) else []:
+        if isinstance(rec, dict) and isinstance(rec.get("decided_on"), dt.date):
+            rec["decided_on"] = rec["decided_on"].isoformat()
+    return doc
+
+
+def load_approvals(root: Path) -> tuple[list[Approval], list[str]]:
+    base = root / ASSURANCE_DIR
+    out: list[Approval] = []
+    errs: list[str] = []
+    if not base.exists():
+        return out, errs
+    for path in sorted(p for p in base.rglob("*") if p.is_file()):
+        rel = _rel(root, path)
+        if path.name == "README.md":
+            continue
+        parts = path.relative_to(base).parts
+        if path.suffix != ".yml" or len(parts) != 2:
+            errs.append(f"{rel}: approvals are {ASSURANCE_DIR}/<authority>/<phenotype id>.yml")
+            continue
+        text = path.read_text()
+        errs += check_yaml_text(rel, text)
+        doc = _normalise(yaml.safe_load(text))
+        problems = [
+            f"{rel}: {'.'.join(str(p) for p in e.path) or 'record'}: {e.message}"
+            for e in sorted(_RECORD_SCHEMA.iter_errors(doc), key=lambda e: list(e.path))
+        ]
+        if problems:
+            errs += problems
+            continue
+        if path.stem != doc["phenotype"]:
+            errs.append(f"{rel}: the file must be named after its phenotype, '{doc['phenotype']}.yml'")
+        for rec in doc["approvals"]:
+            out.append(
+                Approval(
+                    authority=parts[0],
+                    phenotype=doc["phenotype"],
+                    version=rec["version"],
+                    level=rec["level"],
+                    use=rec["use"],
+                    content_hash=rec["content_hash"],
+                    decided_on=rec["decided_on"],
+                    decision_ref=rec["decision_ref"],
+                    recorded_by=rec["recorded_by"],
+                    replicated_in=list(rec.get("replicated_in") or []),
+                    recommendation_ref=rec.get("recommendation_ref"),
+                    path=path,
+                )
+            )
+    return out, errs
+
+
+# --------------------------------------------------------------------------- content hash
+def phenotype_hash(d: Definition, value_sets: dict, groups: dict) -> str:
+    """A hash of what a phenotype version computes: its SQL, its meta.dp (less lifecycle, description,
+    visibility and PMI promotion), the codes of the value set versions it pins and its status group."""
+    pins = {}
+    for t in d.dp.get("terminology") or []:
+        vs = value_sets.get(t.get("value_set"))
+        ver = str(t.get("version"))
+        pins[f"{t.get('value_set')}@{ver}"] = sorted(r[1] for r in (vs.rows if vs else []) if r[0] == ver)
+    group = groups.get(d.status_group)
+    group_doc = {}
+    if group is not None:
+        group_doc = yaml.safe_load(group.path.read_text()) or {}
+        group_doc.pop("description", None)
+    payload = {
+        "sql": d.sql_path.read_text() if d.sql_path.exists() else "",
+        "dp": {k: v for k, v in d.dp.items() if k not in _NOT_LOGIC},
+        "value_sets": pins,
+        "status_group": group_doc,
+    }
+    blob = json.dumps(payload, sort_keys=True, default=str).encode()
+    return hashlib.sha256(blob).hexdigest()[:16]
+
+
+def _hasher(root: Path):
+    value_sets = {s.id: s for s in load_value_sets(root)[0]}
+    groups = load_status_groups(root)[0]
+    return lambda d: phenotype_hash(d, value_sets, groups)
+
+
+# --------------------------------------------------------------------------- checks
+def _read_version(versions: list[Definition], reader: Definition) -> Definition | None:
+    """The version of an input that is built where the reader is built (the latest such)."""
+    allowed = MAY_READ.get(reader.lifecycle, ())
+    built = sorted((v for v in versions if v.lifecycle in allowed), key=lambda v: v.version)
+    return built[-1] if built else None
+
+
+def check(root: Path, defs: list[Definition] | None = None) -> AssuranceState:
+    if defs is None:
+        defs, _ = load_definitions(root)
+    authorities, errs = load_authorities(root)
+    approvals, record_errs = load_approvals(root)
+    errs += record_errs
+    warnings: list[str] = []
+    platform = load_platform(root)
+    uses = platform.get("approved_uses") or {EXPLORATORY: 1}
+    subscribers = {s["id"] for s in load_subscribers(root)}
+    by_key = {(d.id, d.version): d for d in defs}
+    by_id: dict[str, list[Definition]] = {}
+    for d in defs:
+        by_id.setdefault(d.id, []).append(d)
+    hash_of = _hasher(root)
+    unestablished: set[str] = set()
+
+    for a in approvals:
+        where = f"{_rel(root, a.path)}: {a.phenotype} v{a.version} level {a.level} ({a.use})"
+        auth = authorities.get(a.authority)
+        if auth is None:
+            errs.append(f"{where}: unknown authority '{a.authority}' (governance/authorities.yml)")
+            continue
+        a.scope = auth.scope
+        if not auth.established:
+            unestablished.add(auth.id)
+        if a.phenotype not in by_id:
+            errs.append(f"{where}: phenotype '{a.phenotype}' does not exist")
+            continue
+        d = by_key.get((a.phenotype, a.version))
+        if d is None:
+            errs.append(f"{where}: '{a.phenotype}' has no version {a.version}")
+            continue
+        if a.level not in auth.grants:
+            errs.append(f"{where}: {auth.id} grants level(s) {auth.grants}, not {a.level}")
+        if a.use not in uses:
+            errs.append(f"{where}: use '{a.use}' is not in governance/platform.yml approved_uses")
+        elif a.level < uses[a.use]:
+            errs.append(f"{where}: use '{a.use}' needs level {uses[a.use]} or above")
+        if a.level <= 2 and a.use != EXPLORATORY:
+            errs.append(f"{where}: levels 1 and 2 are exploratory only")
+        if not auth.may_approve(d.owner):
+            errs.append(f"{where}: {auth.id} may approve phenotypes owned by {auth.owners}, not '{d.owner}'")
+        if a.level == 4:
+            icbs = {i for i in a.replicated_in if i in subscribers}
+            if len(icbs) < 2:
+                errs.append(f"{where}: level 4 needs replicated_in: at least two ICBs")
+            if auth.recommended_by and not a.recommendation_ref:
+                errs.append(f"{where}: level 4 needs recommendation_ref (a {auth.recommended_by} recommendation)")
+        now = hash_of(d)
+        a.is_current = now == a.content_hash
+        if not a.is_current:
+            warnings.append(
+                f"{where}: content changed since it was approved (hash {a.content_hash}, now {now}); "
+                "it no longer counts until it is approved again"
+            )
+
+    state = AssuranceState(authorities, approvals, errs, warnings)
+    for a in approvals:  # weakest input
+        d = by_key.get((a.phenotype, a.version))
+        if d is None or d.type not in COMPOSITE_TYPES or not a.is_current or not a.scope:
+            continue
+        for ref in list(d.dp.get("inputs") or []) + d.component_ids:
+            inp = _read_version(by_id.get(ref, []), d)
+            if inp is None:
+                continue
+            got = state.level(inp.id, inp.version, a.use, a.scope)
+            if got < a.level:
+                errs.append(
+                    f"{_rel(root, a.path)}: {a.phenotype} v{a.version} at level {a.level} for {a.use} "
+                    f"({a.scope}) is higher than its input '{ref}' (level {got} for that use and scope): "
+                    "a composite phenotype is no higher than its weakest input"
+                )
+
+    rule = platform.get("release_requires_level") or {}
+    if rule.get("enabled"):
+        for d in defs:
+            need = rule.get(d.provenance, 1)
+            have = state.best_level(d.id, d.version)
+            if d.is_released and have < need:
+                errs.append(
+                    f"{d.id} v{d.version} ({d.provenance}) needs assurance level {need} to be released "
+                    f"(governance/platform.yml release_requires_level); it has {have}"
+                )
+
+    for auth_id in sorted(unestablished):
+        warnings.append(
+            f"{auth_id}: not established yet (governance/authorities.yml); its approvals are placeholders"
+        )
+    return state
+
+
+# --------------------------------------------------------------------------- writing a record
+def record_approval(
+    root: Path,
+    *,
+    authority: str,
+    phenotype_id: str,
+    level: int,
+    use: str,
+    decided_on: str,
+    decision_ref: str,
+    recorded_by: str,
+    version: int | None = None,
+    evidence: str | None = None,
+    conditions: str | None = None,
+    replicated_in: list[str] | None = None,
+    recommendation_ref: str | None = None,
+) -> Path:
+    """Append an approval to the authority's file for the phenotype, with the hash of its logic now.
+    The rules are checked by `dpengine validate`, not here: this records what was decided."""
+    authorities, errs = load_authorities(root)
+    if errs:
+        raise ValueError("; ".join(errs))
+    if authority not in authorities:
+        raise ValueError(f"unknown authority '{authority}' (governance/authorities.yml)")
+    defs, _ = load_definitions(root)
+    versions = sorted((d for d in defs if d.id == phenotype_id), key=lambda d: d.version)
+    if not versions:
+        raise ValueError(f"phenotype '{phenotype_id}' does not exist")
+    if version is None:
+        released = [d for d in versions if d.is_released]
+        d = (released or versions)[-1]
+    else:
+        d = next((v for v in versions if v.version == version), None)
+        if d is None:
+            raise ValueError(f"'{phenotype_id}' has no version {version}")
+    rec: dict = {
+        "version": d.version,
+        "level": level,
+        "use": use,
+        "content_hash": _hasher(root)(d),
+        "decided_on": str(decided_on),
+        "decision_ref": decision_ref,
+        "recorded_by": recorded_by,
+    }
+    for key, value in (
+        ("evidence", evidence),
+        ("conditions", conditions),
+        ("replicated_in", replicated_in),
+        ("recommendation_ref", recommendation_ref),
+    ):
+        if value:
+            rec[key] = value
+    path = root / ASSURANCE_DIR / authority / f"{phenotype_id}.yml"
+    doc = {"phenotype": phenotype_id, "approvals": []}
+    if path.exists():
+        doc = _normalise(yaml.safe_load(path.read_text())) or doc
+    doc["approvals"].append(rec)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = (
+        f"# Approvals by {authority} (governance/authorities.yml) of {phenotype_id}.\n"
+        "# Written by `dpengine approve`; content_hash ties each to the logic approved.\n"
+    )
+    path.write_text(head + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True))
+    return path

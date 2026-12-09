@@ -9,7 +9,7 @@ words for some of these and has nothing for others. This plan brings the reposit
 that a phenotype built here can be described, assured and catalogued in OLAF's terms without
 translation. [olaf-crosswalk.md](../olaf-crosswalk.md) is the glossary.
 
-Decisions taken: R23 to R30 in [open-questions.md](../open-questions.md). Still open: OQ37 to OQ43.
+Decisions taken: R23 to R32 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ46.
 
 ## 1. Phenotypes and data points
 
@@ -93,28 +93,53 @@ status_groups/<owner>/
 OLAF 1.2: level 1 Draft, 2 Published for reuse, 3 Approved for named use, 4 OneLondon Certified. A
 level belongs to one version and one use, and where a phenotype is held never sets it.
 
-An assurance record holds: version, use, level, approving authority, date, evidence links,
-conditions, and for level 4 the ICBs that replicated it. Where the records live is OQ37:
+Assurance records live in this repository, one folder per approving authority (R31, option A′ of
+OQ37):
 
-| Option | For | Against |
-| --- | --- | --- |
-| `governance/assurance/<id>.yml`, owned in CODEOWNERS by the clinical review teams | An author cannot approve their own phenotype: separation of duties by file ownership | A second file per phenotype; approvals and SQL can drift apart |
-| In `meta.dp` beside the definition | One file; easy to read | Approval rests on PR review discipline alone; CODEOWNERS cannot protect part of a file |
-| An external register (the OneLondon catalogue), read in at build | One London-wide source of truth | Not built; needs an interface and availability guarantees |
+```text
+governance/authorities.yml                              who may grant which level, for where
+governance/assurance/<authority>/<phenotype id>.yml     that authority's approvals of one phenotype
+```
 
-Whichever is chosen, the checks are the same:
+A record holds the phenotype version, level, use, a hash of the logic approved, the date and the
+reference of the decision, who entered it (`recorded_by`: the approver, or a technical user they
+delegate to) and a link to the evidence, which stays outside this public repository because it
+holds small numbers. Optional: conditions, and for level 4 the ICBs that replicated it and the
+recommending authority's decision. `dpengine approve` writes a record with the hash; a form for
+non-technical approvers is for later (OQ44).
 
-- an approval is tied to a version and a hash of the definition and its value sets. If either
-  changes, `validate` warns and the effective level falls back to 1 until it is re-approved;
-- level 2 needs a reviewer from a team other than the owner;
-- level 3 needs an approving authority whose scope covers the owner, and evidence;
-- level 4 needs the OneLondon authority and replication in at least two ICBs;
-- **weakest input:** for each use, a constellation's or convergence's level is no higher than the
-  lowest level of its inputs for that use. A higher declared level is an error;
-- the registry and catalogue show each use with its level and authority.
+Each authority has a scope (`london`, or one ICB) that every approval it makes inherits, the levels it
+grants and the owners whose phenotypes it may approve (R32):
 
-The approving authorities and their scope are placeholders until OQ38 is decided. The aggregate
-tolerance (within 2% or ±3 patients) is evidence linked from the record; a later
+| Authority | Levels | Scope | May approve |
+| --- | --- | --- | --- |
+| `<owner>_peer_review` (`lds`, each ICB) | 2 | the owner's own (`london` for `lds`) | its own group's phenotypes |
+| `<icb>_cdg` | 3 | that ICB | any owner's |
+| `london_cdg` | 3 | London | any owner's |
+| `onelondon` (placeholder name, OQ38) | 4 | London | any owner's, on `london_cdg`'s recommendation |
+
+Checks (`dpengine validate`; tests in `engine/tests/test_assurance.py`):
+
+- an authority grants only its levels, and level 2 only for its own owners' phenotypes;
+- levels 1 and 2 are exploratory only; a use needs the level `approved_uses` sets for it;
+- level 4 needs `replicated_in` with at least two ICBs and a `recommendation_ref`;
+- **tied to the logic:** an approval names a version and a hash of its SQL, its `meta.dp` (less
+  lifecycle, description, visibility and PMI promotion), the codes of the value set versions it pins
+  and its status group. If any changes, `validate` warns and the approval stops counting until it is
+  renewed. Moving lifecycle or editing the description keeps it;
+- **weakest input:** an approval of a constellation or convergence is an error when an input (or
+  component) is below that level for the same use in a scope that covers it (London, or the same
+  ICB). An approval at any level and any use counts as exploratory for an input;
+- an authority not yet established (`established: false`) gives a warning: its approvals are
+  placeholders;
+- **minimum level to release:** `release_requires_level` in `governance/platform.yml`, per
+  provenance, off to begin with (R26, OQ40);
+- an approval is its own pull request (`dpengine scope`, `approval:<authority>`), owned in
+  CODEOWNERS by the authority's team, so an author cannot approve their own logic in the same
+  change.
+
+Separation of duties beyond that (the approver is not the author) waits for the GitHub teams (OQ1,
+OQ3). The aggregate tolerance (within 2% or ±3 patients) is evidence linked from the record; a later
 `dpengine compare` could check it.
 
 ## 6. Approved use
@@ -136,8 +161,10 @@ and analysis at level 3 on aggregate evidence alone. Exploratory use is implied 
 - The list of uses lives in governance configuration, not the engine, so a new use needs no engine
   change. `case_finding` is a candidate (OQ39): OLAF has no separate value for it, and it may belong
   under direct care, since it identifies individuals for intervention.
-- Each subscription may declare the uses it is permitted. Presented views can then filter on
-  approved use behind a setting, off to begin with. The registry always shows approved use.
+- The uses and the minimum level each needs are `approved_uses` in `governance/platform.yml`.
+  `dp_assurance` and the catalogue show every approval with its use.
+- Not built yet: each subscription may declare the uses it is permitted, and presented views then
+  filter on approved use behind a setting, off to begin with, with a worked example.
 
 ## 7. Minimum record
 
@@ -203,7 +230,7 @@ citations:
 | --- | --- | --- |
 | **A** (done) | Crosswalk, this plan, decisions and open questions, catalogue wording and OLAF layer | no |
 | **B** (done) | Provenance and lifecycle: schema, folders by owner, scope, CODEOWNERS, pipelines, registry, canonical and presented columns. As built below | yes: schema, folders, two canonical and presented columns |
-| **C** | Assurance and approved use: records (after OQ37), the weakest-input rule, registry columns, filtering by use and the minimum level to release, each behind a setting. Worked example: the NEL segmentation constellation capped by an input | adds required governance |
+| **C** (done, but filtering by use) | Assurance and approved use: authorities and records (R31, R32), the weakest-input rule, `dp_assurance` and the catalogue, the minimum level to release behind a setting. As built below. Filtering presented views by use, behind a setting, follows with its worked example | adds governance files |
 | **D** | Minimum record: schema fields including citations, required fields by level, catalogue pages, JSON export | tightens the schema |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
@@ -233,3 +260,22 @@ folders were moved and the keys rewritten once; old keys are rejected by the sch
 New: `governance/platform.yml` `provenance_owners` (placeholders); `dpengine new-definition
 --provenance`, writing a `draft` into the owner's folder. Tests: `engine/tests/test_olaf.py`. The
 expected-results seeds did not change: the same phenotypes build the same rows.
+
+## Stage C: as built
+
+| Piece | Where |
+| --- | --- |
+| Approving authorities (placeholders, all `established: false`) | `governance/authorities.yml` |
+| Approved uses and the level each needs; `release_requires_level` (off) | `governance/platform.yml` |
+| Approval records | `governance/assurance/<authority>/<phenotype id>.yml` |
+| Loading, hash, checks, weakest input, minimum level to release | `engine/dpengine/assurance.py` |
+| `dpengine approve` | `engine/dpengine/cli.py` |
+| Every approval, with `is_current` and `is_established` | `models/generated/dp_assurance.sql` |
+| Assurance column (current approvals as level, use, scope) | `docs/catalogue.md` |
+| Scope `approval:<authority>`, alone in its pull request | `engine/dpengine/scope.py`, `.github/CODEOWNERS` |
+
+Worked examples (placeholder decisions): `london_cdg` level 3 for planning and analysis of the four
+released QOF diabetes phenotypes, the register's components first; `lds_peer_review` level 2 for
+`urgent_care.ae_attendances_12m`; `nel_peer_review` level 2 for the NEL segmentation constellation,
+whose inputs are covered (the tests show it refused at level 3 while an input is lower). The
+expected-results seeds did not change.

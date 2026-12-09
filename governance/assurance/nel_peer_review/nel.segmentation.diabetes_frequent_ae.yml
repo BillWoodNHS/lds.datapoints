@@ -1,0 +1,12 @@
+# Approvals by nel_peer_review (governance/authorities.yml) of nel.segmentation.diabetes_frequent_ae.
+# Written by `dpengine approve`; content_hash ties each to the logic approved.
+phenotype: nel.segmentation.diabetes_frequent_ae
+approvals:
+- version: 1
+  level: 2
+  use: exploratory
+  content_hash: 6068c3e5b376f907
+  decided_on: '2026-12-01'
+  decision_ref: 'PLACEHOLDER: nel_peer_review minute (worked example, not a real decision)'
+  recorded_by: lds-datapoints-engine
+  evidence: 'PLACEHOLDER: private evidence pack link'

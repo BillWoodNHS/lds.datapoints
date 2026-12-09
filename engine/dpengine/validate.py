@@ -8,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from . import contracts, guards
+from . import assurance, contracts, guards
 from .registry import (
     CONVERGENCE_DIR,
     MAY_READ,
@@ -58,6 +58,8 @@ def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]
     value_sets, vs_errors = load_value_sets(root)
     errors += vs_errors
     errors += check_value_set_use(root, defs, value_sets)
+    if not vs_errors and not group_errors:
+        errors += assurance.check(root, defs).errors
 
     if manifest_path is not None:
         errors += _check_manifest(defs, manifest_path)
@@ -183,7 +185,7 @@ def project_warnings(root: Path) -> list[str]:
     """Things a reviewer should see that are not errors. Reading a retired phenotype is an error
     (`_check_lifecycle_reads`): a retired version is not built."""
     groups, _ = load_status_groups(root)
-    return group_warnings(groups)
+    return group_warnings(groups) + assurance.check(root).warnings
 
 
 def _check_versions(defs: list[Definition]) -> list[str]:

@@ -17,7 +17,8 @@ Organisation notes (for OQ1):
   stops direct pushes.
 - After a transfer, update the Azure DevOps service connection and any submodule URLs, and install
   any GitHub Apps the team uses on the organisation.
-- Teams: `lds-datapoints-engine`, `lds-datapoints-stewards` (LDS-owned phenotypes), one `lds-datapoints-<icb>` per subscriber (see `governance/subscribers.yml`).
+- Teams: `lds-datapoints-engine`, `lds-datapoints-stewards` (LDS-owned phenotypes), one `lds-datapoints-<icb>` per subscriber (see `governance/subscribers.yml`), and one team per approving authority in `governance/authorities.yml` (`github_team`): the ICB CDGs, the London CDG and the level 4 body. Peer review (level 2) uses the owner's own team.
+- Approvals (`governance/assurance/<authority>/`) are owned by that authority's team in CODEOWNERS and travel alone in a pull request. An approver who does not use GitHub delegates entry to a technical user, who runs `dpengine approve` and names themselves in `recorded_by`; the authority's team still reviews the pull request. Set `established: true` once the body and its team exist.
 - `.github/CODEOWNERS` routes review. Note: a line listing several teams is satisfied by ANY one of them.
 - Ruleset on `main`: require PR, code-owner review, required status checks (see `docs/checks.md`; `partner-quorum` once built), linear history, merge queue, bypass for the engineering team in pull requests only.
 - `partner-quorum` is a custom check (to be built) that reads `governance/quorum.yml` and requires an approval from each required team. Until it exists, changes to LDS-owned phenotypes need manual verification.

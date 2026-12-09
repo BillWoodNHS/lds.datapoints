@@ -78,13 +78,16 @@ It needs no GitHub teams, so it works before the teams are connected.
 | `owner:<icb>` | `models/definitions/<icb>/**`, `seeds/value_sets/<icb>/**`, `status_groups/<icb>/**` |
 | `subscription:<icb>` | `governance/subscriptions/<icb>.yml` |
 | `owner:lds` | `models/definitions/lds/**`, `seeds/value_sets/lds/**`, `status_groups/lds/**` |
+| `approval:<authority>` | `governance/assurance/<authority>/**`: one approving authority's records (R31) |
 | `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**`, `tests/generated/**`, `docs/catalogue.md`, `docs/status-groups.md` (not owned) |
 | `platform` | everything else |
 
 Fails when a change touches more than one ICB, mixes an ICB's files with platform files, or carries
 a subscription change with anything but that ICB's phenotypes. Allowed: one ICB's phenotypes with
 its own subscription file; an ICB's plus LDS-owned (an adoption by LDS); platform plus LDS-owned
-(an engine change with its worked examples). A `CHANGELOG.md` line is required.
+(an engine change with its worked examples). An approval travels alone (with generated files and a
+`CHANGELOG.md` line), never with the logic it approves, another authority's records or platform
+files. A `CHANGELOG.md` line is required.
 
 A platform-wide change that has to touch partner files (a lint or contract change applied to every
 definition, as in the first hardening change) fails `scope` by design. Merge it through the

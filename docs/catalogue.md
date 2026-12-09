@@ -4,84 +4,85 @@
 Every phenotype (data point definition), by domain. Domains are not a fixed list: before adding
 one, check whether an existing domain fits. The OLAF layer is worked out from the type;
 provenance (OLAF) is the level at which the specification is adopted; the owner maintains it
-(docs/olaf-crosswalk.md).
+(docs/olaf-crosswalk.md). Assurance lists current approvals as level, use and scope; 1 means none
+(governance/assurance/).
 
 ## clinical
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `clinical.body_weight` | 1 | measurement | phenotype | london | lds | released | standalone |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `clinical.body_weight` | 1 | measurement | phenotype | london | lds | released | standalone | 1 |
 
 ## demographics
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `demographics.deceased` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone |
-| `demographics.deceased.apc` | 1 | status | phenotype | london | lds | released | component |
-| `demographics.deceased.civil_registration` | 1 | status | phenotype | london | lds | released | component |
-| `demographics.deceased.ecds` | 1 | status | phenotype | london | lds | released | component |
-| `demographics.deceased.gp` | 1 | status | phenotype | london | lds | released | component |
-| `demographics.deceased.pds` | 1 | status | phenotype | london | lds | released | component |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `demographics.deceased` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
+| `demographics.deceased.apc` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `demographics.deceased.civil_registration` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `demographics.deceased.ecds` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `demographics.deceased.gp` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `demographics.deceased.pds` | 1 | status | phenotype | london | lds | released | component | 1 |
 
 ## lifestyle
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `lifestyle.smoking` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone |
-| `lifestyle.smoking.csds` | 1 | status | phenotype | london | lds | released | component |
-| `lifestyle.smoking.gp` | 1 | status | phenotype | london | lds | released | component |
-| `lifestyle.smoking.mhsds` | 1 | status | phenotype | london | lds | released | component |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `lifestyle.smoking` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
+| `lifestyle.smoking.csds` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `lifestyle.smoking.gp` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `lifestyle.smoking.mhsds` | 1 | status | phenotype | london | lds | released | component | 1 |
 
 ## maternity
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `maternity.pregnancy.gp` | 1 | status | phenotype | london | lds | released | standalone |
-| `maternity.pregnancy_outcome.gp` | 1 | status | phenotype | london | lds | released | standalone |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `maternity.pregnancy.gp` | 1 | status | phenotype | london | lds | released | standalone | 1 |
+| `maternity.pregnancy_outcome.gp` | 1 | status | phenotype | london | lds | released | standalone | 1 |
 
 ## pds
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `pds.registered_practice` | 1 | relational | phenotype | national | lds | released | standalone |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `pds.registered_practice` | 1 | relational | phenotype | national | lds | released | standalone | 1 |
 
 ## qof
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `qof.diabetes.css` | 1 | status | phenotype | national | lds | released | component |
-| `qof.diabetes.gp` | 1 | status | phenotype | national | lds | released | component |
-| `qof.diabetes.register` | 1 | convergence (status) | composite_phenotype | national | lds | released | standalone |
-| `qof.diabetes.register_all` | 1 | convergence (status) | composite_phenotype | national | lds | uat | standalone |
-| `qof.diabetes.register_min2` | 1 | convergence (status) | composite_phenotype | national | lds | uat | standalone |
-| `qof.diabetes.sus` | 1 | status | phenotype | national | lds | released | component |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `qof.diabetes.css` | 1 | status | phenotype | national | lds | released | component | 3 planning_and_analysis (london) |
+| `qof.diabetes.gp` | 1 | status | phenotype | national | lds | released | component | 3 planning_and_analysis (london) |
+| `qof.diabetes.register` | 1 | convergence (status) | composite_phenotype | national | lds | released | standalone | 3 planning_and_analysis (london) |
+| `qof.diabetes.register_all` | 1 | convergence (status) | composite_phenotype | national | lds | uat | standalone | 1 |
+| `qof.diabetes.register_min2` | 1 | convergence (status) | composite_phenotype | national | lds | uat | standalone | 1 |
+| `qof.diabetes.sus` | 1 | status | phenotype | national | lds | released | component | 3 planning_and_analysis (london) |
 
 ## renal
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `renal.ckd_register` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone |
-| `renal.ckd_register.apc` | 1 | status | phenotype | london | lds | released | component |
-| `renal.ckd_register.gp` | 1 | status | phenotype | london | lds | released | component |
-| `renal.ckd_register_corroborated` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone |
-| `renal.ckd_stage` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone |
-| `renal.ckd_stage.csds` | 1 | status | phenotype | london | lds | released | component |
-| `renal.ckd_stage.gp` | 1 | status | phenotype | london | lds | released | component |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `renal.ckd_register` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
+| `renal.ckd_register.apc` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `renal.ckd_register.gp` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `renal.ckd_register_corroborated` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
+| `renal.ckd_stage` | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
+| `renal.ckd_stage.csds` | 1 | status | phenotype | london | lds | released | component | 1 |
+| `renal.ckd_stage.gp` | 1 | status | phenotype | london | lds | released | component | 1 |
 
 ## segmentation
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `nel.segmentation.diabetes_frequent_ae` | 1 | constellation | composite_phenotype | local | nel | released | standalone |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `nel.segmentation.diabetes_frequent_ae` | 1 | constellation | composite_phenotype | local | nel | released | standalone | 2 exploratory (nel) |
 
 ## social
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `social.homeless.gp` | 1 | status | phenotype | london | lds | released | standalone |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `social.homeless.gp` | 1 | status | phenotype | london | lds | released | standalone | 1 |
 
 ## urgent_care
 
-| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `urgent_care.ae_attendances_12m` | 1 | accounting | phenotype | london | lds | released | standalone |
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `urgent_care.ae_attendances_12m` | 1 | accounting | phenotype | london | lds | released | standalone | 2 exploratory (london) |

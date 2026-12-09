@@ -109,3 +109,25 @@ the UAT stream. `released` builds to production (and UAT). `retired` is not buil
 built may read it: move readers first. A phenotype reads only inputs built where it is built
 (`draft` reads draft, uat or released; `uat` reads uat or released; `released` reads released).
 See `docs/governance-setup.md` for who approves what.
+
+## Assurance
+
+Lifecycle says where a version is built; assurance says how far it can be trusted, and for what
+(OLAF levels 1 to 4, docs/design/olaf-alignment.md section 5). You do not set it in your definition.
+An approving authority (`governance/authorities.yml`) records its decision in its own folder,
+`governance/assurance/<authority>/<phenotype id>.yml`, in a pull request of its own. A technical
+user may enter it for them:
+
+```bash
+dpengine approve --authority nel_peer_review --id nel.segmentation.diabetes_frequent_ae \
+  --level 2 --use exploratory --decided-on 2026-12-01 --decision-ref "<minute>" --recorded-by <you>
+```
+
+- Level 2 is peer review within your own group; level 3 is your ICB's CDG (for your ICB) or the
+  London CDG (across London). Levels 1 and 2 are for exploratory use only.
+- The record holds a hash of your logic. Change the SQL, the pinned value set codes or the status
+  group and the approval stops counting (`validate` warns) until it is renewed. Changing lifecycle or
+  the description keeps it.
+- A constellation or convergence is no higher than its weakest input for the same use and scope:
+  get the inputs approved first.
+- Link the evidence pack; never put it, or any counts, in this repository.

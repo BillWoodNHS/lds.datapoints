@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- OLAF alignment, stage C (docs/design/olaf-alignment.md sections 5 and 6, R31, R32): assurance
+  levels and approved use. Approving authorities in `governance/authorities.yml` (placeholders, none
+  established); approvals in `governance/assurance/<authority>/<phenotype id>.yml`, each its own
+  pull request (scope `approval:<authority>`) owned by the authority's team, written by the new
+  `dpengine approve`. `validate` checks levels against the authority, levels 1 and 2 as exploratory
+  only, level 4's replication and recommendation, and the weakest input for the same use and
+  scope; an approval whose logic has changed (content hash) warns and stops counting. Approved uses
+  and the minimum level to release (off) are in `governance/platform.yml`. New generated model
+  `dp_assurance`; the catalogue gains an Assurance column. Worked examples: London CDG level 3 for
+  the QOF diabetes phenotypes, peer review level 2 for A&E attendances and the NEL constellation.
+  New open questions OQ44 (approver form), OQ45 (licence), OQ46 (provider organisations); OQ37
+  resolved, OQ38 narrowed. Expected results unchanged.
 - **Breaking:** OLAF alignment, stage B (docs/design/olaf-alignment.md, R28, R30). `meta.dp.class`
   becomes `provenance` (`national | london | local`: OLAF's level at which the specification is
   adopted) and `meta.dp.stage` becomes `lifecycle` (`draft | uat | released | retired`). Folders

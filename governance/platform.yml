@@ -12,3 +12,20 @@ provenance_owners:
   national: any          # an ICB may implement a national rule
   london: [lds]          # adopted for London: LDS owns it for every subscriber (R5)
   local: subscribers     # adopted by one ICB
+
+# approved_uses: OLAF approved uses (design/olaf-alignment.md, section 6), with the lowest level at
+# which each may be approved. Levels 1 and 2 are exploratory only. Adding a use (OQ39) is a change
+# here, not in the engine.
+approved_uses:
+  exploratory: 1
+  planning_and_analysis: 3
+  direct_care: 3
+
+# release_requires_level: the lowest OLAF assurance level, for any use, a phenotype of each
+# provenance needs before `lifecycle: released` (R26). Off until agreed; levels are placeholders
+# (OQ40).
+release_requires_level:
+  enabled: false
+  national: 2
+  london: 2
+  local: 1

@@ -7,6 +7,7 @@ Scopes (folders follow the owner, R28):
   owner:<icb>         models/definitions/<icb>/**, seeds/value_sets/<icb>/**, status_groups/<icb>/**
   owner:lds           the same folders for lds: phenotypes shared by every subscriber
   subscription:<icb>  governance/subscriptions/<icb>.yml
+  approval:<authority> governance/assurance/<authority>/** (an approving authority's records, R31)
   generated           dpengine output (checked by `dpengine generate --check`, not owned)
   changelog           CHANGELOG.md
   platform            everything else (engine, macros, foundation, presented, CI, governance, docs)
@@ -50,6 +51,8 @@ def classify(path: str) -> str:
         return f"owner:{owner}"
     if parts[:2] == ("governance", "subscriptions") and len(parts) == 3 and p.suffix == ".yml":
         return f"subscription:{p.stem}"
+    if parts[:2] == ("governance", "assurance") and len(parts) >= 4:
+        return f"approval:{parts[2]}"
     return "platform"
 
 
@@ -72,6 +75,12 @@ def check_scope(paths: list[str], require_changelog: bool = False) -> tuple[list
     subscriptions = [s for s in scopes if s.startswith("subscription:")]
     if subscriptions and (_SHARED in scopes or "platform" in scopes):
         errors.append("a subscription (opt-out) change may only travel with the same ICB's phenotypes")
+    approvals = [s for s in scopes if s.startswith("approval:")]
+    if approvals and len(scopes) > 1:
+        errors.append(
+            f"an approval ({', '.join(approvals)}) is its own change: one authority's records, "
+            "never with the phenotypes it approves or other files"
+        )
     if require_changelog and scopes and "changelog" not in all_scopes:
         errors.append("no CHANGELOG.md entry: add one line describing the change")
     return scopes, errors

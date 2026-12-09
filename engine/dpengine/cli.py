@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .assurance import record_approval
 from .generate import check_all, write_all
 from .registry import ALL_TYPES, load_definitions
 from .scaffold import new_definition
@@ -57,6 +58,24 @@ def main(argv: list[str] | None = None) -> int:
     src.add_argument("--base", help="git ref to diff against, e.g. origin/main")
     src.add_argument("--files", nargs="+", help="changed paths, relative to the project")
     sc.add_argument("--require-changelog", action="store_true", help="fail without a CHANGELOG.md change")
+
+    ap = sub.add_parser(
+        "approve",
+        help="record an approving authority's decision on a phenotype version (governance/assurance/)",
+    )
+    ap.add_argument("--project-dir", default=".")
+    ap.add_argument("--authority", required=True, help="an id from governance/authorities.yml")
+    ap.add_argument("--id", required=True, help="the phenotype id")
+    ap.add_argument("--version", type=int, help="default: the released version, else the latest")
+    ap.add_argument("--level", type=int, required=True, choices=[2, 3, 4])
+    ap.add_argument("--use", required=True, help="an approved use from governance/platform.yml")
+    ap.add_argument("--decided-on", required=True, help="the date of the decision, YYYY-MM-DD")
+    ap.add_argument("--decision-ref", required=True, help="where the decision is minuted (not the evidence)")
+    ap.add_argument("--recorded-by", required=True, help="who entered it: the approver or their delegate")
+    ap.add_argument("--evidence", help="a link to the evidence pack, held outside this public repository")
+    ap.add_argument("--conditions", help="conditions the authority attached")
+    ap.add_argument("--replicated-in", nargs="+", help="level 4: ICBs where it was replicated")
+    ap.add_argument("--recommendation-ref", help="level 4: the recommending authority's decision")
 
     ls = sub.add_parser("list", help="list phenotype definitions")
     ls.add_argument("--project-dir", default=".")
@@ -125,6 +144,30 @@ def main(argv: list[str] | None = None) -> int:
         for e in errors:
             print(f"ERROR {e}")
         return 1 if errors else 0
+
+    if args.cmd == "approve":
+        try:
+            path = record_approval(
+                root,
+                authority=args.authority,
+                phenotype_id=args.id,
+                version=args.version,
+                level=args.level,
+                use=args.use,
+                decided_on=args.decided_on,
+                decision_ref=args.decision_ref,
+                recorded_by=args.recorded_by,
+                evidence=args.evidence,
+                conditions=args.conditions,
+                replicated_in=args.replicated_in,
+                recommendation_ref=args.recommendation_ref,
+            )
+        except ValueError as exc:
+            print(f"ERROR {exc}")
+            return 1
+        print(f"recorded {path.relative_to(root)}")
+        print("Run `dpengine validate` and `dpengine generate`, then raise it as its own pull request.")
+        return 0
 
     if args.cmd == "list":
         defs, errs = load_definitions(root)
