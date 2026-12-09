@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Decisions R34 to R38: organisations separate from subscribers; GSTT receives SEL's cut; an
+  organisation's approval covers itself; any visible phenotype may be opted out of (reverses the
+  briefing's settled rule 8); level 4 replication counts ICBs. Open questions OQ47 to OQ49. Stage C2
+  work list (docs/design/olaf-alignment.md).
 - Decision R33 (OQ46): owners and approving authorities go beyond ICBs to partner organisations such
   as providers; the list of partners will grow. Design follows.
 - OLAF alignment, stage C (docs/design/olaf-alignment.md sections 5 and 6, R31, R32): assurance

@@ -9,7 +9,7 @@ words for some of these and has nothing for others. This plan brings the reposit
 that a phenotype built here can be described, assured and catalogued in OLAF's terms without
 translation. [olaf-crosswalk.md](../olaf-crosswalk.md) is the glossary.
 
-Decisions taken: R23 to R33 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ45.
+Decisions taken: R23 to R38 in [open-questions.md](../open-questions.md). Still open: OQ38 to OQ45, OQ47 to OQ49.
 
 ## 1. Phenotypes and data points
 
@@ -231,6 +231,8 @@ citations:
 | **A** (done) | Crosswalk, this plan, decisions and open questions, catalogue wording and OLAF layer | no |
 | **B** (done) | Provenance and lifecycle: schema, folders by owner, scope, CODEOWNERS, pipelines, registry, canonical and presented columns. As built below | yes: schema, folders, two canonical and presented columns |
 | **C** (done, but filtering by use) | Assurance and approved use: authorities and records (R31, R32), the weakest-input rule, `dp_assurance` and the catalogue, the minimum level to release behind a setting. As built below. Filtering presented views by use, behind a setting, follows with its worked example | adds governance files |
+| **C2** (next) | Partner organisations (R33 to R38): organisations separate from subscribers, owners and authorities by organisation, GSTT receiving SEL's cut, opt-out of any visible phenotype. Work list below | yes: governance files, rule 8 |
+| **C3** | Filtering presented views by approved use, behind a setting, with its worked example | adds a setting |
 | **D** | Minimum record: schema fields including citations, required fields by level, catalogue pages, JSON export | tightens the schema |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
@@ -279,3 +281,28 @@ released QOF diabetes phenotypes, the register's components first; `lds_peer_rev
 `urgent_care.ae_attendances_12m`; `nel_peer_review` level 2 for the NEL segmentation constellation,
 whose inputs are covered (the tests show it refused at level 3 while an input is lower). The
 expected-results seeds did not change.
+
+## Stage C2: work list (partner organisations)
+
+Decisions R33 to R38; proposed defaults for OQ47 to OQ49. Built without migration (R30).
+
+1. `governance/organisations.yml`: `id` (short, stable: folders, phenotype ids, scopes), `name`,
+   `kind` (a configured list: `icb`, `provider`, `pcn`, `academic`, `national_body`, `lds`),
+   `parent` (the ICB it sits in, optional), `codes` (OQ47: `{system: ods | ons | local, code}`,
+   placeholders until confirmed), `github_team`. `lds` is an organisation.
+2. `governance/subscribers.yml`: each subscriber names its `organisation` and the cut it receives
+   (`commissioner_id`). GSTT is added with SEL's cut (R35), its own placeholder account and its own
+   keys (OQ48). Only ICBs and GSTT subscribe; the validator checks a subscriber is an organisation.
+3. Owners are organisations: folders, `owner:<org>` scopes, CODEOWNERS, `provenance_owners`
+   (`local: organisations` instead of `subscribers`), value sets and status groups. A worked example
+   phenotype owned by a provider (placeholder `gstt`).
+4. Authorities name their `organisation`; `scope` is `london` or an organisation id. An approval
+   scoped to an organisation covers that organisation only (R36); `<org>_governance` placeholders
+   for providers at level 3. Level 4 `replicated_in` counts ICBs (R38).
+5. Opt-outs (R37): a subscriber may exclude any phenotype visible to it. The validator drops the
+   "local only" rule; `tests/test_shared_cannot_be_hidden_by_optout.sql` becomes a test that a shared
+   phenotype opted out by one subscriber stays visible to the others; an opt-out hides only that
+   phenotype's rows (OQ49). Briefing, CLAUDE.md rule 8, principles and the authoring guide change
+   with it.
+6. Tests first (`engine/tests/test_organisations.py`), expected-results seeds for GSTT's presented
+   views and a SEL opt-out of a shared phenotype, docs, `make ci`, CHANGELOG.
