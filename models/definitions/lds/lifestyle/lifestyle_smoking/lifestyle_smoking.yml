@@ -11,6 +11,8 @@ models:
           type: convergence
           provenance: london
           owner: lds
+          name: "Smoking status"
+          purpose: "Smoking status from GP, community and mental health records, pooled into one status over time."
           version: 1
           lifecycle: released
           role: standalone

@@ -10,6 +10,15 @@ models:
           type: convergence
           provenance: national
           owner: lds
+          name: "Diabetes register (all sources agree)"
+          purpose: "On the diabetes register only while GP, hospital and community evidence all show it: a strict comparison variant."
+          variant_of: qof.diabetes.register
+          definition_authority: nhs_england
+          citations:
+            - publisher: nhs_england
+              citation: "Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm)"
+              fidelity: adapted
+              modifications: "Requires evidence in all of GP, hospital and community records."
           version: 1
           lifecycle: uat
           role: standalone

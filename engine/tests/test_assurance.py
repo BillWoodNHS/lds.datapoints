@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from _record import fill_record
 
 from dpengine.assurance import load_authorities, record_approval
 from dpengine.cli import main
@@ -48,6 +49,7 @@ def approve(project: Path, authority: str, phenotype: str, level: int, use: str,
         "evidence": "PLACEHOLDER link to the evidence pack",
     }
     args.update(kw)
+    fill_record(project, phenotype, level)  # the minimum record is tested in test_minimum_record.py
     return record_approval(project, authority=authority, phenotype_id=phenotype, level=level, use=use, **args)
 
 
@@ -288,7 +290,7 @@ def test_catalogue_shows_assurance(project):
     approve(project, "lds_peer_review", "qof.diabetes.gp", 2, "exploratory")
     defs, _ = load_definitions(project)
     text = render_catalogue(defs, project)
-    line = next(x for x in text.splitlines() if x.startswith("| `qof.diabetes.gp`"))
+    line = next(x for x in text.splitlines() if x.startswith("| [`qof.diabetes.gp`]"))
     assert line.endswith("| 2 exploratory (london) |"), line
 
 

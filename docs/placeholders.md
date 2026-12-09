@@ -16,6 +16,13 @@ where they may live.
 | `filter_presented_by_use: enabled: false` | `governance/platform.yml` | Head of Data Engineering, LDS (OQ50) | `dp_present` |
 | `key_set: london` for every subscriber | `governance/subscribers.yml` | LDS data engineering, IG (R39) | Which subscribers share keys |
 | Authorities `gstt_peer_review`, `gstt_governance`; `london_cdg` and `onelondon` held by organisation `onelondon` | `governance/authorities.yml`, `governance/organisations.yml` | Head of Data Engineering, LDS; Jack Barker (OQ38) | `validate` |
+| `minimum_record`: the fields each assurance level requires | `governance/platform.yml` | Head of Data Engineering, LDS; Jack Barker (OLAF) | `validate` |
+| `definition_levels` (`national_body` national, `regional_body` and `lds` london, others local) | `governance/platform.yml` | Head of Data Engineering, LDS (OQ43) | `validate`: definition authority against provenance |
+| Citation publishers and fidelity values; `national_evidence: [as_published, equivalent]` | `governance/platform.yml` `citations` | Head of Data Engineering, LDS; Jack Barker (OQ43) | `validate` |
+| `default_licence: AGPL-3.0` | `governance/platform.yml` | IG or legal review (OQ45) | The record's licence when a definition names none |
+| `repository: PLACEHOLDER (OQ1)` | `governance/platform.yml` | Organisation owner (OQ1) | `export-record` |
+| Organisation `nhs_england` (kind `national_body`, ODS code `TBC_ODS_NHSE`) | `governance/organisations.yml` | LDS data engineering (OQ47) | Definition authority for the QOF and PDS phenotypes |
+| Citations on the QOF, PDS and other definitions (`PLACEHOLDER: version to confirm`), their fidelity, and the minimum-record text on every definition | `models/definitions/**` | Each definition's owner; clinical reviewers (OQ42) | The phenotype pages and `export-record` |
 | `@lds-org/lds-datapoints-*` teams | `.github/CODEOWNERS` | Organisation owner (OQ1, OQ3) | Review routing. Inactive until the teams exist |
 | `dp_key_salt: dev-salt-not-for-production` | `dbt_project.yml` vars | LDS data engineering, IG | The salted-hash stand-in for the key remap per key set (`dp_remap_key`); to be replaced by the LDS mapping table |
 | `dp_as_of_date: 2026-12-01` | `dbt_project.yml` vars | LDS data engineering (OQ9) | Accounting window anchor on dev; the release pipeline passes the build date |

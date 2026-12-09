@@ -11,6 +11,8 @@ models:
           type: convergence
           provenance: london
           owner: lds
+          name: "CKD register"
+          purpose: "On the CKD register (stages 3 to 5): GP or admitted care evidence, pooled; only GP evidence may reopen it."
           version: 1
           lifecycle: released
           role: standalone

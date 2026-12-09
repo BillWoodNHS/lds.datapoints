@@ -61,8 +61,8 @@ The lifecycle of a phenotype version is separate again:
 | Field | What it records |
 | --- | --- |
 | `provenance` (OLAF) | The level of the body responsible for the definition: national (prescribed), london (defined across London) or local (defined by one organisation) |
-| `definition_authority` (stage D) | The responsible body itself, for example `nhs_england`; defaults to the owner |
-| `citations` (proposed, R29) | Published work the logic comes from, with `fidelity` (how faithful we are to it) and `modifications` (what we changed) |
+| `definition_authority` | The responsible body itself, for example `nhs_england`; defaults to the owner |
+| `citations` (R29; a proposal to OLAF, OQ43) | Published work the logic comes from, with `fidelity` (how faithful we are to it) and `modifications` (what we changed) |
 | `lineage_evidence` | The source records behind each row |
 
 Provenance is not ownership either. The `owner` is responsible for the implementation (the code)
@@ -81,4 +81,7 @@ release a phenotype on the shared platform. It is not clinical assurance (OQ41).
 ## Minimum record
 
 OLAF 1 section 9 lists what every reusable asset records, at any level. Where each item lives,
-today and planned, is in [design/olaf-alignment.md](design/olaf-alignment.md#7-minimum-record).
+and which fields each assurance level requires (`governance/platform.yml` `minimum_record`), is in
+[design/olaf-alignment.md](design/olaf-alignment.md#7-minimum-record). OLAF's "scope" is our
+`coverage`, because `scope` already names what an approval covers. Each phenotype's record is a
+generated page, `docs/phenotypes/<id>.md`, and `dpengine export-record` gives it as JSON.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,6 +20,7 @@ SHARED_OWNER = "lds"  # phenotypes, value sets and status groups every subscribe
 BASE_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
 ALL_TYPES = BASE_TYPES + ("convergence",)
 COMPOSITE_TYPES = ("constellation", "convergence")
+DATE_KEYS = ("effective_from", "review_by")
 
 
 def olaf_layer(type_: str) -> str:
@@ -103,6 +105,11 @@ class Definition:
         return out
 
     @property
+    def definition_authority(self) -> str:
+        """The organisation responsible for the definition; the owner unless named."""
+        return self.dp.get("definition_authority") or self.owner
+
+    @property
     def component_ids(self) -> list[str]:
         return [c["id"] for c in self.components]
 
@@ -184,6 +191,9 @@ def load_definitions(root: Path) -> tuple[list[Definition], list[str]]:
             if dp is None:
                 errors.append(f"{yml}: model '{model.get('name')}' has no config.meta.dp block")
                 continue
+            for key in DATE_KEYS:  # YAML reads an unquoted date as a date: the record holds text
+                if isinstance(dp.get(key), dt.date):
+                    dp[key] = dp[key].isoformat()
             defs.append(
                 Definition(
                     name=model["name"],

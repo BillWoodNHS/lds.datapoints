@@ -10,6 +10,11 @@ models:
           type: accounting
           provenance: london
           owner: lds
+          name: "A&E attendances in the last 12 months"
+          purpose: "Counts each patient's A&E attendances in the 12 months to the as-of date."
+          intended_users: "ICB and LDS analysts, for urgent care and segmentation analyses."
+          coverage: "A&E attendances (ECDS) in the 12 months to the as-of date, for every patient in the entitlement timeline."
+          contact_role: "LDS data points stewards"
           version: 1
           lifecycle: released
           role: standalone

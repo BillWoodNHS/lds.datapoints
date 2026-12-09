@@ -43,8 +43,9 @@ Responsibility for the definition is not responsibility for the code: that is th
 England is responsible for the QOF definition; LDS owns its implementation. Nor is it where the
 logic was published: that is `citations` (section 7), whose `fidelity` settles the hard case. A
 national specification followed as published or only mapped to our codes stays national; one an
-organisation has adapted becomes that organisation's (local), citing what it adapted. Stage D adds
-`definition_authority`, the responsible body itself, from which the level can be checked (section 7).
+organisation has adapted becomes that organisation's (local), citing what it adapted.
+`definition_authority` names the responsible body itself (an organisation, defaulting to the owner);
+its kind fixes the level, which must match `provenance` (section 7).
 
 **Folders follow the owner, not the provenance.** Folders exist for access control: CODEOWNERS,
 `dpengine scope` (one owner per change) and the rule that partners write only their own paths all
@@ -182,25 +183,42 @@ and analysis at level 3 on aggregate evidence alone. Exploratory use is implied 
 
 ## 7. Minimum record
 
-OLAF 1 section 9 lists what every reusable asset records, at any assurance level. The fields a
-phenotype must fill grow with its level: level 1 needs id, name, type, owner and purpose; level 3
-and above needs everything.
+OLAF 1 section 9 lists what every reusable asset records, at any assurance level. Here the fields a
+phenotype must fill grow with its assurance level (its best current approval; level 1 without one),
+cumulatively, as `governance/platform.yml` `minimum_record` sets:
 
-| Section 9 item | Today | Planned |
-| --- | --- | --- |
-| Identifier, name, type | `id`, `type` | add `name`; `olaf_layer` from the type |
-| Purpose, intended users, scope | `description` | `purpose`, `intended_users`, `scope` |
-| Authoring organisation and owner | `owner` (a team id) | add `contact_role`: a team or role, never a person's email, because the repository is public |
-| Terminology Server ids and versions | `terminology` pins interim value sets | add `server_id` and `version` per value set, once the Terminology Server is a source (OQ29) |
-| GitHub release or commit | none | a `dp_release` table written by the release pipeline (stamping at generate time would break `generate --check`) |
-| Review records and tests | none | the assurance records, plus the tests on the model, listed by the engine |
-| Assurance status and approving authority | none | section 5 |
-| Limitations and local variants | none | `limitations`; `variant_of` |
-| Effective date, review date, change history | `supersedes`, CHANGELOG | add `effective_from`, `review_by` (a warning when past, never a failure) |
-| Licensing | none | `licence`, defaulting from `governance/platform.yml` (OQ38) |
+| Level | Required (in addition to `id`, `type`, `owner`, `provenance`, `lifecycle`) |
+| --- | --- |
+| 1 | `name`, `purpose` |
+| 2 | `intended_users`, `coverage`, `contact_role` |
+| 3 and 4 | `limitations`, `effective_from`, `review_by` |
 
-Output: a catalogue page per phenotype, the record in the registry, and
-`dpengine export-record --format json` for a OneLondon phenotype library.
+`citations` is not required at any level yet: whether level 3 needs a documented source is OQ43 (5).
+A missing field is an error once the approval that raises the level is recorded, so an approver sees
+the record complete. The descriptive fields sit outside the approval's content hash: rewording a
+purpose does not undo an approval.
+
+| Section 9 item | Where |
+| --- | --- |
+| Identifier, name, type | `id`, `name`, `type`; `olaf_layer` from the type |
+| Purpose, intended users, scope | `purpose`, `intended_users`, `coverage` (not `scope`, which an authority's approval already uses) |
+| Authoring organisation and owner | `owner` (an organisation); `definition_authority` (the body responsible for the definition, an organisation, defaulting to the owner); `contact_role`: a team or role, never an email, because the repository is public |
+| Terminology Server ids and versions | `terminology` pins interim value sets; `server_id` and `version` per value set wait for the Terminology Server (OQ29) |
+| GitHub release or commit | `repository` (`governance/platform.yml`, placeholder until OQ1) and the commit, in the export only. A `dp_release` table written by the release pipeline is not built (stamping at generate time would break `generate --check`) |
+| Review records and tests | the assurance records (section 5) |
+| Assurance status and approving authority | section 5; in the page and the export |
+| Limitations and local variants | `limitations`; `variant_of` (another phenotype's id) |
+| Effective date, review date, change history | `effective_from`, `review_by` (a warning once past, never a failure); `supersedes` and the CHANGELOG |
+| Licensing | `licence`, defaulting to `governance/platform.yml` `default_licence` (AGPL-3.0, the repository's, pending OQ45) |
+
+`definition_authority` is checked against `provenance` through the kind of the organisation it names
+(`definition_levels`: a national body is national, a regional body or LDS is london, anything else
+local). A national phenotype with no citation of its authority at `as_published` or `equivalent`
+gets a warning: it may in fact be its owner's adaptation (OQ42, OQ43).
+
+Outputs: a catalogue page per phenotype (`docs/phenotypes/<id>.md`, generated, all versions), the
+name and definition authority in the registry, and `dpengine export-record --id <id> [--version N]`
+(JSON) for a OneLondon phenotype library.
 
 ### Citations and fidelity
 
@@ -247,7 +265,7 @@ citations:
 | **C** (done, but filtering by use) | Assurance and approved use: authorities and records (R31, R32), the weakest-input rule, `dp_assurance` and the catalogue, the minimum level to release behind a setting. As built below. Filtering presented views by use, behind a setting, follows with its worked example | adds governance files |
 | **C2** (done) | Partner organisations (R33 to R38): organisations separate from subscribers, owners and authorities by organisation, GSTT receiving SEL's cut, opt-out of any visible phenotype. As built below | yes: governance files, rule 8, presented keys |
 | **C3** (done) | Filtering presented views by approved use, behind a setting that starts off, with its worked example. As built below | adds a setting and a generated model |
-| **D** | Minimum record: schema fields including citations, required fields by level, catalogue pages, JSON export | tightens the schema |
+| **D** (done) | Minimum record: schema fields including citations and `definition_authority`, required fields by level, catalogue pages, JSON export. As built below | yes: `name` and `purpose` required on every definition |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
 principles brought up to date, and passes `make ci` and `make scope`.
@@ -361,3 +379,25 @@ phenotypes the London CDG approved at level 3 for planning and analysis
 (`seeds/expected/expected_nel_use_filter.csv`, `tests/test_use_filter_nel.sql`); its own
 constellation, approved at level 2 for exploratory use, drops out. Engine tests:
 `engine/tests/test_use_filter.py`. The other expected-results seeds did not change.
+
+## Stage D: as built
+
+| Piece | Where |
+| --- | --- |
+| Minimum record fields, `definition_authority`, `citations`, `licence` | `engine/dpengine/dp_meta.schema.json` |
+| Fields required by level; definition levels by kind; citation publishers and fidelity; default licence; repository | `governance/platform.yml` (`minimum_record`, `definition_levels`, `citations`, `default_licence`, `repository`) |
+| The checks (errors and warnings) | `engine/dpengine/record.py`, called by `validate` |
+| National body for the QOF and PDS definitions | `nhs_england` in `governance/organisations.yml` (kind `national_body`) |
+| Registry columns `definition_authority`, `definition_name` | `models/generated/dp_registry.sql` |
+| A page per phenotype, linked from the catalogue | `docs/phenotypes/<id>.md` (generated; stale pages removed) |
+| The record as JSON | `dpengine export-record` |
+| Scaffolded definitions carry `name` and `purpose` placeholders (and `definition_authority` when national) | `engine/dpengine/scaffold.py` |
+
+Every definition was given a name and purpose; the AE accounting phenotype and NEL's constellation
+(level 2) and the four approved QOF phenotypes (level 3) their fuller records. The citations are
+placeholders: the QOF GP rule and PDS cite NHS England as `equivalent`; the SUS, CSDS and register
+phenotypes cite it as `adapted`, because QOF reads GP records only. Those five therefore warn that a
+national phenotype has no national-fidelity citation: OQ42, now with evidence for treating them as
+LDS's (london). Engine tests: `engine/tests/test_minimum_record.py`. Moving descriptive fields out of
+the content hash changed every hash; the worked-example approvals were re-hashed, nothing else in
+them changed. No expected-results seed changed.

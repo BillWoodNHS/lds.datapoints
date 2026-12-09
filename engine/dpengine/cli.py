@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from . import __version__
 from .assurance import record_approval
 from .generate import check_all, write_all
+from .record import export_record
 from .registry import ALL_TYPES, load_definitions
 from .scaffold import new_definition
 from .scope import changed_files, check_scope, new_domains
@@ -76,6 +78,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--conditions", help="conditions the authority attached")
     ap.add_argument("--replicated-in", nargs="+", help="level 4: ICBs where it was replicated")
     ap.add_argument("--recommendation-ref", help="level 4: the recommending authority's decision")
+
+    ex = sub.add_parser("export-record", help="print a phenotype version's OLAF minimum record as JSON")
+    ex.add_argument("--project-dir", default=".")
+    ex.add_argument("--id", required=True, help="the phenotype id")
+    ex.add_argument("--version", type=int, help="default: the released version, else the latest")
+    ex.add_argument("--format", choices=["json"], default="json")
 
     ls = sub.add_parser("list", help="list phenotype definitions")
     ls.add_argument("--project-dir", default=".")
@@ -167,6 +175,19 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(f"recorded {path.relative_to(root)}")
         print("Run `dpengine validate` and `dpengine generate`, then raise it as its own pull request.")
+        return 0
+
+    if args.cmd == "export-record":
+        defs, errs = load_definitions(root)
+        versions = sorted((d for d in defs if d.id == args.id), key=lambda d: d.version)
+        if args.version is not None:
+            versions = [d for d in versions if d.version == args.version]
+        if not versions:
+            print(f"ERROR no phenotype '{args.id}'" + (f" version {args.version}" if args.version else ""))
+            return 1
+        released = [d for d in versions if d.is_released]
+        d = (released or versions)[-1]
+        print(json.dumps(export_record(root, defs, d), indent=2, default=str))
         return 0
 
     if args.cmd == "list":

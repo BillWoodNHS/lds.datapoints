@@ -11,6 +11,11 @@ models:
           type: constellation
           provenance: local
           owner: nel
+          name: "Diabetes with frequent A&E use (NEL segmentation)"
+          purpose: "Flags patients on the open diabetes register with two or more A&E attendances in the last 12 months, for NEL's population segmentation."
+          intended_users: "NEL ICB population health analysts."
+          coverage: "Patients with an open diabetes register status at the as-of date and two or more A&E attendances in the 12 months before it."
+          contact_role: "NEL ICB population health analytics team (PLACEHOLDER)"
           version: 1
           lifecycle: released
           role: standalone

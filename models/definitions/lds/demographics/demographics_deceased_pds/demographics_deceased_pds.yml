@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Deceased (PDS)"
+          purpose: "Date of death in the PDS commissioning data, as a component of Deceased."
           version: 1
           lifecycle: released
           role: component

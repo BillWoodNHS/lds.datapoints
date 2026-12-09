@@ -11,6 +11,8 @@ models:
           type: constellation
           provenance: local
           owner: gstt
+          name: "Diabetes with a recorded body weight (GSTT)"
+          purpose: "Flags patients on the open diabetes register with a body weight recorded since joining it: the worked example of a provider-owned phenotype."
           version: 1
           lifecycle: released
           role: standalone      # component | standalone

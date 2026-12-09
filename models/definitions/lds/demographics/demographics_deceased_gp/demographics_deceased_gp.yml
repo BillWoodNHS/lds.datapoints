@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Deceased (GP records)"
+          purpose: "Death recorded in GP records (OLIDS), as a component of Deceased."
           version: 1
           lifecycle: released
           role: component

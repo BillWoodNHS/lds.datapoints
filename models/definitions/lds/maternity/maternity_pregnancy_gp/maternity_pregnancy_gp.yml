@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Pregnant (GP records)"
+          purpose: "Pregnancy recorded in GP records, ended by an outcome or expiring 300 days after the start."
           version: 1
           lifecycle: released
           role: standalone

@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Deceased (civil registration)"
+          purpose: "Death registered with the civil registration service, as a component of Deceased."
           version: 1
           lifecycle: released
           role: component

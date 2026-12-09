@@ -44,6 +44,8 @@ def classify(path: str) -> str:
     s = p.as_posix()
     if (s.startswith(_GENERATED_PREFIXES) and s not in _HAND_WRITTEN) or s in _GENERATED_FILES:
         return "generated"
+    if s.startswith("docs/phenotypes/"):  # catalogue pages (dpengine generate)
+        return "generated"
     if s == "CHANGELOG.md":
         return "changelog"
     parts = p.parts

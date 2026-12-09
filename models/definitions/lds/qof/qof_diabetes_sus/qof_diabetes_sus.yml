@@ -10,6 +10,20 @@ models:
           type: status
           provenance: national
           owner: lds
+          name: "Diabetes (hospital spells, SUS)"
+          purpose: "Diabetes evidenced by a hospital spell with an E10 to E14 primary diagnosis (SUS), as a component of the diabetes register."
+          intended_users: "ICB and LDS analysts for population health planning; a component of the diabetes register."
+          coverage: "Admitted patient care spells in SUS with an ICD-10 E10 to E14 primary diagnosis."
+          contact_role: "LDS data points stewards"
+          limitations: "Hospital coding finds people the GP register may not; a spell alone may not reflect a confirmed diagnosis."
+          effective_from: '2026-12-01'
+          review_by: '2027-12-01'
+          definition_authority: nhs_england
+          citations:
+            - publisher: nhs_england
+              citation: "Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm)"
+              fidelity: adapted
+              modifications: "Uses hospital (SUS) evidence, which the QOF rules do not: ICD-10 E10 to E14 primary diagnosis."
           version: 1
           lifecycle: released
           role: component

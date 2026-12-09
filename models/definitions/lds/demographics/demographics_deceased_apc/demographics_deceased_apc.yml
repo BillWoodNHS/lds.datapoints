@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Deceased (admitted care)"
+          purpose: "Death evidenced by an admitted care spell discharged with method 4 (patient died), as a component of Deceased."
           version: 1
           lifecycle: released
           role: component

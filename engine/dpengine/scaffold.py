@@ -53,6 +53,11 @@ def new_definition(
 
     out_type = "status" if type_ == "convergence" else type_
     group = "" if shared else f"      group: org_{owner}\n"
+    authority = (
+        "          definition_authority: change_me   # the national body responsible, e.g. nhs_england\n"
+        if provenance == "national"
+        else ""
+    )
     extra = ""
     if type_ == "status":
         extra = (
@@ -86,6 +91,9 @@ def new_definition(
         f"          type: {type_}\n"
         f"          provenance: {provenance}   # OLAF: national | london | local (level of the body responsible for the definition)\n"
         f"          owner: {owner}\n"
+        f"{authority}"
+        '          name: "change_me: a short human name"\n'
+        '          purpose: "change_me: what it identifies, and why"\n'
         f"          version: {version}\n"
         "          lifecycle: draft      # draft | uat | released | retired: move on with a reviewed PR\n"
         "          role: standalone      # component | standalone\n"

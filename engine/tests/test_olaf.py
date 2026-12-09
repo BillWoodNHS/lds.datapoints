@@ -98,7 +98,13 @@ def test_an_icb_may_not_hold_london_provenance(project):
 
 
 def test_an_icb_may_hold_national_provenance(project):
-    _edit(project, NEL_YML, "provenance: local", "provenance: national")
+    """An ICB may own the implementation of a nationally prescribed definition, naming the national body."""
+    _edit(
+        project,
+        NEL_YML,
+        "provenance: local",
+        "provenance: national\n          definition_authority: nhs_england",
+    )
     assert validate_project(project) == []
 
 
@@ -109,7 +115,9 @@ def test_lds_may_not_hold_local_provenance(project):
 
 def test_provenance_rules_come_from_platform_settings(project):
     _edit(project, "governance/platform.yml", "london: [lds]", "london: any")
-    _edit(project, NEL_YML, "provenance: local", "provenance: london")
+    _edit(
+        project, NEL_YML, "provenance: local", "provenance: london\n          definition_authority: onelondon"
+    )
     assert validate_project(project) == []
 
 
@@ -171,13 +179,19 @@ def test_registry_carries_olaf_labels(project):
     assert "as class" not in sql and "as stage" not in sql and "as is_active" not in sql
     nel = next(line for line in sql.splitlines() if "'nel.segmentation" in line)
     # provenance stays local; OLAF's provenance label reads draft while the version is a draft
-    assert "'composite_phenotype', 'local', 'draft', 'nel', 'draft'" in nel
+    assert (
+        "'composite_phenotype', 'local', 'draft', 'nel', 'Diabetes with frequent A&E use (NEL segmentation)',"
+        in nel
+    )
 
 
 def test_catalogue_shows_provenance_owner_and_lifecycle():
     text = render_catalogue(_defs(ROOT))
     assert "| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role |" in text
-    assert "| `qof.diabetes.gp` | 1 | status | phenotype | national | lds | released | component |" in text
+    assert (
+        "| [`qof.diabetes.gp`](phenotypes/qof.diabetes.gp.md) | 1 | status | phenotype | national | lds | released | component |"
+        in text
+    )
 
 
 # --------------------------------------------------------------------------- status groups and value sets

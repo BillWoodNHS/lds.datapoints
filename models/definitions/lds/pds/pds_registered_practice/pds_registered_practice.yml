@@ -10,6 +10,14 @@ models:
           type: relational
           provenance: national
           owner: lds
+          name: "Registered GP practice (PDS)"
+          purpose: "The dated history of the GP practice each patient is registered with, from PDS."
+          definition_authority: nhs_england
+          citations:
+            - publisher: nhs_england
+              citation: "Personal Demographics Service (PLACEHOLDER: specification to confirm)"
+              fidelity: equivalent
+              modifications: "Read from the PDS commissioning extract, not the PDS service itself."
           version: 1
           lifecycle: released
           role: standalone

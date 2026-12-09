@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Smoking status (community services)"
+          purpose: "Smoking status as community services (CSDS) record it, as a component of Smoking status."
           version: 1
           lifecycle: released
           role: component

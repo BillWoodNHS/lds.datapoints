@@ -127,9 +127,9 @@ def test_catalogue_shows_each_phenotypes_olaf_layer():
     assert "# Catalogue of phenotypes" in text
     assert "| Id | Version | Type | OLAF layer |" in text
     rows = {
-        line.split("|")[1].strip(" `"): line.split("|")[4].strip()
+        line.split("|")[1].split("]")[0].strip(" `["): line.split("|")[4].strip()
         for line in text.splitlines()
-        if line.startswith("| `")
+        if line.startswith("| [`")
     }
     assert rows["clinical.body_weight"] == "phenotype"
     assert rows["lifestyle.smoking"] == "composite_phenotype"

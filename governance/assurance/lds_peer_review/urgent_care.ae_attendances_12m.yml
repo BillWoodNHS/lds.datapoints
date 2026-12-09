@@ -5,7 +5,7 @@ approvals:
   - version: 1
     level: 2
     use: exploratory
-    content_hash: a6ba003d6f30c719
+    content_hash: 1fc5f2e5786c6199
     decided_on: '2026-12-01'
     decision_ref: 'PLACEHOLDER: lds_peer_review minute (worked example, not a real
       decision)'

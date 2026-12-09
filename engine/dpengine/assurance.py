@@ -41,7 +41,26 @@ ASSURANCE_DIR = "governance/assurance"
 LONDON = "london"
 EXPLORATORY = "exploratory"
 # meta.dp keys that do not change what a phenotype computes: changing them keeps its approvals.
-_NOT_LOGIC = {"lifecycle", "description", "visibility", "pmi"}
+_NOT_LOGIC = {
+    "lifecycle",
+    "description",
+    "visibility",
+    "pmi",
+    # the minimum record (stage D): who is responsible and what it is for, not what it computes
+    "provenance",
+    "definition_authority",
+    "name",
+    "purpose",
+    "intended_users",
+    "coverage",
+    "contact_role",
+    "limitations",
+    "variant_of",
+    "effective_from",
+    "review_by",
+    "licence",
+    "citations",
+}
 
 _SLUG = "^[a-z][a-z0-9_]*$"
 _AUTHORITY_SCHEMA = Draft202012Validator(
@@ -281,7 +300,7 @@ def load_approvals(root: Path) -> tuple[list[Approval], list[str]]:
 # --------------------------------------------------------------------------- content hash
 def phenotype_hash(d: Definition, value_sets: dict, groups: dict) -> str:
     """A hash of what a phenotype version computes: its SQL, its meta.dp (less lifecycle, description,
-    visibility and PMI promotion), the codes of the value set versions it pins and its status group."""
+    visibility, PMI promotion and the minimum record), the codes of the value set versions it pins and its status group."""
     pins = {}
     for t in d.dp.get("terminology") or []:
         vs = value_sets.get(t.get("value_set"))

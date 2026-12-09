@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Pregnancy outcome (GP records)"
+          purpose: "A pregnancy outcome (delivery or loss) in the past 42 days, from GP records."
           version: 1
           lifecycle: released
           role: standalone

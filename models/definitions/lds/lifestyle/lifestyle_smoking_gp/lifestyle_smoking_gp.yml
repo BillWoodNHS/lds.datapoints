@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Smoking status (GP records)"
+          purpose: "Smoking status as GP records (OLIDS) record it, as a component of Smoking status."
           version: 1
           lifecycle: released
           role: component

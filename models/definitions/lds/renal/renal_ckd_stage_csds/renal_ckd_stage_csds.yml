@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "CKD stage (community services)"
+          purpose: "CKD stage recorded in community services (CSDS), as a component of CKD stage."
           version: 1
           lifecycle: released
           role: component

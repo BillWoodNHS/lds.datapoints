@@ -10,6 +10,8 @@ models:
           type: measurement
           provenance: london
           owner: lds
+          name: "Body weight"
+          purpose: "Body weight measurements, originals kept and standardised to kilograms (UCUM kg)."
           version: 1
           lifecycle: released
           role: standalone

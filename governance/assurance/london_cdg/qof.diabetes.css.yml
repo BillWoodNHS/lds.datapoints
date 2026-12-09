@@ -5,7 +5,7 @@ approvals:
   - version: 1
     level: 3
     use: planning_and_analysis
-    content_hash: 289f322ad726f371
+    content_hash: 678d4854feec6157
     decided_on: '2026-12-01'
     decision_ref: 'PLACEHOLDER: london_cdg minute (worked example, not a real decision)'
     recorded_by: lds-datapoints-engine

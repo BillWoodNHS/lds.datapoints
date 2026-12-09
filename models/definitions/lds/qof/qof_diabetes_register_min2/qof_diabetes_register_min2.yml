@@ -10,6 +10,15 @@ models:
           type: convergence
           provenance: national
           owner: lds
+          name: "Diabetes register (two sources)"
+          purpose: "On the diabetes register while at least two of GP, hospital and community evidence show it: a corroborated variant."
+          variant_of: qof.diabetes.register
+          definition_authority: nhs_england
+          citations:
+            - publisher: nhs_england
+              citation: "Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm)"
+              fidelity: adapted
+              modifications: "Requires evidence in at least two of GP, hospital and community records."
           version: 1
           lifecycle: uat
           role: standalone

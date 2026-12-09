@@ -18,7 +18,15 @@ models:
           id: qof.diabetes.gp
           type: status
           provenance: national      # OLAF: level of the body responsible for the definition (national | london | local)
-          owner: lds
+          owner: lds                # the organisation that maintains this implementation
+          definition_authority: nhs_england   # the body responsible for the definition; default: the owner
+          name: "Diabetes (QOF rule, GP records)"
+          purpose: "Identifies patients with diabetes as the QOF diabetes register does, from GP records."
+          citations:
+            - publisher: nhs_england
+              citation: "QOF business rules: diabetes register (version)"
+              fidelity: equivalent  # as_published | equivalent | adapted | inspired_by
+              modifications: "Translated to OLIDS, as a status over time."
           version: 1
           lifecycle: released       # draft | uat | released | retired
           role: component           # component | standalone
@@ -29,7 +37,7 @@ models:
           status: {group: diabetes, contesting_groups: [diabetes], expiry_days: null}
 ```
 
-Rules the engine enforces: the column contract for the type (names, order, types), model naming, owner/group/path conventions, one released version per id, valid component and input references, inputs built where the phenotype is built (lifecycle), the provenance its owner may hold (`governance/platform.yml`), opt-outs only for phenotypes an ICB owns.
+Rules the engine enforces: the column contract for the type (names, order, types), model naming, owner/group/path conventions, one released version per id, valid component and input references, inputs built where the phenotype is built (lifecycle), the provenance its owner may hold (`governance/platform.yml`), the provenance its definition authority implies, and the minimum record for its assurance level (below).
 
 ## What CI rejects
 A definition is a single select that reads sources with `source()` and data points with `ref()`.
@@ -131,3 +139,37 @@ dpengine approve --authority nel_peer_review --id nel.segmentation.diabetes_freq
 - A constellation or convergence is no higher than its weakest input for the same use and scope:
   get the inputs approved first.
 - Link the evidence pack; never put it, or any counts, in this repository.
+
+## Minimum record
+
+Every definition carries a record a reader can trust without opening the SQL (OLAF 1 section 9;
+docs/design/olaf-alignment.md section 7). What it must hold grows with its assurance level, as
+`governance/platform.yml` `minimum_record` sets:
+
+- **Always:** `name` (short, human) and `purpose` (what it identifies, and why).
+- **Level 2:** `intended_users`, `coverage` (which patients and records it can see), `contact_role`
+  (a team or role, never a person's email: this repository is public).
+- **Level 3 and 4:** `limitations`, `effective_from` and `review_by` (dates, `'YYYY-MM-DD'`). A
+  `review_by` in the past gives a warning, not a failure.
+- Optional: `variant_of` (the phenotype this is a variant of), `licence` (default
+  `governance/platform.yml` `default_licence`).
+
+Fill the level 2 and 3 fields before asking for the approval: `validate` fails once the approval is
+recorded and the record is short. These fields do not affect an approval; rewording them keeps it.
+
+**`definition_authority`** names the organisation responsible for the *definition* (who says what
+counts as a case), as opposed to the `owner`, which maintains the code. It defaults to the owner. Its
+kind fixes the provenance (`definition_levels`): a national body is national, OneLondon or LDS
+london, any other organisation local. So an ICB implementing a national specification sets
+`provenance: national` and `definition_authority: nhs_england`.
+
+**`citations`** list published work the logic comes from, each with a `publisher`, `citation`,
+optional `version` and `licence`, a `fidelity` and, unless `as_published`, `modifications` (what you
+changed). If you change the logic of a national specification on purpose (`adapted`), it is no
+longer nationally prescribed: `validate` warns until you make it your organisation's (OQ43).
+
+See a phenotype's record in `docs/phenotypes/<id>.md`, or as JSON:
+
+```bash
+dpengine export-record --id qof.diabetes.gp
+```

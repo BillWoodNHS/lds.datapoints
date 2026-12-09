@@ -5,7 +5,7 @@ approvals:
   - version: 1
     level: 2
     use: exploratory
-    content_hash: 6068c3e5b376f907
+    content_hash: bc2a6c6c550c7643
     decided_on: '2026-12-01'
     decision_ref: 'PLACEHOLDER: nel_peer_review minute (worked example, not a real
       decision)'

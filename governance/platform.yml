@@ -36,3 +36,34 @@ release_requires_level:
 # dp_use_filter is generated either way, so its effect can be reviewed before it is switched on.
 filter_presented_by_use:
   enabled: false
+
+# minimum_record: OLAF 1 section 9 fields a phenotype must fill, by its assurance level (its best
+# current approval; 1 without one). Cumulative: level 3 needs levels 1 and 2 as well. Whether level
+# 3 needs a citation is OQ43; add `citations` to a level to require one (docs/design/olaf-alignment.md,
+# section 7). PLACEHOLDERS (docs/placeholders.md).
+minimum_record:
+  1: [name, purpose]
+  2: [intended_users, coverage, contact_role]
+  3: [limitations, effective_from, review_by]
+
+# definition_levels: the provenance a definition authority's organisation kind implies
+# (governance/organisations.yml). A phenotype's provenance must match its definition authority
+# (OQ43: provenance read as the level of the body responsible for the definition).
+definition_levels:
+  national_body: national
+  regional_body: london
+  lds: london
+  default: local
+
+# citations: published sources (R29). `fidelity` says how closely the phenotype follows the source;
+# `modifications` is required unless the fidelity needs none. PLACEHOLDERS until OLAF agrees (OQ43).
+citations:
+  publishers: [nhs_england, nice, ukhsa, opensafely, hdruk_phenotype_library, academic, other]
+  fidelity: [as_published, equivalent, adapted, inspired_by]
+  needs_no_modifications: [as_published]
+  national_evidence: [as_published, equivalent]   # a national definition cites its body at one of these
+
+# Defaults for the exported record (`dpengine export-record`). The licence for phenotype records is
+# OQ45; the repository moves with OQ1.
+default_licence: AGPL-3.0
+repository: PLACEHOLDER (OQ1)

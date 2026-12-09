@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Homeless (GP records)"
+          purpose: "Homelessness recorded in GP records, lasting while it keeps being recorded: expires 365 days after the last record."
           version: 1
           lifecycle: released
           role: standalone

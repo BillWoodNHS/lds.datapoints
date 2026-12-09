@@ -8,8 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import assurance, contracts
+from . import assurance, contracts, record
 from .organisations import load_organisations
+from .record import page_path
+from .record import render_page as render_phenotype_page
 from .registry import (
     BASE_TYPES,
     MAY_READ,
@@ -114,6 +116,8 @@ def render_registry(defs: list[Definition]) -> str:
         ("olaf_layer", "varchar"),
         ("provenance", "varchar"),
         ("olaf_provenance", "varchar"),
+        ("definition_authority", "varchar"),
+        ("definition_name", "varchar"),
         ("owner", "varchar"),
         ("lifecycle", "varchar"),
         ("role", "varchar"),
@@ -130,6 +134,8 @@ def render_registry(defs: list[Definition]) -> str:
             olaf_layer(d.type),
             d.provenance,
             d.olaf_provenance,
+            d.definition_authority,
+            d.dp.get("name"),
             d.owner,
             d.lifecycle,
             d.role,
@@ -518,7 +524,7 @@ def render_catalogue(defs: list[Definition], root: Path | None = None) -> str:
         for d in sorted((d for d in defs if domain(d) == dom), key=lambda d: (d.id, d.version)):
             type_ = f"convergence ({d.dp.get('converges')})" if d.type == "convergence" else d.type
             lines.append(
-                f"| `{d.id}` | {d.version} | {type_} | {olaf_layer(d.type)} | {d.provenance} | {d.owner} | {d.lifecycle} | {d.role} | {assured(d)} |"
+                f"| [`{d.id}`]({page_path(d).removeprefix('docs/')}) | {d.version} | {type_} | {olaf_layer(d.type)} | {d.provenance} | {d.owner} | {d.lifecycle} | {d.role} | {assured(d)} |"
             )
     return "\n".join(lines) + "\n"
 
@@ -665,6 +671,9 @@ def render_all(root: Path) -> dict[Path, str]:
     out[root / "docs/catalogue.md"] = render_catalogue(defs, root)
     out[root / "models/generated/dp_assurance.sql"] = render_assurance(root, defs)
     out[root / "models/generated/dp_use_filter.sql"] = render_use_filter(root, defs)
+    state = assurance.check(root, defs)
+    for d in {d.id: d for d in defs}.values():
+        out[root / page_path(d)] = render_phenotype_page(root, defs, d, state)
     value_sets, vs_errors = load_value_sets(root)
     if vs_errors:
         raise ValueError("Cannot generate: " + "; ".join(vs_errors))
@@ -672,16 +681,28 @@ def render_all(root: Path) -> dict[Path, str]:
     return out
 
 
+def _stale_pages(root: Path, out: dict[Path, str]) -> list[Path]:
+    """Catalogue pages of phenotypes that no longer exist."""
+    base = root / record.PAGES_DIR
+    return sorted(p for p in base.glob("*.md") if p not in out) if base.exists() else []
+
+
 def write_all(root: Path) -> list[Path]:
     changed = []
-    for path, text in render_all(root).items():
+    out = render_all(root)
+    for path, text in out.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists() or path.read_text() != text:
             path.write_text(text)
             changed.append(path)
+    for path in _stale_pages(root, out):
+        path.unlink()
+        changed.append(path)
     return changed
 
 
 def check_all(root: Path) -> list[Path]:
-    """Paths whose committed content differs from what would be generated."""
-    return [path for path, text in render_all(root).items() if not path.exists() or path.read_text() != text]
+    """Paths whose committed content differs from what would be generated, or that should not exist."""
+    out = render_all(root)
+    stale = [path for path, text in out.items() if not path.exists() or path.read_text() != text]
+    return stale + _stale_pages(root, out)

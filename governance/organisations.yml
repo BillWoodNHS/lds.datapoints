@@ -21,3 +21,4 @@ organisations:
   - {id: swl,  name: South West London ICB, kind: icb, codes: [{system: ods, code: TBC_ODS_SWL}, {system: ons, code: TBC_ONS_SWL}], github_team: lds-datapoints-swl}
   - {id: gstt, name: "Guy's and St Thomas' NHS Foundation Trust", kind: provider, parent: sel, codes: [{system: ods, code: TBC_ODS_GSTT}], github_team: lds-datapoints-gstt}
   - {id: onelondon, name: OneLondon, kind: regional_body, codes: [{system: local, code: LDS_TBC_ONELONDON}], github_team: lds-datapoints-onelondon}
+  - {id: nhs_england, name: NHS England, kind: national_body, codes: [{system: ods, code: TBC_ODS_NHSE}]}

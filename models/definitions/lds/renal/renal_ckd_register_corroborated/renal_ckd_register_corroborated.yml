@@ -11,6 +11,8 @@ models:
           type: convergence
           provenance: london
           owner: lds
+          name: "CKD register (corroborated)"
+          purpose: "On the CKD register where GP and admitted care evidence agree."
           version: 1
           lifecycle: released
           role: standalone

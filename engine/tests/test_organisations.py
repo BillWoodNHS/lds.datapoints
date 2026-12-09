@@ -10,6 +10,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from _record import fill_record
 
 from dpengine.assurance import record_approval
 from dpengine.generate import render_groups, render_subscribers
@@ -54,6 +55,7 @@ def errors_with(project: Path, needle: str) -> list[str]:
 def approve(project: Path, authority: str, phenotype: str, level: int, use: str, **kw) -> Path:
     args = {"decided_on": "2026-12-01", "decision_ref": "PLACEHOLDER", "recorded_by": "t"}
     args.update(kw)
+    fill_record(project, phenotype, level)  # the minimum record is tested in test_minimum_record.py
     return record_approval(project, authority=authority, phenotype_id=phenotype, level=level, use=use, **args)
 
 

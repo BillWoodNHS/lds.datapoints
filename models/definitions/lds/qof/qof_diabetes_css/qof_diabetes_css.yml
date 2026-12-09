@@ -10,6 +10,20 @@ models:
           type: status
           provenance: national
           owner: lds
+          name: "Diabetes (community services)"
+          purpose: "Diabetes evidenced by a community services contact coded with the QOF diabetes value set, as a component of the diabetes register."
+          intended_users: "ICB and LDS analysts for population health planning; a component of the diabetes register."
+          coverage: "Community services (CSDS) contacts coded with the QOF diabetes value set."
+          contact_role: "LDS data points stewards"
+          limitations: "Synthetic placeholder value sets (one code each) stand in for the QOF clusters until they are loaded (OQ29); not yet compared with published QOF figures."
+          effective_from: '2026-12-01'
+          review_by: '2027-12-01'
+          definition_authority: nhs_england
+          citations:
+            - publisher: nhs_england
+              citation: "Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm)"
+              fidelity: adapted
+              modifications: "Uses community services (CSDS) evidence, which the QOF rules do not."
           version: 1
           lifecycle: released
           role: component

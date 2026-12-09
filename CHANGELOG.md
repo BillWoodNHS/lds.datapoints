@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- **Breaking:** OLAF alignment, stage D: the minimum record. Every definition needs `name` and
+  `purpose`; level 2 adds `intended_users`, `coverage` and `contact_role` (never an email); level 3
+  adds `limitations`, `effective_from` and `review_by` (a warning once past), as
+  `governance/platform.yml` `minimum_record` sets. Citations are not required yet (OQ43). New optional
+  fields: `variant_of`, `licence` (default `default_licence`), `citations` (publisher, citation,
+  version, `fidelity`, `modifications` unless as published, licence; values configured) and
+  `definition_authority` (the organisation responsible for the definition, default the owner), whose
+  kind must imply the phenotype's provenance (`definition_levels`). New organisation `nhs_england`,
+  definition authority of the QOF and PDS phenotypes. A national phenotype with no
+  national-fidelity citation warns: the SUS, CSDS and register QOF phenotypes do (OQ42). Descriptive
+  fields left out of the approval hash, so every hash changed and the worked-example approvals were
+  re-hashed. Registry gains `definition_authority` and `definition_name`; a generated page per
+  phenotype in `docs/phenotypes/`, linked from the catalogue; `dpengine export-record` gives the
+  record as JSON. The scaffolder writes `name` and `purpose` placeholders. No expected result
+  changed.
 - Provenance relabelled as "the level of the body responsible for the definition" (national,
   london, local) everywhere it is shown: the earlier "level at which the specification is adopted"
   was our interpretation, not OLAF's ("where the definition comes from"), and is withdrawn. OQ43

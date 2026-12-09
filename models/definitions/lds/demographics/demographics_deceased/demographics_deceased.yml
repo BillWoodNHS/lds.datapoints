@@ -11,6 +11,8 @@ models:
           type: convergence
           provenance: london
           owner: lds
+          name: "Deceased"
+          purpose: "The patient has died: the earliest date of death across civil registration, PDS, GP, admitted care and A&E. Ends every resolved status platform-wide."
           version: 1
           lifecycle: released
           role: standalone

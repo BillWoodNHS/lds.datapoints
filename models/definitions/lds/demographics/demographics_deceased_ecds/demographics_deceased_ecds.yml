@@ -11,6 +11,8 @@ models:
           type: status
           provenance: london
           owner: lds
+          name: "Deceased (A&E)"
+          purpose: "Death in an A&E department (ECDS discharge status), as a component of Deceased."
           version: 1
           lifecycle: released
           role: component
