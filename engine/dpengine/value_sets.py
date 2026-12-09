@@ -4,7 +4,7 @@ A value set is a pair of files under `seeds/value_sets/`:
 
     seeds/value_sets/lds/<domain>/vs_<id_underscored>.csv        value_set_version,code
     seeds/value_sets/lds/<domain>/vs_<id_underscored>.yml        dbt seed properties, meta.value_set
-    seeds/value_sets/<icb>/<domain>/vs_<id_underscored>.{csv,yml}
+    seeds/value_sets/<org>/<domain>/vs_<id_underscored>.{csv,yml}
 
 Folders follow the owner (R28). A value set is an OLAF cluster and carries an OLAF provenance.
 
@@ -29,7 +29,7 @@ from pathlib import Path, PurePosixPath
 import yaml
 
 from .guards import check_yaml_text
-from .registry import SHARED_OWNER, Definition, load_platform, provenance_allowed
+from .registry import SHARED_OWNER, Definition, load_platform
 
 VALUE_SETS_DIR = "seeds/value_sets"
 CODE_SYSTEMS = ("snomed", "icd10", "opcs4", "dmd", "local")
@@ -50,6 +50,11 @@ class ValueSet:
     versions: list[str]
     yml_path: Path
     rows: list[tuple[str, str]] = field(default_factory=list)
+    authority: str | None = None  # the body responsible for the list; default: the owner
+
+    @property
+    def definition_authority(self) -> str:
+        return self.authority or self.owner
 
     @property
     def seed_name(self) -> str:
@@ -106,9 +111,9 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
     sets: list[ValueSet] = []
     errs: list[str] = []
     platform = load_platform(root)
-    from .organisations import partner_ids
+    from .organisations import authority_errors, load_organisations
 
-    partners = partner_ids(root)
+    orgs, _ = load_organisations(root)
 
     for path in sorted(p for p in base.rglob("*") if p.is_file()):
         rel = _rel(root, path)
@@ -132,7 +137,15 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
         if vs is None:
             continue
         missing = {"id", "provenance", "owner", "code_system", "versions"} - set(vs)
-        extra = set(vs) - {"id", "provenance", "owner", "code_system", "versions", "description"}
+        extra = set(vs) - {
+            "id",
+            "provenance",
+            "owner",
+            "definition_authority",
+            "code_system",
+            "versions",
+            "description",
+        }
         if missing or extra:
             errs.append(
                 f"{rel}: value_set needs id, provenance, owner, code_system, versions (missing "
@@ -160,12 +173,15 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
         errs += _check_folder(rel, vid, owner, yml.relative_to(base).parts)
         if prov not in PROVENANCES:
             errs.append(f"{rel}: provenance must be one of {', '.join(PROVENANCES)}")
-        elif not provenance_allowed(platform, prov, owner, partners):
-            errs.append(
-                f"{rel}: owner '{owner}' may not hold provenance '{prov}' (governance/platform.yml provenance_owners)"
-            )
+        elif orgs and owner not in orgs:
+            errs.append(f"{rel}: owner '{owner}' is not an organisation (governance/organisations.yml)")
+        else:
+            authority = str(vs.get("definition_authority") or owner)
+            errs += [f"{rel}: {e}" for e in authority_errors(platform, orgs, prov, authority)]
 
-        item = ValueSet(vid, prov, owner, str(vs["code_system"]), versions, yml)
+        item = ValueSet(
+            vid, prov, owner, str(vs["code_system"]), versions, yml, authority=vs.get("definition_authority")
+        )
         if item.csv_path.exists():
             header, rows = _read_rows(item.csv_path.read_text())
             crel = _rel(root, item.csv_path)
@@ -193,8 +209,8 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
 
 
 def _check_folder(rel: str, vid: str, owner: str, parts: tuple[str, ...]) -> list[str]:
-    """Folders follow the owner: lds/<domain>/ with id <domain>.<...>; <icb>/<domain>/ with id
-    <icb>.<domain>.<...>."""
+    """Folders follow the owner: lds/<domain>/ with id <domain>.<...>; <org>/<domain>/ with id
+    <org>.<domain>.<...>."""
     parts = parts[:-1]
     segs = vid.split(".")
     if owner == SHARED_OWNER:

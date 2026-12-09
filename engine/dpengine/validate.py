@@ -19,7 +19,6 @@ from .registry import (
     load_platform,
     load_subscribers,
     load_subscriptions,
-    provenance_allowed,
 )
 from .status_groups import group_warnings, load_status_groups
 from .value_sets import check_definitions as check_value_set_use
@@ -30,23 +29,28 @@ _VALIDATOR = Draft202012Validator(_SCHEMA)
 
 
 def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]:
-    defs, errors = load_definitions(root)
+    return check_project(root, manifest_path)[0]
 
-    platform = load_platform(root)
+
+def project_warnings(root: Path) -> list[str]:
+    """Things a reviewer should see that are not errors. Reading a retired phenotype is an error
+    (`_check_lifecycle_reads`): a retired version is not built."""
+    return check_project(root)[1]
+
+
+def check_project(root: Path, manifest_path: Path | None = None) -> tuple[list[str], list[str]]:
+    """(errors, warnings) for the whole project, loading and hashing everything once."""
+    defs, errors = load_definitions(root)
+    warnings: list[str] = []
+
     orgs, org_errors = load_organisations(root)
     errors += org_errors + check_subscribers(root, orgs)
-    partners = set(orgs) - {SHARED_OWNER}
     for d in defs:
         errs = _check_definition(root, d)
         if not errs and orgs and d.owner not in orgs:
             errs.append(
                 f"{d.yml_path.relative_to(root)} [{d.name}]: owner '{d.owner}' is not an organisation "
                 "(governance/organisations.yml)"
-            )
-        if not errs and not provenance_allowed(platform, d.provenance, d.owner, partners):
-            errs.append(
-                f"{d.yml_path.relative_to(root)} [{d.name}]: owner '{d.owner}' may not hold provenance "
-                f"'{d.provenance}' (governance/platform.yml provenance_owners)"
             )
         errors += errs
 
@@ -69,15 +73,18 @@ def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]
     value_sets, vs_errors = load_value_sets(root)
     errors += vs_errors
     errors += check_value_set_use(root, defs, value_sets)
+    if not group_errors:
+        warnings += group_warnings(groups)
     if not vs_errors and not group_errors:
         state = assurance.check(root, defs)
-        errors += state.errors
-        errors += record.check(root, defs, state)[0]
+        record_errors, record_warnings = record.check(root, defs, state)
+        errors += state.errors + record_errors
+        warnings += state.warnings + record_warnings
 
     if manifest_path is not None:
         errors += _check_manifest(defs, manifest_path)
 
-    return errors
+    return errors, warnings
 
 
 # --------------------------------------------------------------------------- #
@@ -148,7 +155,7 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
 
 def _check_path(root: Path, d: Definition, where: str) -> list[str]:
     """Folders follow the owner (R28): lds/<domain>/<id_underscored>/ with domain = first id
-    segment; <icb>/<domain>/<id_underscored>/ with id = <icb>.<domain>.<...>."""
+    segment; <org>/<domain>/<id_underscored>/ with id = <org>.<domain>.<...>."""
     rel = d.yml_path.relative_to(root / "models" / "definitions").parts
     folder = d.id.replace(".", "_")
     parts = d.id.split(".")
@@ -169,7 +176,9 @@ def _check_path(root: Path, d: Definition, where: str) -> list[str]:
 
 def _check_supersedes(d: Definition, where: str) -> list[str]:
     if d.dp.get("supersedes") and not d.is_shared:
-        return [f"{where}: only an LDS-owned phenotype may declare supersedes (adopting an ICB's)"]
+        return [
+            f"{where}: only an LDS-owned phenotype may declare supersedes (adopting a partner organisation's)"
+        ]
     return []
 
 
@@ -181,7 +190,7 @@ def _check_superseded_ids(by_id: dict[str, list[Definition]]) -> list[str]:
                 target = by_id.get(old)
                 if not target or any(v.is_shared for v in target):
                     errs.append(
-                        f"{d.yml_path.name} [{d.name}]: supersedes '{old}', which must be an existing ICB-owned phenotype"
+                        f"{d.yml_path.name} [{d.name}]: supersedes '{old}', which must be an existing phenotype owned by a partner organisation"
                     )
     return errs
 
@@ -192,15 +201,6 @@ def _references(d: Definition) -> list[tuple[str, str]]:
     refs += [("component", c) for c in d.component_ids]
     refs += [("ended_by", e["id"]) for e in d.endings["ended_by"] or []]
     return refs
-
-
-def project_warnings(root: Path) -> list[str]:
-    """Things a reviewer should see that are not errors. Reading a retired phenotype is an error
-    (`_check_lifecycle_reads`): a retired version is not built."""
-    groups, _ = load_status_groups(root)
-    defs, _ = load_definitions(root)
-    state = assurance.check(root, defs)
-    return group_warnings(groups) + state.warnings + record.check(root, defs, state)[1]
 
 
 def _check_versions(defs: list[Definition]) -> list[str]:
@@ -281,7 +281,8 @@ def _check_lifecycle_reads(defs: list[Definition], by_id: dict[str, list[Definit
 
 
 def _may_use(user: Definition, owner: str) -> bool:
-    """LDS-owned points use LDS-owned things only; an ICB's points use LDS-owned ones or their own."""
+    """LDS-owned points use LDS-owned things only; a partner organisation's points use LDS-owned ones or
+    their own organisation's."""
     return owner == SHARED_OWNER or (not user.is_shared and owner == user.owner)
 
 
@@ -340,7 +341,7 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
             elif not _may_use(d, x.owner):
                 errs.append(
                     f"{where}: ended_by '{x.id}': an LDS-owned point may be ended only by LDS-owned points, "
-                    "an ICB's point by LDS-owned points or its own ICB's"
+                    "a partner organisation's point by LDS-owned points or its own organisation's"
                 )
         if d.is_pooled:
             if conv.get("start_from") == "highest_rank" and not group.terminal:

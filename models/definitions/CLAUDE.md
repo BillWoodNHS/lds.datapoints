@@ -16,14 +16,17 @@ Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
   `group: org_<org>`, usually `provenance: local` (`national` if it implements a national rule).
 - LDS-owned (shared by every subscriber): id `<domain>.<name>`, folder
   `lds/<domain>/<id_with_underscores>/`, `provenance: london` or `national`.
-- Which owner may hold which provenance is in `governance/platform.yml` (`provenance_owners`).
+- The provenance must match the definition authority (`definition_authority`, default the owner): a
+  national body is national, OneLondon or LDS london, any other organisation local
+  (`governance/platform.yml` `definition_levels`). An ICB implementing a national rule sets
+  `provenance: national` and `definition_authority: nhs_england`.
 - Domains are open: reuse one from `docs/catalogue.md` if it fits; `dpengine scope` notes a new one.
 - A convergence folder holds only the YAML: dpengine generates its SQL into
   `models/generated/convergence/`.
 - Each folder holds `<model>.sql`, `<model>.yml`, optionally `README.md`, and unit-test CSVs only
   in `fixtures/`. Nothing else.
-- Change one ICB's files per pull request. Platform files (macros, engine, `dbt_project.yml`, other
-  ICBs' folders) are out of bounds: raise an issue instead.
+- Change one organisation's files per pull request. Platform files (macros, engine, `dbt_project.yml`,
+  other organisations' folders) are out of bounds: raise an issue instead.
 
 ## Steps
 

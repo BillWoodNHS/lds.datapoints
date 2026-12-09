@@ -257,3 +257,17 @@ def test_export_record(capsys):
 def test_export_record_refuses_an_unknown_phenotype(capsys):
     assert main(["export-record", "--project-dir", str(ROOT), "--id", "x.y"]) == 1
     assert "x.y" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------- one rule for "which version"
+def test_approve_and_export_pick_the_same_version():
+    from dpengine.registry import pick_version
+
+    defs, _ = load_definitions(ROOT)
+    nel = "nel.segmentation.diabetes_frequent_ae"
+    assert pick_version(defs, nel).version == max(d.version for d in defs if d.id == nel and d.is_released)
+    assert pick_version(defs, nel, 1).version == 1
+    with pytest.raises(ValueError, match="no version 9"):
+        pick_version(defs, nel, 9)
+    with pytest.raises(ValueError, match="does not exist"):
+        pick_version(defs, "no.such.thing")

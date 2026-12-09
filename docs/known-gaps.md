@@ -4,6 +4,12 @@ Verified on DuckDB with synthetic data: validation, generation, full `dbt build`
 
 NOT verified: anything on Snowflake (the recursive CTE in `dp_resolve_status_steps`, used only by points that need it, and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
 
+Snowflake checks to run by hand, once an environment is named: `scripts/snowflake-checks/`. Each is
+self-contained (inline data, no tables or grants) and says what result to expect.
+`use_filter_exists_in_or.sql` asks whether the use filter in `macros/dp_present.sql` (a correlated
+`exists` inside an `or`) compiles on Snowflake (OQ51); `engine/tests/test_snowflake_checks.py` keeps
+it valid on DuckDB.
+
 Not built: the `partner-quorum` check, the old-against-new `comparison-report`, a `lineage-check` of evidence-set structure, the least-privilege Snowflake build role, the PR sandbox on Snowflake (docs/open-questions.md OQ2).
 
 Guards (`engine/dpengine/guards.py`) are lexical, not a SQL parser: they err towards rejecting, and they are defence in depth behind the build role, which does not exist yet.
@@ -55,3 +61,9 @@ Status resolution (docs/design/status-endings.md), as built in v0. Choices that 
     why it holds in general is in section 8.1, not a formal proof.
 22. `tests/test_status_event_depth.sql` still counts every event, so it is conservative for points
     that use `single_pass` (no recursion) or `collapsed` (one step per run of repeated values).
+
+Pinned value sets on the stage B pull request: `dpengine scope --base` compares pinned value set
+versions with the base branch, finding pins by `lifecycle: released`. Before stage B the base used
+`stage`, so against it the check finds no pins and passes without checking. On the OLAF alignment
+branch the value set CSVs only moved (`certified/` to `lds/`), so nothing slipped through; once it
+is merged the check works again.

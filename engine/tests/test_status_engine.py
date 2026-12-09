@@ -321,6 +321,8 @@ def test_icb_point_may_use_shared_and_own_groups_and_enders(project):
     # an LDS-owned point may not be ended by an ICB's
     _edit(project / PREGNANCY, "{id: maternity.pregnancy_outcome.gp,", "{id: nel.frailty.gp,")
     _errors_with(project, "may be ended only by LDS-owned points")
+    # any partner organisation, not only an ICB (R33): the message says so
+    _errors_with(project, "a partner organisation's point by LDS-owned points or its own organisation's")
     _edit(yml, "group: nel.frailty", "group: sel.frailty")
     (project / "status_groups/sel").mkdir(parents=True)
     (project / "status_groups/sel/sel.frailty.yml").write_text(

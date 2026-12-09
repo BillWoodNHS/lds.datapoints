@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Code review fixes and simplifications. `governance/platform.yml` `provenance_owners` removed: the
+  provenance of a phenotype or value set is checked only against its definition authority's kind
+  (`definition_levels`), so any organisation may maintain a national or London definition by naming
+  the body responsible (R28 reworded). Value sets gain optional `definition_authority` (the QOF
+  clusters name `nhs_england`), and their owner must be an organisation. Messages and help say
+  "partner organisation" where they said ICB. `dpengine approve` and `export-record` share one rule
+  for the default version (`registry.pick_version`). `generate` and `validate` work out the approval
+  state once per run (`validate.check_project`). New open question OQ51 (does the use filter compile
+  on Snowflake?) with a check script, `scripts/snowflake-checks/use_filter_exists_in_or.sql`, kept
+  valid on DuckDB by `engine/tests/test_snowflake_checks.py`. No expected result changed.
 - **Breaking:** OLAF alignment, stage D: the minimum record. Every definition needs `name` and
   `purpose`; level 2 adds `intended_users`, `coverage` and `contact_role` (never an email); level 3
   adds `limitations`, `effective_from` and `review_by` (a warning once past), as

@@ -113,12 +113,23 @@ def test_lds_may_not_hold_local_provenance(project):
     assert any("provenance 'local'" in e and "lds" in e for e in validate_project(project))
 
 
-def test_provenance_rules_come_from_platform_settings(project):
-    _edit(project, "governance/platform.yml", "london: [lds]", "london: any")
+def test_an_icb_may_implement_a_london_definition(project):
     _edit(
         project, NEL_YML, "provenance: local", "provenance: london\n          definition_authority: onelondon"
     )
     assert validate_project(project) == []
+
+
+def test_provenance_rules_come_from_platform_settings(project):
+    """The level each kind of organisation implies is configuration (definition_levels), not code."""
+    _edit(project, "governance/platform.yml", "  default: local", "  icb: london\n  default: local")
+    _edit(project, NEL_YML, "provenance: local", "provenance: london")
+    assert validate_project(project) == []
+
+
+def test_owners_are_not_restricted_by_provenance_any_more():
+    """The definition authority, not the owner, fixes the provenance: provenance_owners is gone."""
+    assert "provenance_owners" not in (ROOT / "governance/platform.yml").read_text()
 
 
 # --------------------------------------------------------------------------- lifecycle

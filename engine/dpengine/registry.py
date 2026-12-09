@@ -164,7 +164,7 @@ class Definition:
 
 
 def load_platform(root: Path) -> dict:
-    """governance/platform.yml: platform-wide settings (death_point, provenance_owners)."""
+    """governance/platform.yml: platform-wide settings (death_point, definition_levels, ...)."""
     path = root / "governance" / "platform.yml"
     if not path.exists():
         return {}
@@ -230,16 +230,16 @@ def load_subscriptions(root: Path) -> dict[str, list[str]]:
     return out
 
 
-def provenance_allowed(platform: dict, provenance: str, owner: str, partners: set[str]) -> bool:
-    """Whether an owner may hold a provenance, from governance/platform.yml `provenance_owners`:
-    a list of owner ids, `any`, or `organisations` (any partner organisation in
-    governance/organisations.yml other than lds). No setting means no restriction."""
-    rules = platform.get("provenance_owners")
-    if not rules:
-        return True
-    allowed = rules.get(provenance)
-    if allowed == "any":
-        return True
-    if allowed == "organisations":
-        return owner in partners
-    return owner in (allowed or [])
+def pick_version(defs: list[Definition], phenotype_id: str, version: int | None = None) -> Definition:
+    """The version a command means: `version` if given, else the released one, else the latest.
+    One rule for `dpengine approve` and `dpengine export-record`."""
+    versions = sorted((d for d in defs if d.id == phenotype_id), key=lambda d: d.version)
+    if not versions:
+        raise ValueError(f"phenotype '{phenotype_id}' does not exist")
+    if version is not None:
+        for d in versions:
+            if d.version == version:
+                return d
+        raise ValueError(f"'{phenotype_id}' has no version {version}")
+    released = [d for d in versions if d.is_released]
+    return (released or versions)[-1]

@@ -6,8 +6,9 @@
 - `organisations.yml` lists partner organisations (owners and authority holders, R34);
   `subscribers.yml` the organisations that receive data, their cut, key set and permitted uses (R35, R39, OQ50);
   `authorities.yml` the approving authorities. Codes and team names are placeholders.
-- `platform.yml` holds `death_point` and `provenance_owners` (which owners may hold which OLAF
-  provenance; placeholders in `docs/placeholders.md`).
+- `platform.yml` holds `death_point`, `definition_levels` (the provenance each kind of organisation
+  implies as a definition authority), the minimum record, citation values and approved uses
+  (placeholders in `docs/placeholders.md`).
 - `subscribers.yml` and `quorum.yml` are platform files (LDS data engineering). Their account
   names, commissioner ids and team names are placeholders (`docs/placeholders.md`): do not replace
   them with real values without the owner's sign-off, and never with real Snowflake account

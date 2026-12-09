@@ -11,10 +11,10 @@ from . import __version__
 from .assurance import record_approval
 from .generate import check_all, write_all
 from .record import export_record
-from .registry import ALL_TYPES, load_definitions
+from .registry import ALL_TYPES, load_definitions, pick_version
 from .scaffold import new_definition
 from .scope import changed_files, check_scope, new_domains
-from .validate import project_warnings, validate_project
+from .validate import check_project
 from .value_sets import check_pinned_unchanged
 
 
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     n.add_argument(
         "--id",
         required=True,
-        help="lds: <domain>.<name>, e.g. qof.diabetes.register; an ICB: <owner>.<domain>.<name>",
+        help="lds: <domain>.<name>, e.g. qof.diabetes.register; a partner organisation: <owner>.<domain>.<name>",
     )
     n.add_argument("--domain", help="optional check: the domain the id must start with (lds)")
     n.add_argument("--version", type=int, default=1)
@@ -92,10 +92,10 @@ def main(argv: list[str] | None = None) -> int:
     root = _root(args.project_dir)
 
     if args.cmd == "validate":
-        errors = validate_project(root, Path(args.manifest) if args.manifest else None)
+        errors, warnings = check_project(root, Path(args.manifest) if args.manifest else None)
         for e in errors:
             print(f"ERROR {e}")
-        for w in project_warnings(root):
+        for w in warnings:
             print(f"WARN {w}")
         print(f"{len(errors)} error(s)")
         return 1 if errors else 0
@@ -179,14 +179,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "export-record":
         defs, errs = load_definitions(root)
-        versions = sorted((d for d in defs if d.id == args.id), key=lambda d: d.version)
-        if args.version is not None:
-            versions = [d for d in versions if d.version == args.version]
-        if not versions:
-            print(f"ERROR no phenotype '{args.id}'" + (f" version {args.version}" if args.version else ""))
+        try:
+            d = pick_version(defs, args.id, args.version)
+        except ValueError as exc:
+            print(f"ERROR {exc}")
             return 1
-        released = [d for d in versions if d.is_released]
-        d = (released or versions)[-1]
         print(json.dumps(export_record(root, defs, d), indent=2, default=str))
         return 0
 

@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 from . import assurance
-from .organisations import load_organisations
+from .organisations import authority_errors, load_organisations
 from .registry import Definition, load_platform, olaf_layer
 
 PAGES_DIR = "docs/phenotypes"
@@ -33,11 +33,6 @@ def required_fields(platform: dict, level: int) -> list[tuple[int, str]]:
         if at <= level:
             out += [(at, f) for f in rules.get(at, rules.get(str(at))) or []]
     return out
-
-
-def definition_level(platform: dict, kind: str) -> str:
-    levels = platform.get("definition_levels") or {}
-    return levels.get(kind, levels.get("default", "local"))
 
 
 def check(
@@ -84,35 +79,17 @@ def check(
                 errs.append(f"{at}: fidelity '{c.get('fidelity')}' needs modifications: what was changed")
 
         auth = d.definition_authority
-        org = orgs.get(auth)
-        if orgs and org is None:
-            errs.append(
-                f"{where}: definition_authority '{auth}' is not an organisation (governance/organisations.yml)"
-            )
-        elif org is not None:
-            implied = definition_level(platform, org.kind)
-            if implied != d.provenance:
-                errs.append(
-                    f"{where}: provenance '{d.provenance}' does not match its definition authority "
-                    f"'{auth}' ({org.kind}, so {implied}): name the body responsible for the definition "
-                    "in definition_authority (governance/platform.yml definition_levels)"
+        auth_errs = authority_errors(platform, orgs, d.provenance, auth)
+        errs += [f"{where}: {e}" for e in auth_errs]
+        if not auth_errs and auth in orgs and d.provenance == "national" and national_ok:
+            cited = [c.get("fidelity") for c in d.dp.get("citations") or [] if c.get("publisher") == auth]
+            if not national_ok & set(cited):
+                warns.append(
+                    f"{d.id} v{d.version}: national provenance, but no citation of {auth} at "
+                    f"{' or '.join(sorted(national_ok))}"
+                    + (f" (its citations of {auth} are: {', '.join(cited)})" if cited else "")
+                    + ": is it still nationally prescribed, or its owner's definition? (OQ42, OQ43)"
                 )
-            elif d.provenance == "national" and national_ok:
-                evidence = [
-                    c
-                    for c in d.dp.get("citations") or []
-                    if c.get("publisher") == auth and c.get("fidelity") in national_ok
-                ]
-                if not evidence:
-                    held = [
-                        c.get("fidelity") for c in d.dp.get("citations") or [] if c.get("publisher") == auth
-                    ]
-                    warns.append(
-                        f"{d.id} v{d.version}: national provenance, but no citation of {auth} at "
-                        f"{' or '.join(sorted(national_ok))}"
-                        + (f" (its citations of {auth} are: {', '.join(held)})" if held else "")
-                        + ": is it still nationally prescribed, or its owner's definition? (OQ42, OQ43)"
-                    )
 
         review = d.dp.get("review_by")
         if review and d.lifecycle != "retired" and str(review) < today.isoformat():

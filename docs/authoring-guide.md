@@ -37,7 +37,7 @@ models:
           status: {group: diabetes, contesting_groups: [diabetes], expiry_days: null}
 ```
 
-Rules the engine enforces: the column contract for the type (names, order, types), model naming, owner/group/path conventions, one released version per id, valid component and input references, inputs built where the phenotype is built (lifecycle), the provenance its owner may hold (`governance/platform.yml`), the provenance its definition authority implies, and the minimum record for its assurance level (below).
+Rules the engine enforces: the column contract for the type (names, order, types), model naming, owner/group/path conventions, one released version per id, valid component and input references, inputs built where the phenotype is built (lifecycle), the provenance its definition authority implies (`governance/platform.yml` `definition_levels`), and the minimum record for its assurance level (below).
 
 ## What CI rejects
 A definition is a single select that reads sources with `source()` and data points with `ref()`.
@@ -78,8 +78,8 @@ status:
   draws every group as a state machine; `dpengine validate` rejects a second rule for the same
   transition and a remap to a value the group would ignore, and warns about a value nothing can
   follow.
-- **Who may end whom:** an LDS-owned point lists only LDS-owned points in `ended_by`; an ICB's
-  point lists LDS-owned points or its own ICB's. Death (`governance/platform.yml`) ends every resolved
+- **Who may end whom:** an LDS-owned point lists only LDS-owned points in `ended_by`; a partner
+  organisation's point lists LDS-owned points or its own organisation's. Death (`governance/platform.yml`) ends every resolved
   status without being listed.
 - **What you get:** periods in the canonical table under your definition's id, `has_quality_flags`
   on each, and every rule that fired in `dp_quality_flags`.
@@ -94,10 +94,12 @@ inner join {{ dp_value_set('qof.diabetes_dx') }} as vs on cast(o.snomed_code as 
 Pin each one in `meta.dp.terminology` (`{value_set: <id>, version: "<v>"}`); the validator checks
 that the pins and the SQL agree. Moving a pin is a one-line YAML change, reviewed like any other.
 
-Value sets live in `seeds/value_sets/` (see its README): `lds/<domain>/` or `<icb>/<domain>/`, a
+Value sets live in `seeds/value_sets/` (see its README): `lds/<domain>/` or `<org>/<domain>/`, a
 CSV of `value_set_version,code` (codes only) and a YAML with the metadata, including the OLAF
-`provenance`. LDS-owned phenotypes use LDS-owned value sets only; an ICB's use LDS-owned ones or
-their own. A version pinned by a released phenotype never changes: add a new version.
+`provenance` and, when someone other than the owner is responsible for the list, its
+`definition_authority` (for example `nhs_england` for the QOF clusters), checked as for phenotypes.
+The owner must be an organisation. LDS-owned phenotypes use LDS-owned value sets only; a partner
+organisation's use LDS-owned ones or their own. A version pinned by a released phenotype never changes: add a new version.
 
 ## Convergence
 Declare per-source components (`role: component`), then a convergence definition:

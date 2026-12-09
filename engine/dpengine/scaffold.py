@@ -32,7 +32,7 @@ def new_definition(
     version: int = 1,
 ) -> list[Path]:
     """A draft phenotype in its owner's folder. Provenance defaults to london for lds and local for
-    an ICB; `validate` checks it against governance/platform.yml."""
+    a partner organisation; `validate` checks it against its definition authority."""
     if type_ not in ALL_TYPES:
         raise ValueError(f"unknown type '{type_}'")
     shared = owner == SHARED_OWNER

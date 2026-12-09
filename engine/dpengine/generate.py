@@ -481,10 +481,11 @@ def render_pmi(defs: list[Definition]) -> str:
 # --------------------------------------------------------------------------- #
 # docs/catalogue.md
 # --------------------------------------------------------------------------- #
-def render_catalogue(defs: list[Definition], root: Path | None = None) -> str:
+def render_catalogue(defs: list[Definition], root: Path | None = None, state=None) -> str:
     """Domains and their phenotypes, so reviewers can spot near-duplicate domains and phenotypes,
     with each phenotype's current approvals (assurance level, use and scope)."""
-    state = assurance.check(root, defs) if root is not None else None
+    if state is None and root is not None:
+        state = assurance.check(root, defs)
 
     def assured(d: Definition) -> str:
         if state is None:
@@ -548,11 +549,11 @@ ASSURANCE_COLUMNS = [
 ]
 
 
-def render_assurance(root: Path, defs: list[Definition] | None = None) -> str:
+def render_assurance(root: Path, defs: list[Definition] | None = None, state=None) -> str:
     """Every recorded approval (governance/assurance/), with whether it still matches the logic it
     approved (is_current) and whether its authority exists yet (is_established). A phenotype with no
     current approval for a use is at level 1 for it."""
-    state = assurance.check(root, defs)
+    state = state or assurance.check(root, defs)
     rows = [
         (
             a.phenotype,
@@ -588,14 +589,14 @@ USE_FILTER_COLUMNS = [
 ]
 
 
-def render_use_filter(root: Path, defs: list[Definition] | None = None) -> str:
+def render_use_filter(root: Path, defs: list[Definition] | None = None, state=None) -> str:
     """Per subscriber that lists `uses`: each phenotype version with a current approval for one of
     them, at the level the use needs (governance/platform.yml approved_uses), by an authority whose
     scope covers the subscriber (London, or its own organisation). dp_present keeps only these rows
     for a subscriber whose `is_filtered_by_use` is true (filter_presented_by_use enabled)."""
     if defs is None:
         defs, _ = load_definitions(root)
-    state = assurance.check(root, defs)
+    state = state or assurance.check(root, defs)
     needs = load_platform(root).get("approved_uses") or {}
     rows = []
     for s in sorted(load_subscribers(root), key=lambda s: s["id"]):
@@ -668,10 +669,10 @@ def render_all(root: Path) -> dict[Path, str]:
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
     out[root / "docs/status-groups.md"] = render_group_doc(groups)
-    out[root / "docs/catalogue.md"] = render_catalogue(defs, root)
-    out[root / "models/generated/dp_assurance.sql"] = render_assurance(root, defs)
-    out[root / "models/generated/dp_use_filter.sql"] = render_use_filter(root, defs)
-    state = assurance.check(root, defs)
+    state = assurance.check(root, defs)  # once: it reads every approval and hashes what they approved
+    out[root / "docs/catalogue.md"] = render_catalogue(defs, root, state)
+    out[root / "models/generated/dp_assurance.sql"] = render_assurance(root, defs, state)
+    out[root / "models/generated/dp_use_filter.sql"] = render_use_filter(root, defs, state)
     for d in {d.id: d for d in defs}.values():
         out[root / page_path(d)] = render_phenotype_page(root, defs, d, state)
     value_sets, vs_errors = load_value_sets(root)

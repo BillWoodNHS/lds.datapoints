@@ -126,6 +126,35 @@ def load_organisations(root: Path) -> tuple[dict[str, Organisation], list[str]]:
     return out, errs
 
 
+def definition_level(platform: dict, kind: str) -> str:
+    """The provenance an organisation of this kind implies as a definition authority
+    (governance/platform.yml `definition_levels`)."""
+    levels = platform.get("definition_levels") or {}
+    return levels.get(kind, levels.get("default", "local"))
+
+
+def authority_errors(
+    platform: dict, orgs: dict[str, Organisation], provenance: str, authority: str
+) -> list[str]:
+    """Why `authority` cannot be the body responsible for a definition of this `provenance`: it is not an
+    organisation, or its kind implies another level. Used for phenotypes and value sets alike."""
+    if not orgs:
+        return []
+    org = orgs.get(authority)
+    if org is None:
+        return [f"definition_authority '{authority}' is not an organisation (governance/organisations.yml)"]
+    if not platform.get("definition_levels"):
+        return []  # no levels configured: no restriction
+    implied = definition_level(platform, org.kind)
+    if implied != provenance:
+        return [
+            f"provenance '{provenance}' does not match its definition authority '{authority}' "
+            f"({org.kind}, so {implied}): name the body responsible for the definition in "
+            "definition_authority (governance/platform.yml definition_levels)"
+        ]
+    return []
+
+
 def organisation_ids(root: Path) -> set[str]:
     return set(load_organisations(root)[0])
 

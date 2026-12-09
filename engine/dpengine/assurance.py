@@ -32,6 +32,7 @@ from .registry import (
     Definition,
     load_definitions,
     load_platform,
+    pick_version,
 )
 from .status_groups import load_status_groups
 from .value_sets import load_value_sets
@@ -460,16 +461,7 @@ def record_approval(
     if authority not in authorities:
         raise ValueError(f"unknown authority '{authority}' (governance/authorities.yml)")
     defs, _ = load_definitions(root)
-    versions = sorted((d for d in defs if d.id == phenotype_id), key=lambda d: d.version)
-    if not versions:
-        raise ValueError(f"phenotype '{phenotype_id}' does not exist")
-    if version is None:
-        released = [d for d in versions if d.is_released]
-        d = (released or versions)[-1]
-    else:
-        d = next((v for v in versions if v.version == version), None)
-        if d is None:
-            raise ValueError(f"'{phenotype_id}' has no version {version}")
+    d = pick_version(defs, phenotype_id, version)
     rec: dict = {
         "version": d.version,
         "level": level,

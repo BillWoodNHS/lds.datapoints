@@ -8,6 +8,7 @@ seeds:
         value_set:
           id: qof.diabetes_resolved
           provenance: national
+          definition_authority: nhs_england
           owner: lds
           code_system: snomed
           versions:

@@ -38,7 +38,7 @@ def _edit(path: Path, old: str, new: str) -> None:
 
 
 def _value_set(
-    project: Path, folder: str, vid: str, provenance: str, owner: str, rows: str = "1,123\n"
+    project: Path, folder: str, vid: str, provenance: str, owner: str, rows: str = "1,123\n", extra: str = ""
 ) -> None:
     name = "vs_" + vid.replace(".", "_")
     d = project / folder
@@ -48,7 +48,7 @@ def _value_set(
         "version: 2\nseeds:\n"
         f"  - name: {name}\n"
         "    config:\n      meta:\n        value_set:\n"
-        f"          id: {vid}\n          provenance: {provenance}\n          owner: {owner}\n"
+        f"          id: {vid}\n          provenance: {provenance}\n          owner: {owner}\n{extra}"
         "          code_system: snomed\n"
         '          versions: [{version: "1", source: "synthetic"}]\n'
     )
@@ -173,7 +173,13 @@ def test_icb_phenotype_may_not_use_another_icbs_value_set(project):
             "lds",
             "must sit in seeds/value_sets/lds/qof/",
         ),
-        ("seeds/value_sets/nel/qof", "nel.qof.other", "london", "nel", "may not hold provenance 'london'"),
+        (
+            "seeds/value_sets/nel/qof",
+            "nel.qof.other",
+            "london",
+            "nel",
+            "provenance 'london' does not match its definition authority 'nel'",
+        ),
         (
             "seeds/value_sets/nel/renal",
             "sel.renal.x",
@@ -304,3 +310,36 @@ def test_a_new_version_may_be_added(project, capsys):
     git("commit", "-qam", "add version 2")
     assert main(["scope", "--project-dir", str(project), "--base", "main"]) == 0, capsys.readouterr().out
     assert _errors(project) == []
+
+
+# --------------------------------------------------------------------------- owners and definition authority
+def test_a_value_set_owner_is_an_organisation(project):
+    _value_set(project, "seeds/value_sets/acme/renal", "acme.renal.x", "local", "acme")
+    errors = _errors(project)
+    assert any("owner 'acme' is not an organisation" in e for e in errors), errors
+
+
+def test_a_national_value_set_names_its_national_body(project):
+    _value_set(project, "seeds/value_sets/nel/renal", "nel.renal.x", "national", "nel")
+    errors = _errors(project)
+    assert any("provenance 'national' does not match its definition authority 'nel'" in e for e in errors), (
+        errors
+    )
+    shutil.rmtree(project / "seeds/value_sets/nel/renal")
+    _value_set(
+        project,
+        "seeds/value_sets/nel/renal",
+        "nel.renal.x",
+        "national",
+        "nel",
+        extra="          definition_authority: nhs_england\n",
+    )
+    assert not [e for e in _errors(project) if "nel.renal.x" in e or "vs_nel_renal_x" in e]
+
+
+def test_the_qof_value_sets_name_nhs_england():
+    sets, errors = load_value_sets(ROOT)
+    assert errors == []
+    by_id = {s.id: s for s in sets}
+    assert by_id["qof.diabetes_dx"].definition_authority == "nhs_england"
+    assert by_id["lifestyle.smoking_current"].definition_authority == "lds"

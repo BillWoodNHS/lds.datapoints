@@ -4,7 +4,7 @@ A status group is declared once, in its own file, and every assertion-mode defin
 refers to it:
 
     status_groups/lds/<group id>.yml        owned by lds
-    status_groups/<icb>/<group id>.yml      id starts with '<icb>.'
+    status_groups/<org>/<group id>.yml      id starts with '<org>.'
 
 Folders follow the owner (R28). A status group is engine configuration, not an OLAF asset, so it
 carries no provenance.

@@ -44,4 +44,3 @@ where they may live.
 | Approved uses and their minimum levels (`exploratory: 1`, `planning_and_analysis: 3`, `direct_care: 3`) | `governance/platform.yml` (`approved_uses`) | Jack Barker for OLAF (OQ39) | `validate` |
 | Minimum level to release (`national: 2`, `london: 2`, `local: 1`), switched off | `governance/platform.yml` (`release_requires_level`) | Head of Data Engineering, LDS (OQ40) | `validate`, when switched on |
 | Worked-example approvals (decision refs, evidence links and dates are `PLACEHOLDER`) | `governance/assurance/` | Replaced by real decisions | `dp_assurance`, the catalogue, `engine/tests/test_assurance.py` |
-| Which owners may hold which provenance (`london` by `lds`; `national` by anyone; `local` by an ICB) | `governance/platform.yml` (`provenance_owners`) | Head of Data Engineering, LDS | `validate` |
