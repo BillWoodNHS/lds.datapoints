@@ -11,8 +11,9 @@ constellation).
 
 Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
 
-- An ICB's: id `<icb>.<domain>.<name>`, folder `<icb>/<domain>/<id_with_underscores>/`,
-  `owner: <icb>`, `group: icb_<icb>`, usually `provenance: local` (`national` if it implements a national rule).
+- A partner organisation's (an ICB, a provider such as `gstt`, ...: `governance/organisations.yml`):
+  id `<org>.<domain>.<name>`, folder `<org>/<domain>/<id_with_underscores>/`, `owner: <org>`,
+  `group: org_<org>`, usually `provenance: local` (`national` if it implements a national rule).
 - LDS-owned (shared by every subscriber): id `<domain>.<name>`, folder
   `lds/<domain>/<id_with_underscores>/`, `provenance: london` or `national`.
 - Which owner may hold which provenance is in `governance/platform.yml` (`provenance_owners`).

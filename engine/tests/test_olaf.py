@@ -250,7 +250,7 @@ def test_scaffold_writes_to_the_owners_folder_as_a_draft(project):
     yml = next(p for p in written if p.suffix == ".yml")
     assert yml.relative_to(project).as_posix() == f"{DEFS}/nel/frailty/nel_frailty_gp/nel_frailty_gp.yml"
     text = yml.read_text()
-    assert "provenance: local" in text and "lifecycle: draft" in text and "group: icb_nel" in text
+    assert "provenance: local" in text and "lifecycle: draft" in text and "group: org_nel" in text
 
 
 def test_scaffold_lds_defaults_to_london_and_takes_a_provenance(project):

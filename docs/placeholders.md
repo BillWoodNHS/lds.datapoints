@@ -9,9 +9,13 @@ where they may live.
 | --- | --- | --- | --- |
 | `commissioner_id` (`NEL`, `NCL`, ...) | `governance/subscribers.yml` | LDS data engineering, with the PDS commissioning data | Joining subscribers to the entitlement timeline and `reference.practice_icb` / `lsoa_icb` |
 | `accounts` (`NEL_ICB_ACCOUNT`, ...) | `governance/subscribers.yml` | LDS platform team | Matching `CURRENT_ACCOUNT()` to a subscriber in `dp_present` |
-| `github_team` (`lds-datapoints-<icb>`) | `governance/subscribers.yml` | Organisation owner (OQ3) | partner-quorum (not built) |
+| `github_team` (`lds-datapoints-<org>`) | `governance/organisations.yml` | Organisation owner (OQ3) | Review routing, partner-quorum (not built) |
+| Organisation codes (`TBC_ODS_*`, `TBC_ONS_*`, `LDS_TBC_*`) and kinds | `governance/organisations.yml` | LDS data engineering (OQ47) | Identifying partner organisations; nothing reads the codes yet |
+| GSTT: `commissioner_id: SEL`, account `GSTT_ACCOUNT` | `governance/subscribers.yml` | LDS platform team (R35) | GSTT's presented views |
+| `key_set: london` for every subscriber | `governance/subscribers.yml` | LDS data engineering, IG (R39) | Which subscribers share keys |
+| Authorities `gstt_peer_review`, `gstt_governance`; `london_cdg` and `onelondon` held by organisation `onelondon` | `governance/authorities.yml`, `governance/organisations.yml` | Head of Data Engineering, LDS; Jack Barker (OQ38) | `validate` |
 | `@lds-org/lds-datapoints-*` teams | `.github/CODEOWNERS` | Organisation owner (OQ1, OQ3) | Review routing. Inactive until the teams exist |
-| `dp_key_salt: dev-salt-not-for-production` | `dbt_project.yml` vars | LDS data engineering, IG | The salted-hash stand-in for the per-subscriber key remap (`dp_remap_key`); to be replaced by the LDS mapping table |
+| `dp_key_salt: dev-salt-not-for-production` | `dbt_project.yml` vars | LDS data engineering, IG | The salted-hash stand-in for the key remap per key set (`dp_remap_key`); to be replaced by the LDS mapping table |
 | `dp_as_of_date: 2026-12-01` | `dbt_project.yml` vars | LDS data engineering (OQ9) | Accounting window anchor on dev; the release pipeline passes the build date |
 | `LDS_DP_PR_BUILD`, `LDS_DP_BUILD` (roles) | `profiles.yml` defaults | LDS platform team | dbt roles for the `pr`, `uat` and `prod` targets |
 | `LDS_DP_PR_WH`, `LDS_DP_WH` (warehouses) | `profiles.yml` defaults | LDS platform team | Warehouses, with a resource monitor on the PR one |

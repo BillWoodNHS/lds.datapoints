@@ -4,8 +4,10 @@
 # (R31), owned in CODEOWNERS by its team. Non-technical approvers may delegate entering a record to
 # a technical user, named in the record's recorded_by.
 #
+#   organisation  the organisation it belongs to (governance/organisations.yml)
 #   grants        OLAF levels it may grant. 1 needs no record: every phenotype starts there.
-#   scope         where its approval applies: london, or a subscriber id (one ICB).
+#   scope         where its approval applies: london, or an organisation id. An organisation's
+#                 approval covers that organisation only (R36).
 #   owners        whose phenotypes it may approve: any, or a list of owner ids. Level 2 is peer
 #                 review within the owner's own group (R32).
 #   recommended_by  for level 4: the body whose recommendation the record must cite.
@@ -15,6 +17,7 @@
 authorities:
   - id: lds_peer_review
     name: LDS peer review
+    organisation: lds
     grants: [2]
     scope: london
     owners: [lds]
@@ -22,6 +25,7 @@ authorities:
     established: false
   - id: nel_peer_review
     name: North East London ICB peer review
+    organisation: nel
     grants: [2]
     scope: nel
     owners: [nel]
@@ -29,6 +33,7 @@ authorities:
     established: false
   - id: nel_cdg
     name: North East London ICB clinical definitions group
+    organisation: nel
     grants: [3]
     scope: nel
     owners: any
@@ -36,6 +41,7 @@ authorities:
     established: false
   - id: ncl_peer_review
     name: North Central London ICB peer review
+    organisation: ncl
     grants: [2]
     scope: ncl
     owners: [ncl]
@@ -43,6 +49,7 @@ authorities:
     established: false
   - id: ncl_cdg
     name: North Central London ICB clinical definitions group
+    organisation: ncl
     grants: [3]
     scope: ncl
     owners: any
@@ -50,6 +57,7 @@ authorities:
     established: false
   - id: nwl_peer_review
     name: North West London ICB peer review
+    organisation: nwl
     grants: [2]
     scope: nwl
     owners: [nwl]
@@ -57,6 +65,7 @@ authorities:
     established: false
   - id: nwl_cdg
     name: North West London ICB clinical definitions group
+    organisation: nwl
     grants: [3]
     scope: nwl
     owners: any
@@ -64,6 +73,7 @@ authorities:
     established: false
   - id: sel_peer_review
     name: South East London ICB peer review
+    organisation: sel
     grants: [2]
     scope: sel
     owners: [sel]
@@ -71,6 +81,7 @@ authorities:
     established: false
   - id: sel_cdg
     name: South East London ICB clinical definitions group
+    organisation: sel
     grants: [3]
     scope: sel
     owners: any
@@ -78,6 +89,7 @@ authorities:
     established: false
   - id: swl_peer_review
     name: South West London ICB peer review
+    organisation: swl
     grants: [2]
     scope: swl
     owners: [swl]
@@ -85,13 +97,31 @@ authorities:
     established: false
   - id: swl_cdg
     name: South West London ICB clinical definitions group
+    organisation: swl
     grants: [3]
     scope: swl
     owners: any
     github_team: lds-datapoints-swl-cdg
     established: false
+  - id: gstt_peer_review
+    name: "Guy's and St Thomas' peer review"
+    organisation: gstt
+    grants: [2]
+    scope: gstt
+    owners: [gstt]
+    github_team: lds-datapoints-gstt
+    established: false
+  - id: gstt_governance
+    name: "Guy's and St Thomas' clinical governance"
+    organisation: gstt
+    grants: [3]
+    scope: gstt
+    owners: any
+    github_team: lds-datapoints-gstt-governance
+    established: false
   - id: london_cdg
     name: OneLondon Clinical Definitions Group
+    organisation: onelondon
     grants: [3]
     scope: london
     owners: any
@@ -99,6 +129,7 @@ authorities:
     established: false
   - id: onelondon
     name: OneLondon certifying authority (to be named, OQ38)
+    organisation: onelondon
     grants: [4]
     scope: london
     owners: any

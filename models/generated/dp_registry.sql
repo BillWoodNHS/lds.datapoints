@@ -21,6 +21,7 @@ from (values
   ('demographics.deceased.ecds', 1, 'demographics_deceased_ecds', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'released', 'component', 'visible', true),
   ('demographics.deceased.gp', 1, 'demographics_deceased_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'released', 'component', 'visible', true),
   ('demographics.deceased.pds', 1, 'demographics_deceased_pds', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'released', 'component', 'visible', true),
+  ('gstt.diabetes.weight_recorded', 1, 'gstt_diabetes_weight_recorded', 'constellation', 'constellation', 'composite_phenotype', 'local', 'local', 'gstt', 'released', 'standalone', 'visible', true),
   ('lifestyle.smoking', 1, 'lifestyle_smoking', 'convergence', 'status', 'composite_phenotype', 'london', 'london', 'lds', 'released', 'standalone', 'visible', true),
   ('lifestyle.smoking.csds', 1, 'lifestyle_smoking_csds', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'released', 'component', 'visible', true),
   ('lifestyle.smoking.gp', 1, 'lifestyle_smoking_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'released', 'component', 'visible', true),

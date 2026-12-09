@@ -6,10 +6,13 @@
     2. keeps patients with a relationship to the subscriber's commissioner in the entitlement timeline
     3. applies the visibility bound: points are visible up to the END of that relationship
        (maximum end date; open if the patient is still in the sphere)
-    4. drops hidden definitions and definitions the subscriber has opted out of
+    4. drops hidden phenotypes and those the subscriber has opted out of (any phenotype, R37). An
+       opt-out removes only that phenotype's rows (R40).
     5. status only: closes the point at the departure date with end reason 'departure_of_entity'
        when the relationship ended before the point's own end. The canonical record is unchanged.
-    6. replaces the core pseudonym with the subscriber-specific key
+    6. replaces the core pseudonym with the key of the subscriber's key set (R39): subscribers in one
+       set receive the same keys; a subscriber moved to its own set receives its own.
+  `subscriber` (a SQL expression) and `apply_optouts` are for tests: the models use the defaults.
   lineage_evidence is not presented (decision pending, docs/known-gaps.md).
 #}
 
@@ -23,20 +26,21 @@
   (select subscriber_id from {{ ref('dp_subscribers') }} where account_name = current_account() limit 1)
 {% endmacro %}
 
-{# PLACEHOLDER remap. Production uses the LDS mapping table so that no two subscribers share a key. #}
-{% macro dp_remap_key(expr, subscriber_expr) %}
-  md5(cast({{ expr }} as varchar) || '|' || {{ subscriber_expr }} || '|' || '{{ var("dp_key_salt") }}')
+{# PLACEHOLDER remap. Production uses the LDS mapping table, one key per key set (R39). #}
+{% macro dp_remap_key(expr, key_set_expr) %}
+  md5(cast({{ expr }} as varchar) || '|' || {{ key_set_expr }} || '|' || '{{ var("dp_key_salt") }}')
 {% endmacro %}
 
-{% macro dp_present(type, stream) %}
+{% macro dp_present(type, stream, subscriber=none, apply_optouts=true) %}
+{%- set who = subscriber if subscriber is not none else dp_current_subscriber() -%}
 {%- set suffix = '' if stream == 'prod' else '_uat' -%}
 {%- set bound = dp_visibility_bound(type) -%}
 {%- set skip = ['entity_key', 'lineage_evidence'] + (['presumed_end', 'end_reason'] if type == 'status' else []) -%}
 
 with sub as (
-  select subscriber_id, commissioner_id
+  select distinct subscriber_id, commissioner_id, key_set
   from {{ ref('dp_subscribers') }}
-  where subscriber_id = {{ dp_current_subscriber() }}
+  where subscriber_id = {{ who }}
 ),
 ent as (
   select t.entity_key, max(coalesce(t.end_date, {{ dp_far() }})) as last_end
@@ -46,10 +50,10 @@ ent as (
 ),
 optouts as (
   select data_point_id from {{ ref('dp_subscription_optouts') }}
-  where subscriber_id = {{ dp_current_subscriber() }}
+  where subscriber_id = {{ who }}{% if not apply_optouts %} and 1 = 0{% endif %}
 )
 select
-  {{ dp_remap_key('c.entity_key', 'sub.subscriber_id') }} as entity_key,
+  {{ dp_remap_key('c.entity_key', 'sub.key_set') }} as entity_key,
   {%- for col in dp_columns(type) if col not in skip %}
   c.{{ col }},
   {%- endfor %}

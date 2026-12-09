@@ -2,18 +2,24 @@
 version: 2
 
 groups:
-  - name: icb_nel
+  - name: org_nel
     owner:
-      name: North East London ICB
-  - name: icb_ncl
+      name: "North East London ICB"
+  - name: org_ncl
     owner:
-      name: North Central London ICB
-  - name: icb_nwl
+      name: "North Central London ICB"
+  - name: org_nwl
     owner:
-      name: North West London ICB
-  - name: icb_sel
+      name: "North West London ICB"
+  - name: org_sel
     owner:
-      name: South East London ICB
-  - name: icb_swl
+      name: "South East London ICB"
+  - name: org_swl
     owner:
-      name: South West London ICB
+      name: "South West London ICB"
+  - name: org_gstt
+    owner:
+      name: "Guy's and St Thomas' NHS Foundation Trust"
+  - name: org_onelondon
+    owner:
+      name: "OneLondon"

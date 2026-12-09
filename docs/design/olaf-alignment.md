@@ -231,8 +231,8 @@ citations:
 | **A** (done) | Crosswalk, this plan, decisions and open questions, catalogue wording and OLAF layer | no |
 | **B** (done) | Provenance and lifecycle: schema, folders by owner, scope, CODEOWNERS, pipelines, registry, canonical and presented columns. As built below | yes: schema, folders, two canonical and presented columns |
 | **C** (done, but filtering by use) | Assurance and approved use: authorities and records (R31, R32), the weakest-input rule, `dp_assurance` and the catalogue, the minimum level to release behind a setting. As built below. Filtering presented views by use, behind a setting, follows with its worked example | adds governance files |
-| **C2** (next) | Partner organisations (R33 to R38): organisations separate from subscribers, owners and authorities by organisation, GSTT receiving SEL's cut, opt-out of any visible phenotype. Work list below | yes: governance files, rule 8 |
-| **C3** | Filtering presented views by approved use, behind a setting, with its worked example | adds a setting |
+| **C2** (done) | Partner organisations (R33 to R38): organisations separate from subscribers, owners and authorities by organisation, GSTT receiving SEL's cut, opt-out of any visible phenotype. As built below | yes: governance files, rule 8, presented keys |
+| **C3** (next) | Filtering presented views by approved use, behind a setting, with its worked example | adds a setting |
 | **D** | Minimum record: schema fields including citations, required fields by level, catalogue pages, JSON export | tightens the schema |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
@@ -310,3 +310,21 @@ Decisions R33 to R40; proposed default for OQ47. Built without migration (R30).
    matching while shared and differing once GSTT has its own set.
 7. Tests first (`engine/tests/test_organisations.py`), expected-results seeds for GSTT's presented
    views and a SEL opt-out of a shared phenotype, docs, `make ci`, CHANGELOG.
+
+## Stage C2: as built
+
+| Piece | Where |
+| --- | --- |
+| Partner organisations: id, name, kind, parent ICB, codes (ODS, ONS or local; placeholders, OQ47), team | `governance/organisations.yml`, `engine/dpengine/organisations.py` |
+| Subscribers: the organisation, its cut (`commissioner_id`), accounts and `key_set`. GSTT receives SEL's cut | `governance/subscribers.yml`; `dp_subscribers` gains `key_set` and `organisation_kind` |
+| Owners are organisations; `provenance_owners` `local: organisations`; dbt groups `org_<id>`; scope `owner:<org>` | `validate.py`, `registry.py`, `scope.py`, `scaffold.py`, `.github/CODEOWNERS` |
+| Authorities name their organisation; scope `london` or an organisation; `gstt_peer_review` (2) and `gstt_governance` (3); level 4 counts ICBs | `governance/authorities.yml`, `assurance.py` |
+| Opt-outs of any phenotype; an opt-out hides only its rows | `validate.py`, `governance/subscriptions/sel.yml` (SEL opts out of `qof.diabetes.gp` and keeps the register) |
+| Keys by key set | `macros/dp_present.sql` (`dp_remap_key` takes the key set; `dp_present` takes an optional subscriber for tests) |
+
+Worked examples and their checks: `gstt.diabetes.weight_recorded`, a provider-owned constellation
+(`seeds/expected/expected_gstt_weight_recorded.csv`, `tests/test_gstt_weight_recorded.sql`); SEL's
+opt-out of a shared component (`tests/test_optout_hides_only_its_phenotype.sql`, every presented
+type); GSTT seeing SEL's rows with the same keys (`tests/test_gstt_receives_sels_cut.sql`); keys
+following the key set (`tests/test_key_sets.sql`). Engine tests: `engine/tests/test_organisations.py`.
+The other expected-results seeds did not change.

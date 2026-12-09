@@ -41,7 +41,7 @@ def test_one_icb_with_its_own_subscription_is_fine():
 
 def test_two_icbs_in_one_pr_is_rejected():
     _, errors = check_scope([NEL_SQL, SEL_SQL, "CHANGELOG.md"])
-    assert any("more than one ICB" in e for e in errors)
+    assert any("more than one partner organisation" in e for e in errors)
 
 
 def test_partner_files_with_platform_files_is_rejected():

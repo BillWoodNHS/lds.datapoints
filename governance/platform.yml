@@ -6,12 +6,12 @@
 death_point: demographics.deceased
 
 # provenance_owners: which owners may hold each OLAF provenance (docs/design/olaf-alignment.md,
-# section 3; placeholders in docs/placeholders.md). A list of owner ids, `any`, or `subscribers`
-# (any ICB in subscribers.yml). Folders follow the owner, never the provenance.
+# section 3; placeholders in docs/placeholders.md). A list of owner ids, `any`, or `organisations`
+# (any partner organisation in organisations.yml but lds). Folders follow the owner, never the provenance.
 provenance_owners:
   national: any          # an ICB may implement a national rule
   london: [lds]          # adopted for London: LDS owns it for every subscriber (R5)
-  local: subscribers     # adopted by one ICB
+  local: organisations   # adopted by one partner organisation (ICB, provider, ...)
 
 # approved_uses: OLAF approved uses (design/olaf-alignment.md, section 6), with the lowest level at
 # which each may be approved. Levels 1 and 2 are exploratory only. Adding a use (OQ39) is a change

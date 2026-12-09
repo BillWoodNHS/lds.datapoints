@@ -25,13 +25,13 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from .guards import check_yaml_text
+from .organisations import icb_ids, load_organisations
 from .registry import (
     COMPOSITE_TYPES,
     MAY_READ,
     Definition,
     load_definitions,
     load_platform,
-    load_subscribers,
 )
 from .status_groups import load_status_groups
 from .value_sets import load_value_sets
@@ -54,11 +54,12 @@ _AUTHORITY_SCHEMA = Draft202012Validator(
                 "type": "array",
                 "items": {
                     "type": "object",
-                    "required": ["id", "name", "grants", "scope", "owners", "established"],
+                    "required": ["id", "name", "organisation", "grants", "scope", "owners", "established"],
                     "additionalProperties": False,
                     "properties": {
                         "id": {"type": "string", "pattern": _SLUG},
                         "name": {"type": "string"},
+                        "organisation": {"type": "string", "pattern": _SLUG},
                         "grants": {
                             "type": "array",
                             "minItems": 1,
@@ -127,6 +128,7 @@ _RECORD_SCHEMA = Draft202012Validator(
 class Authority:
     id: str
     name: str
+    organisation: str
     grants: list[int]
     scope: str
     owners: list[str] | str
@@ -207,7 +209,16 @@ def load_authorities(root: Path) -> tuple[dict[str, Authority], list[str]]:
         if a["id"] in out:
             errs.append(f"{AUTHORITIES_FILE}: authority '{a['id']}' is listed twice")
         out[a["id"]] = Authority(**a)
+    orgs, _ = load_organisations(root)
     for a in out.values():
+        if orgs and a.organisation not in orgs:
+            errs.append(f"{AUTHORITIES_FILE}: {a.id} organisation '{a.organisation}' is not an organisation")
+        if orgs and a.scope != LONDON and a.scope not in orgs:
+            errs.append(f"{AUTHORITIES_FILE}: {a.id} scope '{a.scope}' must be london or an organisation id")
+        if orgs and a.owners != "any":
+            for o in a.owners:
+                if o not in orgs:
+                    errs.append(f"{AUTHORITIES_FILE}: {a.id} owner '{o}' is not an organisation")
         if a.recommended_by and a.recommended_by not in out:
             errs.append(f"{AUTHORITIES_FILE}: {a.id} recommended_by '{a.recommended_by}' is not an authority")
     return out, errs
@@ -314,7 +325,7 @@ def check(root: Path, defs: list[Definition] | None = None) -> AssuranceState:
     warnings: list[str] = []
     platform = load_platform(root)
     uses = platform.get("approved_uses") or {EXPLORATORY: 1}
-    subscribers = {s["id"] for s in load_subscribers(root)}
+    icbs = icb_ids(root)
     by_key = {(d.id, d.version): d for d in defs}
     by_id: dict[str, list[Definition]] = {}
     for d in defs:
@@ -349,8 +360,7 @@ def check(root: Path, defs: list[Definition] | None = None) -> AssuranceState:
         if not auth.may_approve(d.owner):
             errs.append(f"{where}: {auth.id} may approve phenotypes owned by {auth.owners}, not '{d.owner}'")
         if a.level == 4:
-            icbs = {i for i in a.replicated_in if i in subscribers}
-            if len(icbs) < 2:
+            if len({i for i in a.replicated_in if i in icbs}) < 2:
                 errs.append(f"{where}: level 4 needs replicated_in: at least two ICBs")
             if auth.recommended_by and not a.recommendation_ref:
                 errs.append(

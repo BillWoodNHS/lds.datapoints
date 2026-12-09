@@ -54,15 +54,6 @@ def _find(project: Path, name: str) -> Path:
     return next(project.rglob(name))
 
 
-def test_shared_cannot_be_opted_out(project):
-    _edit(
-        project / "governance/subscriptions/sel.yml",
-        "nel.segmentation.diabetes_frequent_ae",
-        "qof.diabetes.register",
-    )
-    assert any("owned by LDS for every subscriber" in e for e in validate_project(project))
-
-
 def test_wrong_column_order_or_type_is_rejected(project):
     _edit(
         _find(project, "clinical_body_weight.yml"),

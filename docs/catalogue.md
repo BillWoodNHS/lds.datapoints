@@ -24,6 +24,12 @@ provenance (OLAF) is the level at which the specification is adopted; the owner 
 | `demographics.deceased.gp` | 1 | status | phenotype | london | lds | released | component | 1 |
 | `demographics.deceased.pds` | 1 | status | phenotype | london | lds | released | component | 1 |
 
+## diabetes
+
+| Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `gstt.diabetes.weight_recorded` | 1 | constellation | composite_phenotype | local | gstt | released | standalone | 1 |
+
 ## lifestyle
 
 | Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |

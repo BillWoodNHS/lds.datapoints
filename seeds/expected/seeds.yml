@@ -9,6 +9,9 @@ seeds:
     config: *cfg
   - name: expected_nel_register_presented
     config: *cfg
+  - name: expected_gstt_weight_recorded
+    config:
+      column_types: {entity_key: varchar, result_value: varchar}
   - name: expected_status_resolution
     config:
       column_types:

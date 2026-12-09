@@ -9,6 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from . import assurance, contracts, guards
+from .organisations import check_subscribers, load_organisations
 from .registry import (
     CONVERGENCE_DIR,
     MAY_READ,
@@ -32,10 +33,17 @@ def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]
     defs, errors = load_definitions(root)
 
     platform = load_platform(root)
-    subscribers = {s["id"] for s in load_subscribers(root)}
+    orgs, org_errors = load_organisations(root)
+    errors += org_errors + check_subscribers(root, orgs)
+    partners = set(orgs) - {SHARED_OWNER}
     for d in defs:
         errs = _check_definition(root, d)
-        if not errs and not provenance_allowed(platform, d.provenance, d.owner, subscribers):
+        if not errs and orgs and d.owner not in orgs:
+            errs.append(
+                f"{d.yml_path.relative_to(root)} [{d.name}]: owner '{d.owner}' is not an organisation "
+                "(governance/organisations.yml)"
+            )
+        if not errs and not provenance_allowed(platform, d.provenance, d.owner, partners):
             errs.append(
                 f"{d.yml_path.relative_to(root)} [{d.name}]: owner '{d.owner}' may not hold provenance "
                 f"'{d.provenance}' (governance/platform.yml provenance_owners)"
@@ -54,6 +62,9 @@ def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]
     errors += guards.check_definition_files(root, {d.name for d in defs})
     groups, group_errors = load_status_groups(root)
     errors += group_errors
+    for g in groups.values():
+        if orgs and g.owner not in orgs:
+            errors.append(f"status group '{g.id}': owner '{g.owner}' is not an organisation")
     errors += _check_status_resolution(root, defs, by_id, groups)
     value_sets, vs_errors = load_value_sets(root)
     errors += vs_errors
@@ -82,8 +93,8 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
         errs.append(f"{where}: config.contract.enforced must be true")
 
     errs += _check_path(root, d, where)
-    if d.group and d.group != f"icb_{d.dp['owner']}" and not d.is_shared:
-        errs.append(f"{where}: config.group '{d.group}' should be 'icb_{d.dp['owner']}'")
+    if d.group and d.group != f"org_{d.dp['owner']}" and not d.is_shared:
+        errs.append(f"{where}: config.group '{d.group}' should be 'org_{d.dp['owner']}'")
     errs += _check_supersedes(d, where)
 
     # Model name must be unique per id+version and follow <id with underscores>[_vN]
@@ -404,11 +415,6 @@ def _check_governance(root: Path, by_id: dict[str, list[Definition]]) -> list[st
             versions = by_id.get(id_)
             if not versions:
                 errs.append(f"governance/subscriptions/{sub}.yml: '{id_}' is not a defined data point")
-            elif any(v.is_shared for v in versions):
-                errs.append(
-                    f"governance/subscriptions/{sub}.yml: '{id_}' is owned by LDS for every subscriber "
-                    "and cannot be excluded"
-                )
     return errs
 
 

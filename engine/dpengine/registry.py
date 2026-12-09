@@ -201,6 +201,7 @@ def load_definitions(root: Path) -> tuple[list[Definition], list[str]]:
 
 
 def load_subscribers(root: Path) -> list[dict]:
+    """governance/subscribers.yml: organisations that receive data (checked in organisations.py)."""
     path = root / "governance" / "subscribers.yml"
     if not path.exists():
         return []
@@ -219,15 +220,16 @@ def load_subscriptions(root: Path) -> dict[str, list[str]]:
     return out
 
 
-def provenance_allowed(platform: dict, provenance: str, owner: str, subscribers: set[str]) -> bool:
+def provenance_allowed(platform: dict, provenance: str, owner: str, partners: set[str]) -> bool:
     """Whether an owner may hold a provenance, from governance/platform.yml `provenance_owners`:
-    a list of owner ids, `any`, or `subscribers` (any ICB). No setting means no restriction."""
+    a list of owner ids, `any`, or `organisations` (any partner organisation in
+    governance/organisations.yml other than lds). No setting means no restriction."""
     rules = platform.get("provenance_owners")
     if not rules:
         return True
     allowed = rules.get(provenance)
     if allowed == "any":
         return True
-    if allowed == "subscribers":
-        return owner in subscribers
+    if allowed == "organisations":
+        return owner in partners
     return owner in (allowed or [])

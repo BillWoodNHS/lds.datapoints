@@ -17,6 +17,30 @@ select
   valid_from,
   valid_to,
   'local' as definition_provenance,
+  'gstt' as definition_owner,
+  'released' as definition_lifecycle,
+  'standalone' as definition_role,
+  'visible' as definition_visibility
+from {{ ref('gstt_diabetes_weight_recorded') }}
+
+union all
+
+select
+  data_point_key,
+  data_point_id,
+  definition_version,
+  entity_type,
+  entity_key,
+  derivation,
+  confidence,
+  lineage_evidence,
+  lds_first_seen,
+  result_kind,
+  result_value,
+  result_score,
+  valid_from,
+  valid_to,
+  'local' as definition_provenance,
   'nel' as definition_owner,
   'released' as definition_lifecycle,
   'standalone' as definition_role,

@@ -1,9 +1,18 @@
-# Subscribers (partner ICBs). v0 PLACEHOLDERS: commissioner ids must match the ids used in the PDS commissioning
-# data and in reference.practice_icb / reference.lsoa_icb; account names are the subscriber Snowflake accounts
-# that call the presented views (matched with CURRENT_ACCOUNT()).
+# Subscribers: the organisations that receive data (R35). Each is in governance/organisations.yml.
+#
+#   commissioner_id  the cut received: patients related to this commissioner in the entitlement
+#                    timeline (matching reference.practice_icb / reference.lsoa_icb). GSTT receives
+#                    SEL's cut.
+#   accounts         the subscriber's Snowflake accounts that call the presented views
+#                    (matched with CURRENT_ACCOUNT())
+#   key_set          subscribers in one key set receive the same pseudonymised keys (R39). All share
+#                    one set to begin with; giving a subscriber its own set moves it to its own keys.
+#
+# PLACEHOLDERS (docs/placeholders.md): commissioner ids and account names.
 subscribers:
-  - {id: nel, name: North East London ICB,   commissioner_id: NEL, accounts: [NEL_ICB_ACCOUNT], github_team: lds-datapoints-nel}
-  - {id: ncl, name: North Central London ICB, commissioner_id: NCL, accounts: [NCL_ICB_ACCOUNT], github_team: lds-datapoints-ncl}
-  - {id: nwl, name: North West London ICB,   commissioner_id: NWL, accounts: [NWL_ICB_ACCOUNT], github_team: lds-datapoints-nwl}
-  - {id: sel, name: South East London ICB,   commissioner_id: SEL, accounts: [SEL_ICB_ACCOUNT], github_team: lds-datapoints-sel}
-  - {id: swl, name: South West London ICB,   commissioner_id: SWL, accounts: [SWL_ICB_ACCOUNT], github_team: lds-datapoints-swl}
+  - {id: nel,  key_set: london, commissioner_id: NEL, accounts: [NEL_ICB_ACCOUNT]}
+  - {id: ncl,  key_set: london, commissioner_id: NCL, accounts: [NCL_ICB_ACCOUNT]}
+  - {id: nwl,  key_set: london, commissioner_id: NWL, accounts: [NWL_ICB_ACCOUNT]}
+  - {id: sel,  key_set: london, commissioner_id: SEL, accounts: [SEL_ICB_ACCOUNT]}
+  - {id: swl,  key_set: london, commissioner_id: SWL, accounts: [SWL_ICB_ACCOUNT]}
+  - {id: gstt, key_set: london, commissioner_id: SEL, accounts: [GSTT_ACCOUNT]}

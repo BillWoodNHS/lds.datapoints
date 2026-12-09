@@ -4,7 +4,7 @@ models:
   - name: nel_segmentation_diabetes_frequent_ae
     config:
       contract: {enforced: true}
-      group: icb_nel
+      group: org_nel
       meta:
         dp:
           id: nel.segmentation.diabetes_frequent_ae

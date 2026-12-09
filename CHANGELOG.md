@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- **Breaking:** OLAF alignment, stage C2: partner organisations (R33 to R40). New
+  `governance/organisations.yml` (id, kind, parent ICB, ODS/ONS/local codes as placeholders, team):
+  any organisation may own phenotypes (`provenance_owners` `local: organisations`, dbt groups
+  `org_<id>`, scope `owner:<org>`) and hold approving authorities, which now name their organisation
+  and are scoped to London or an organisation. `governance/subscribers.yml` lists the organisations
+  that receive data, with `commissioner_id` and a new `key_set`; GSTT subscribes with SEL's cut. A
+  subscriber may opt out of any phenotype, shared ones included, and the opt-out hides only that
+  phenotype's rows (reverses the briefing's settled rule 8, by the owner). Keys are remapped per key
+  set, not per subscriber: every subscriber shares one set to begin with. `dp_subscribers` gains
+  `key_set` and `organisation_kind`. Worked examples: a GSTT-owned constellation
+  (`gstt.diabetes.weight_recorded`) with expected results, SEL opting out of `qof.diabetes.gp`, and
+  dbt tests for opt-outs, key sets and GSTT's cut. Level 4 replication counts ICBs.
 - Decisions R39 (one shared set of keys for every subscriber to begin with, each movable to its own
   later) and R40 (an opt-out hides only that phenotype's rows). R37 stands: the reversed opt-out rule
   was the owner's own.

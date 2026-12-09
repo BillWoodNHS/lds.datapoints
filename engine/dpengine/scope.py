@@ -4,9 +4,10 @@ One pull request changes one owner's files. That keeps review routing (CODEOWNER
 partner-quorum check) unambiguous and stops a partner change from carrying platform changes with it.
 
 Scopes (folders follow the owner, R28):
-  owner:<icb>         models/definitions/<icb>/**, seeds/value_sets/<icb>/**, status_groups/<icb>/**
+  owner:<org>         models/definitions/<org>/**, seeds/value_sets/<org>/**, status_groups/<org>/**
+                      (a partner organisation in governance/organisations.yml)
   owner:lds           the same folders for lds: phenotypes shared by every subscriber
-  subscription:<icb>  governance/subscriptions/<icb>.yml
+  subscription:<sub>  governance/subscriptions/<subscriber>.yml
   approval:<authority> governance/assurance/<authority>/** (an approving authority's records, R31)
   generated           dpengine output (checked by `dpengine generate --check`, not owned)
   changelog           CHANGELOG.md
@@ -63,10 +64,11 @@ def check_scope(paths: list[str], require_changelog: bool = False) -> tuple[list
     errors: list[str] = []
 
     partner = [s for s in scopes if s.startswith(("owner:", "subscription:")) and s != _SHARED]
-    icbs = sorted({s.split(":", 1)[1] for s in partner})
-    if len(icbs) > 1:
+    orgs = sorted({s.split(":", 1)[1] for s in partner})
+    if len(orgs) > 1:
         errors.append(
-            f"changes files of more than one ICB ({', '.join(icbs)}): split into one pull request per ICB"
+            f"changes files of more than one partner organisation ({', '.join(orgs)}): "
+            "split into one pull request per organisation"
         )
     if partner and "platform" in scopes:
         errors.append(
@@ -74,7 +76,9 @@ def check_scope(paths: list[str], require_changelog: bool = False) -> tuple[list
         )
     subscriptions = [s for s in scopes if s.startswith("subscription:")]
     if subscriptions and (_SHARED in scopes or "platform" in scopes):
-        errors.append("a subscription (opt-out) change may only travel with the same ICB's phenotypes")
+        errors.append(
+            "a subscription (opt-out) change may only travel with the same organisation's phenotypes"
+        )
     approvals = [s for s in scopes if s.startswith("approval:")]
     if approvals and len(scopes) > 1:
         errors.append(

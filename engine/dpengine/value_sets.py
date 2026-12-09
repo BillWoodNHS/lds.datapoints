@@ -29,7 +29,7 @@ from pathlib import Path, PurePosixPath
 import yaml
 
 from .guards import check_yaml_text
-from .registry import SHARED_OWNER, Definition, load_platform, load_subscribers, provenance_allowed
+from .registry import SHARED_OWNER, Definition, load_platform, provenance_allowed
 
 VALUE_SETS_DIR = "seeds/value_sets"
 CODE_SYSTEMS = ("snomed", "icd10", "opcs4", "dmd", "local")
@@ -106,7 +106,9 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
     sets: list[ValueSet] = []
     errs: list[str] = []
     platform = load_platform(root)
-    subscribers = {s["id"] for s in load_subscribers(root)}
+    from .organisations import partner_ids
+
+    partners = partner_ids(root)
 
     for path in sorted(p for p in base.rglob("*") if p.is_file()):
         rel = _rel(root, path)
@@ -158,7 +160,7 @@ def load_value_sets(root: Path) -> tuple[list[ValueSet], list[str]]:
         errs += _check_folder(rel, vid, owner, yml.relative_to(base).parts)
         if prov not in PROVENANCES:
             errs.append(f"{rel}: provenance must be one of {', '.join(PROVENANCES)}")
-        elif not provenance_allowed(platform, prov, owner, subscribers):
+        elif not provenance_allowed(platform, prov, owner, partners):
             errs.append(
                 f"{rel}: owner '{owner}' may not hold provenance '{prov}' (governance/platform.yml provenance_owners)"
             )

@@ -201,7 +201,7 @@ def test_yaml_with_unit_tests_and_column_tests_is_allowed():
             {
                 "name": "m",
                 "description": "d",
-                "config": {"contract": {"enforced": True}, "group": "icb_nel", "meta": {}, "tags": ["x"]},
+                "config": {"contract": {"enforced": True}, "group": "org_nel", "meta": {}, "tags": ["x"]},
                 "columns": [{"name": "c", "data_type": "varchar", "data_tests": ["not_null"]}],
             }
         ],

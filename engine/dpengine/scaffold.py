@@ -46,13 +46,13 @@ def new_definition(
     else:
         if len(parts) < 3 or parts[0] != owner:
             raise ValueError(
-                f"an ICB's id is <owner>.<domain>.<name>, e.g. '{owner}.renal.ckd_register', not '{id_}'"
+                f"a partner organisation's id is <owner>.<domain>.<name>, e.g. '{owner}.renal.ckd_register', not '{id_}'"
             )
         folder = root / "models/definitions" / owner / parts[1] / id_.replace(".", "_")
     folder.mkdir(parents=True, exist_ok=True)
 
     out_type = "status" if type_ == "convergence" else type_
-    group = "" if shared else f"      group: icb_{owner}\n"
+    group = "" if shared else f"      group: org_{owner}\n"
     extra = ""
     if type_ == "status":
         extra = (

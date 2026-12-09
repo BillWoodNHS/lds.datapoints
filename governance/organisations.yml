@@ -1,0 +1,23 @@
+# Partner organisations (R33, R34): who may own phenotypes and hold approving authorities. Receiving
+# data is separate: governance/subscribers.yml lists the organisations that subscribe.
+#
+#   id           short and stable: folders (models/definitions/<id>/), phenotype ids (<id>.<domain>...),
+#                scopes and dbt groups (org_<id>). Never the external code, which can change.
+#   kind         one of `kinds` below; extend the list here, not in the engine
+#   parent       the ICB an organisation sits in (optional)
+#   codes        at least one external code with its assigning authority (OQ47): ods (NHS ODS),
+#                ons (an ONS geography code), local (assigned by LDS, prefixed LDS_)
+#   github_team  the team that reviews the organisation's files (CODEOWNERS)
+#
+# PLACEHOLDERS (docs/placeholders.md): every code (TBC_*) and team name.
+kinds: [lds, icb, provider, pcn, academic, national_body, regional_body]
+
+organisations:
+  - {id: lds,  name: London Data Service, kind: lds, codes: [{system: local, code: LDS_TBC_LDS}], github_team: lds-datapoints-stewards}
+  - {id: nel,  name: North East London ICB, kind: icb, codes: [{system: ods, code: TBC_ODS_NEL}, {system: ons, code: TBC_ONS_NEL}], github_team: lds-datapoints-nel}
+  - {id: ncl,  name: North Central London ICB, kind: icb, codes: [{system: ods, code: TBC_ODS_NCL}, {system: ons, code: TBC_ONS_NCL}], github_team: lds-datapoints-ncl}
+  - {id: nwl,  name: North West London ICB, kind: icb, codes: [{system: ods, code: TBC_ODS_NWL}, {system: ons, code: TBC_ONS_NWL}], github_team: lds-datapoints-nwl}
+  - {id: sel,  name: South East London ICB, kind: icb, codes: [{system: ods, code: TBC_ODS_SEL}, {system: ons, code: TBC_ONS_SEL}], github_team: lds-datapoints-sel}
+  - {id: swl,  name: South West London ICB, kind: icb, codes: [{system: ods, code: TBC_ODS_SWL}, {system: ons, code: TBC_ONS_SWL}], github_team: lds-datapoints-swl}
+  - {id: gstt, name: "Guy's and St Thomas' NHS Foundation Trust", kind: provider, parent: sel, codes: [{system: ods, code: TBC_ODS_GSTT}], github_team: lds-datapoints-gstt}
+  - {id: onelondon, name: OneLondon, kind: regional_body, codes: [{system: local, code: LDS_TBC_ONELONDON}], github_team: lds-datapoints-onelondon}
