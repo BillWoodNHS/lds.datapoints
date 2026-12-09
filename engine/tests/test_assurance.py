@@ -341,3 +341,8 @@ def test_cli_approve_refuses_an_unknown_phenotype(project, capsys):
 def test_the_repositorys_worked_examples_are_valid():
     assert validate_project(ROOT) == []
     assert (ROOT / "governance/assurance").is_dir()
+
+
+def test_a_written_record_indents_its_list_for_yamllint(project):
+    path = approve(project, "lds_peer_review", "qof.diabetes.gp", 2, "exploratory")
+    assert "\napprovals:\n  - version: 1\n    level: 2\n" in path.read_text()

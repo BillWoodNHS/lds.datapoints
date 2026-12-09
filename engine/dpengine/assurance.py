@@ -400,6 +400,13 @@ def check(root: Path, defs: list[Definition] | None = None) -> AssuranceState:
 
 
 # --------------------------------------------------------------------------- writing a record
+class _IndentedDumper(yaml.SafeDumper):
+    """Indents list items under their key, as the repository's yamllint configuration expects."""
+
+    def increase_indent(self, flow=False, indentless=False):
+        return super().increase_indent(flow, False)
+
+
 def record_approval(
     root: Path,
     *,
@@ -461,5 +468,5 @@ def record_approval(
         f"# Approvals by {authority} (governance/authorities.yml) of {phenotype_id}.\n"
         "# Written by `dpengine approve`; content_hash ties each to the logic approved.\n"
     )
-    path.write_text(head + yaml.safe_dump(doc, sort_keys=False, allow_unicode=True))
+    path.write_text(head + yaml.dump(doc, Dumper=_IndentedDumper, sort_keys=False, allow_unicode=True))
     return path

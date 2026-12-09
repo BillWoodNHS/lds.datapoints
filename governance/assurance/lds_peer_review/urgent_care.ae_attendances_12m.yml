@@ -2,11 +2,12 @@
 # Written by `dpengine approve`; content_hash ties each to the logic approved.
 phenotype: urgent_care.ae_attendances_12m
 approvals:
-- version: 1
-  level: 2
-  use: exploratory
-  content_hash: a6ba003d6f30c719
-  decided_on: '2026-12-01'
-  decision_ref: 'PLACEHOLDER: lds_peer_review minute (worked example, not a real decision)'
-  recorded_by: lds-datapoints-engine
-  evidence: 'PLACEHOLDER: private evidence pack link'
+  - version: 1
+    level: 2
+    use: exploratory
+    content_hash: a6ba003d6f30c719
+    decided_on: '2026-12-01'
+    decision_ref: 'PLACEHOLDER: lds_peer_review minute (worked example, not a real
+      decision)'
+    recorded_by: lds-datapoints-engine
+    evidence: 'PLACEHOLDER: private evidence pack link'
