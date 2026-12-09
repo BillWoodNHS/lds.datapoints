@@ -62,8 +62,8 @@ def _errors_with(project: Path, needle: str) -> list[str]:
 def test_example_groups_load_cleanly():
     groups, errors = load_status_groups(ROOT)
     assert errors == []
-    assert {"lifestyle.smoking", "renal.ckd_stage", "demographics.deceased"} <= set(groups)
-    assert groups["renal.ckd_stage"].ordered and groups["demographics.deceased"].terminal
+    assert {("lifestyle.smoking", 1), ("renal.ckd_stage", 1), ("demographics.deceased", 1)} <= set(groups)
+    assert groups["renal.ckd_stage", 1].ordered and groups["demographics.deceased", 1].terminal
 
 
 def test_generated_resolution_models_exist():
@@ -124,12 +124,12 @@ def test_jinja_literal():
 
 
 def test_status_group_paths_have_owners():
-    assert classify("status_groups/lds/renal.ckd_stage.yml") == "owner:lds"
-    assert classify("status_groups/nel/nel.frailty.yml") == "owner:nel"
+    assert classify("status_groups/lds/renal.ckd_stage/v1.yml") == "owner:lds"
+    assert classify("status_groups/nel/nel.frailty/v1.yml") == "owner:nel"
 
 
 # --------------------------------------------------------------------------- group files
-GROUP_FILE = "status_groups/lds/renal.ckd_stage.yml"
+GROUP_FILE = "status_groups/lds/renal.ckd_stage/v1.yml"
 
 
 @pytest.mark.parametrize(
@@ -140,7 +140,7 @@ GROUP_FILE = "status_groups/lds/renal.ckd_stage.yml"
         (
             "id: renal.ckd_stage",
             "id: renal.ckd_stages",
-            "must be status_groups/lds/renal.ckd_stages.yml",
+            "must be status_groups/lds/renal.ckd_stages/v1.yml",
         ),
         (
             "terminal_values: [resolved]",
@@ -178,20 +178,22 @@ def test_group_file_is_checked(project, old, new, needle):
 
 
 def test_local_group_rules(project):
-    base = project / "status_groups/nel"
+    base = project / "status_groups/nel/sel.frailty"
     base.mkdir(parents=True)
-    (base / "sel.frailty.yml").write_text("id: sel.frailty\nowner: nel\nvalues: [frail]\n")
+    (base / "v1.yml").write_text("id: sel.frailty\nversion: 1\nowner: nel\nvalues: [frail]\n")
     _errors_with(project, "must start with 'nel.'")
-    (base / "sel.frailty.yml").unlink()
-    (project / "status_groups/nel.frailty.yml").write_text("id: nel.frailty\nowner: nel\nvalues: [frail]\n")
-    _errors_with(project, "must be status_groups/nel/nel.frailty.yml")
+    shutil.rmtree(base)
+    (project / "status_groups/nel.frailty.yml").write_text(
+        "id: nel.frailty\nversion: 1\nowner: nel\nvalues: [frail]\n"
+    )
+    _errors_with(project, "must be status_groups/nel/nel.frailty/v1.yml")
 
 
 def test_duplicate_groups_and_foreign_files(project):
     shutil.copy(project / GROUP_FILE, project / "status_groups/lds/notes.txt")
-    other = project / "status_groups/nel"
+    other = project / "status_groups/nel/x"
     other.mkdir(parents=True)
-    (other / "nel.x.yml").write_text("id: renal.ckd_stage\nowner: lds\nvalues: [a]\n")
+    (other / "v1.yml").write_text("id: renal.ckd_stage\nversion: 1\nowner: lds\nvalues: [a]\n")
     errors = validate_project(project)
     assert any("only .yml status group files" in e for e in errors), errors
     assert any("is already defined" in e for e in errors), errors
@@ -253,9 +255,9 @@ def test_highest_rank_needs_a_terminal_group(project):
 
 
 def test_pooled_components_must_be_assertions_in_the_group(project):
-    _edit(project / SMOKING, "{id: lifestyle.smoking.mhsds}", "{id: renal.ckd_stage.gp}")
+    _edit(project / SMOKING, "{id: lifestyle.smoking.mhsds,", "{id: renal.ckd_stage.gp,")
     _errors_with(project, "is in group 'renal.ckd_stage', not 'lifestyle.smoking'")
-    _edit(project / SMOKING, "{id: renal.ckd_stage.gp}", "{id: qof.diabetes.gp}")
+    _edit(project / SMOKING, "{id: renal.ckd_stage.gp,", "{id: qof.diabetes.gp,")
     _errors_with(project, "must be a status definition in mode: assertions")
 
 
@@ -268,13 +270,13 @@ def test_pooled_components_must_be_assertions_in_the_group(project):
             "converge.start_from is only for rule: pooled",
         ),
         (
-            "components: [renal.ckd_register.gp, renal.ckd_register.apc]",
-            "components: [renal.ckd_register.gp, {id: renal.ckd_register.apc, can_reopen: false}]",
+            "{id: renal.ckd_register.apc, version: 1}",
+            "{id: renal.ckd_register.apc, version: 1, can_reopen: false}",
             "can_reopen is only for rule: pooled",
         ),
         (
-            "components: [renal.ckd_register.gp, renal.ckd_register.apc]",
-            "components: [renal.ckd_stage.gp, renal.ckd_stage.csds]",
+            "- {id: renal.ckd_register.gp, version: 1}\n              - {id: renal.ckd_register.apc, version: 1}",
+            "- {id: renal.ckd_stage.gp, version: 1}\n              - {id: renal.ckd_stage.csds, version: 1}",
             "converging per value gives contradictory periods",
         ),
     ],
@@ -305,9 +307,9 @@ def test_death_point_is_checked(project, platform, needle):
 def test_icb_point_may_use_shared_and_own_groups_and_enders(project):
     from dpengine.scaffold import new_definition
 
-    (project / "status_groups/nel").mkdir(parents=True)
-    (project / "status_groups/nel/nel.frailty.yml").write_text(
-        "id: nel.frailty\nowner: nel\nvalues: [frail]\n"
+    (project / "status_groups/nel/nel.frailty").mkdir(parents=True)
+    (project / "status_groups/nel/nel.frailty/v1.yml").write_text(
+        "id: nel.frailty\nversion: 1\nowner: nel\nvalues: [frail]\n"
     )
     new_definition(project, type_="status", owner="nel", id_="nel.frailty.gp")
     yml = next((project / "models/definitions/nel/frailty").rglob("*.yml"))
@@ -315,7 +317,8 @@ def test_icb_point_may_use_shared_and_own_groups_and_enders(project):
     _edit(
         yml,
         "            # ended_by:",
-        "            ended_by: [{id: demographics.deceased.gp, reason: terminating_clinical_event}]\n            # x:",
+        "            ended_by: [{id: demographics.deceased.gp, version: 1, reason: terminating_clinical_event}]\n"
+        "            # x:",
     )
     assert [e for e in validate_project(project) if "nel_frailty_gp" in e and "change_me" not in e] == []
     # an LDS-owned point may not be ended by an ICB's
@@ -324,15 +327,15 @@ def test_icb_point_may_use_shared_and_own_groups_and_enders(project):
     # any partner organisation, not only an ICB (R33): the message says so
     _errors_with(project, "a partner organisation's point by LDS-owned points or its own organisation's")
     _edit(yml, "group: nel.frailty", "group: sel.frailty")
-    (project / "status_groups/sel").mkdir(parents=True)
-    (project / "status_groups/sel/sel.frailty.yml").write_text(
-        "id: sel.frailty\nowner: sel\nvalues: [frail]\n"
+    (project / "status_groups/sel/sel.frailty").mkdir(parents=True)
+    (project / "status_groups/sel/sel.frailty/v1.yml").write_text(
+        "id: sel.frailty\nversion: 1\nowner: sel\nvalues: [frail]\n"
     )
     _errors_with(project, "status group 'sel.frailty' belongs to sel")
 
 
 # --------------------------------------------------------------------------- groups as state machines
-SMOKING_GROUP = "status_groups/lds/lifestyle.smoking.yml"
+SMOKING_GROUP = "status_groups/lds/lifestyle.smoking/v1.yml"
 
 
 @pytest.mark.parametrize(
@@ -375,7 +378,7 @@ UNLISTED_IGNORE_FIX = (
 
 def test_transition_table_and_absorbing_values(project):
     groups, _ = load_status_groups(ROOT)
-    table = transition_table(groups["lifestyle.smoking"])
+    table = transition_table(groups["lifestyle.smoking", 1])
     assert table["current_smoker", "never_smoked"] == ("remap", "ex_smoker", "rule")
     assert table["current_smoker", "ex_smoker"] == ("accept", "ex_smoker", "unlisted: accept")
     assert table["ex_smoker", "current_smoker"] == ("accept", "current_smoker", "rule")
@@ -421,6 +424,7 @@ def test_unlisted_ignore_draws_every_allowed_change(project):
 def _group(**kw) -> StatusGroup:
     base = dict(
         id="x.y",
+        version=1,
         owner="lds",
         values=["a", "b"],
         ordered=False,

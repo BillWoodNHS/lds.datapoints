@@ -22,6 +22,7 @@ models:
             - {value_set: social.homeless, version: "1"}
           status:
             group: social.homeless
+            group_version: 1
             mode: assertions
             expiry: {days: 365, from: last_evidence}
     columns:

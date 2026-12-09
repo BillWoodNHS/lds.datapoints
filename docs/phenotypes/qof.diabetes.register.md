@@ -31,8 +31,8 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | --- | --- | --- | --- | --- |
 | nhs_england | Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm) | not recorded | adapted | Converges GP, hospital and community evidence (any one source); QOF uses GP records only. |
 
-**Assurance:** level 3 (its best current approval; level 1 without one)
+**Assurance:** level 3 (its best approval; level 1 without one)
 
-| Level | Use | Scope | Authority | Decided on | Current | Authority established |
+| Level | Use | Scope | Authority | Decided on | As approved | Authority established |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3 | planning_and_analysis | london | `london_cdg` | 2026-12-01 | yes | no |
+| 3 | planning_and_analysis | london | `london_cdg` | 2026-12-01 | no: differs, to review | no |

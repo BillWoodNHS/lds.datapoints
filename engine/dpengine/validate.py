@@ -15,6 +15,9 @@ from .registry import (
     MAY_READ,
     SHARED_OWNER,
     Definition,
+    ender_pins,
+    find,
+    input_pins,
     load_definitions,
     load_platform,
     load_subscribers,
@@ -58,6 +61,7 @@ def check_project(root: Path, manifest_path: Path | None = None) -> tuple[list[s
     by_id: dict[str, list[Definition]] = defaultdict(list)
     for d in defs:
         by_id[d.id].append(d)
+    errors += _check_pins(defs, by_id)
     errors += _check_lifecycle_reads(defs, by_id)
     errors += _check_convergence(defs, by_id)
     errors += _check_constellation(defs, by_id)
@@ -195,12 +199,37 @@ def _check_superseded_ids(by_id: dict[str, list[Definition]]) -> list[str]:
     return errs
 
 
-def _references(d: Definition) -> list[tuple[str, str]]:
-    """(kind, id) of every definition this one depends on."""
-    refs = [("input", i) for i in d.dp.get("inputs", [])]
-    refs += [("component", c) for c in d.component_ids]
-    refs += [("ended_by", e["id"]) for e in d.endings["ended_by"] or []]
+def _references(d: Definition, defs: list[Definition]) -> list[tuple[str, str, int | None]]:
+    """(kind, id, pinned version) of every definition this one depends on (stage E pins)."""
+    pins = input_pins(d, defs)
+    refs = [("input", i, pins.get(i)) for i in d.dp.get("inputs", [])]
+    refs += [("component", c["id"], c["version"]) for c in d.components]
+    refs += [("ended_by", i, v) for i, v in ender_pins(d).items()]
     return refs
+
+
+def _check_pins(defs: list[Definition], by_id: dict[str, list[Definition]]) -> list[str]:
+    """Stage E: a phenotype version names the version of everything it reads, so what it computes
+    cannot change under it. Convergence components and ended_by points pin a version; a
+    constellation's versions are the models it ref()s."""
+    errs: list[str] = []
+    for d in defs:
+        where = f"{d.yml_path.name} [{d.name}]"
+        pinned = [("component", c["id"], c["version"]) for c in d.components]
+        pinned += [("ended_by", i, v) for i, v in ender_pins(d).items()]
+        for kind, id_, version in pinned:
+            if id_ not in by_id:
+                continue  # reported where the reference is checked
+            if version is None:
+                errs.append(f"{where}: {kind} '{id_}' needs a version: {{id: {id_}, version: N}}")
+            elif find(defs, id_, version) is None:
+                errs.append(f"{where}: {kind} '{id_}' has no version {version}")
+        if d.type == "constellation":
+            pins = input_pins(d, defs)
+            for i in d.dp.get("inputs", []):
+                if i in by_id and i not in pins:
+                    errs.append(f"{where}: input '{i}' is listed, but the SQL ref()s no version of it")
+    return errs
 
 
 def _check_versions(defs: list[Definition]) -> list[str]:
@@ -269,12 +298,13 @@ def _check_lifecycle_reads(defs: list[Definition], by_id: dict[str, list[Definit
         allowed = MAY_READ.get(d.lifecycle)
         if not allowed or d.lifecycle == "retired":
             continue
-        for kind, ref in _references(d):
-            versions = by_id.get(ref)
+        for kind, ref, version in _references(d, defs):
+            versions = [v for v in by_id.get(ref, []) if version is None or v.version == version]
             if versions and not any(v.lifecycle in allowed for v in versions):
                 found = sorted({v.lifecycle for v in versions})
+                label = f"'{ref}'" + (f" v{version}" if version is not None else "")
                 errs.append(
-                    f"{d.yml_path.name} [{d.name}]: {d.lifecycle} phenotype reads {kind} '{ref}', which is "
+                    f"{d.yml_path.name} [{d.name}]: {d.lifecycle} phenotype reads {kind} {label}, which is "
                     f"{'/'.join(found)}; it needs a {' or '.join(allowed)} version"
                 )
     return errs
@@ -313,9 +343,20 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
                     errs.append(
                         f"{where}: status.{k} is replaced by the status group file in mode: assertions"
                     )
-        group = groups.get(d.status_group)
+        if d.status_group_version is None:
+            errs.append(
+                f"{where}: status group '{d.status_group}': needs group_version, the version of the group "
+                "it follows (stage E)"
+            )
+            continue
+        group = groups.get((d.status_group, d.status_group_version))
         if group is None:
-            errs.append(f"{where}: status group '{d.status_group}' does not exist (status_groups/)")
+            if any(gid == d.status_group for gid, _ in groups):
+                errs.append(
+                    f"{where}: status group '{d.status_group}' has no version {d.status_group_version}"
+                )
+            else:
+                errs.append(f"{where}: status group '{d.status_group}' does not exist (status_groups/)")
             continue
         if not _may_use(d, group.owner):
             errs.append(
@@ -331,7 +372,7 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
             if not enders:
                 errs.append(f"{where}: ended_by '{e['id']}' does not exist")
                 continue
-            x = enders[0]
+            x = find(defs, e["id"], e.get("version")) or enders[0]
             if x.id == d.id:
                 errs.append(f"{where}: a point cannot end itself")
             elif x.output_type != "status":
@@ -348,15 +389,22 @@ def _check_status_resolution(root: Path, defs: list[Definition], by_id: dict, gr
                 errs.append(
                     f"{where}: start_from: highest_rank needs a terminal group (once started, never ends)"
                 )
-            for comp in d.component_ids:
+            for c in d.components:
+                comp = c["id"]
                 versions = by_id.get(comp)
-                if versions and not versions[0].is_assertions:
+                x = find(defs, comp, c["version"]) or (versions[0] if versions else None)
+                if x is not None and not x.is_assertions:
                     errs.append(
                         f"{where}: pooled component '{comp}' must be a status definition in mode: assertions"
                     )
-                elif versions and versions[0].status_group != group.id:
+                elif x is not None and x.status_group != group.id:
                     errs.append(
-                        f"{where}: pooled component '{comp}' is in group '{versions[0].status_group}', not '{group.id}'"
+                        f"{where}: pooled component '{comp}' is in group '{x.status_group}', not '{group.id}'"
+                    )
+                elif x is not None and x.status_group_version not in (None, group.version):
+                    errs.append(
+                        f"{where}: pooled component '{comp}' is in group '{group.id}' v{x.status_group_version}, "
+                        f"not v{group.version}: pooled components follow one version of the rule book"
                     )
                 if versions and not _may_use(d, versions[0].owner):
                     errs.append(
@@ -371,7 +419,7 @@ def _check_per_value_convergence(where: str, d: Definition, by_id: dict, groups:
     for comp in d.component_ids:
         versions = by_id.get(comp)
         if versions and versions[0].is_assertions:
-            group = groups.get(versions[0].status_group)
+            group = groups.get((versions[0].status_group, versions[0].status_group_version))
             if group is not None and len(group.values) > 1:
                 return [
                     f"{where}: group '{group.id}' has several values; converging per value gives contradictory "
@@ -391,7 +439,7 @@ def _check_death_point(root: Path, by_id: dict, groups: dict) -> list[str]:
     d = versions[0]
     if not d.is_shared or not d.resolves:
         return [f"{where} must be an LDS-owned status point resolved by the engine (assertions or pooled)"]
-    group = groups.get(d.status_group)
+    group = groups.get((d.status_group, d.status_group_version))
     if group is not None and not group.terminal:
         return [f"{where} must be in a terminal group"]
     return []

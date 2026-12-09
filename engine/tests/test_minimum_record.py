@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from dpengine.assurance import _hasher
 from dpengine.cli import main
 from dpengine.generate import render_all, render_phenotype_page, render_registry
 from dpengine.registry import load_definitions
@@ -98,12 +99,13 @@ def test_level_3_needs_more(project):
     errors_with(project, "qof.diabetes.gp", "level 3", "review_by")
 
 
-def test_without_a_current_approval_only_level_1_applies(project):
-    """Changing the logic drops the approval, and with it the level 3 fields' requirement."""
+def test_a_changed_version_keeps_its_level(project):
+    """Stage E: an approval keeps counting when the content differs (the freeze stops the change
+    reaching main), so the level 3 fields stay required."""
     _drop(project, GP, "review_by")
     sql = project / GP.replace(".yml", ".sql")
-    sql.write_text(sql.read_text() + "\n-- a change to the logic\n")
-    assert not [e for e in validate_project(project) if "review_by" in e]
+    sql.write_text(sql.read_text().replace("where", "where 1 = 1 and", 1))
+    errors_with(project, "qof.diabetes.gp", "level 3", "review_by")
 
 
 def test_required_fields_are_configuration(project):
@@ -146,8 +148,13 @@ def test_a_review_date_past_warns(project):
 
 
 def test_descriptive_fields_do_not_disturb_an_approval(project):
+    def gp_hash():
+        hasher = _hasher(project)
+        return hasher(next(d for d in load_definitions(project)[0] if d.id == "qof.diabetes.gp"))
+
+    before = gp_hash(), project_warnings(project)
     _edit(project, GP, "          purpose: ", "          purpose: Reworded. ")
-    assert not [w for w in project_warnings(project) if "content changed" in w]
+    assert (gp_hash(), project_warnings(project)) == before
 
 
 # --------------------------------------------------------------------------- citations
@@ -241,7 +248,8 @@ def test_export_record(capsys):
                 "scope": "london",
                 "authority": "london_cdg",
                 "decided_on": "2026-12-01",
-                "is_current": True,
+                "is_as_approved": record["olaf"]["assurance"][0]["is_as_approved"],
+                "is_amended": False,
                 "is_established": False,
             }
         ],

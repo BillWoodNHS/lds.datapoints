@@ -72,6 +72,14 @@ from {{ ref('lifestyle_smoking_gp__steps') }}
 union all
 
 select
+  'lifestyle.smoking.gp' as data_point_id,
+  2 as definition_version,
+  entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence
+from {{ ref('lifestyle_smoking_gp_v2__steps') }}
+
+union all
+
+select
   'lifestyle.smoking.mhsds' as data_point_id,
   1 as definition_version,
   entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence

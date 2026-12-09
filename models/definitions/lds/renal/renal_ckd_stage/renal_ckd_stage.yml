@@ -20,10 +20,11 @@ models:
           converges: status
           converge:
             group: renal.ckd_stage
+            group_version: 1
             rule: pooled
             components:
-              - {id: renal.ckd_stage.gp}
-              - {id: renal.ckd_stage.csds}
+              - {id: renal.ckd_stage.gp, version: 1}
+              - {id: renal.ckd_stage.csds, version: 1}
     columns:
       - name: data_point_key
         data_type: varchar

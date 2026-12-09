@@ -35,14 +35,17 @@ Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
 2. Write the SQL to the type's contract: the scaffolded YAML lists the columns in order. Do not
    change the column list.
 3. Fill in `meta.dp`: `sources` must equal the `source()` calls; constellations list every `ref()`
-   in `inputs`; status points use `mode: assertions` and a `status.group` from `status_groups/`
+   in `inputs`; status points use `mode: assertions` and a `status.group` (with `group_version`)
+   from `status_groups/<owner>/<id>/v<N>.yml`; convergence components and `ended_by` entries carry a
+   `version`
    (one row per evidencing record; the engine builds the periods: `docs/authoring-guide.md`).
 4. `make generate`, then `make check` and `make build`, and `make lint` (`sqlfluff fix <file>`
    fixes most layout findings).
 5. New phenotypes start at `lifecycle: draft` (built only locally and in PR checks), then `uat`,
    then `released`. A phenotype reads only inputs built where it is built. Changing the rules of an
-   existing phenotype means a new version (`_vN` model, `version: N`) and an old-against-new
-   comparison in the PR.
+   existing phenotype means a new version (`dpengine new-version --id <id>`: a `_vN` model,
+   `version: N`) and an old-against-new comparison in the PR. A released or approved version is
+   frozen (`dpengine scope --base` fails a change to it).
 
 ## What a definition may contain
 

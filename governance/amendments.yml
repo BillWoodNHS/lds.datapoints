@@ -1,0 +1,19 @@
+# Amendments to frozen phenotype versions (R41, R42; docs/authoring-guide.md, "Changing an approved
+# phenotype").
+#
+# A version is frozen once it is released or has any approval: what it computes cannot change, and a
+# change of logic is a new version (`dpengine new-version --id <id>`). An amendment is the one way to
+# change a frozen version in place, for a real error (a wrong code, a data protection problem). LDS
+# decides it, every authority that approved the version agrees it, and it is merged on its own before
+# the pull request it allows. `dpengine scope --base` prints the hashes to copy into it.
+#
+# - phenotype: qof.diabetes.gp
+#   version: 1
+#   from_hash: 0123456789abcdef     # the frozen version's hash on main
+#   to_hash: fedcba9876543210       # its hash after the fix
+#   reason: A retired code was still in the value set
+#   decided_on: '2026-12-09'
+#   decided_by: lds
+#   agreed_by: [london_cdg]         # every authority with an approval of this version
+#   decision_ref: <a decision log reference>
+amendments: []

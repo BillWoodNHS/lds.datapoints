@@ -37,6 +37,7 @@ provenance (OLAF) is the level of the body responsible for the definition; the o
 | [`lifestyle.smoking`](phenotypes/lifestyle.smoking.md) | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
 | [`lifestyle.smoking.csds`](phenotypes/lifestyle.smoking.csds.md) | 1 | status | phenotype | london | lds | released | component | 1 |
 | [`lifestyle.smoking.gp`](phenotypes/lifestyle.smoking.gp.md) | 1 | status | phenotype | london | lds | released | component | 1 |
+| [`lifestyle.smoking.gp`](phenotypes/lifestyle.smoking.gp.md) | 2 | status | phenotype | london | lds | draft | component | 1 |
 | [`lifestyle.smoking.mhsds`](phenotypes/lifestyle.smoking.mhsds.md) | 1 | status | phenotype | london | lds | released | component | 1 |
 
 ## maternity

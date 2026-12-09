@@ -31,6 +31,6 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | --- | --- | --- | --- | --- |
 | nhs_england | Quality and Outcomes Framework business rules: diabetes register (PLACEHOLDER: version to confirm) | not recorded | adapted | Requires evidence in at least two of GP, hospital and community records. |
 
-**Assurance:** level 1 (its best current approval; level 1 without one)
+**Assurance:** level 1 (its best approval; level 1 without one)
 
 No approvals.

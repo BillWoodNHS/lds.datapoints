@@ -1,4 +1,5 @@
 id: social.homeless
+version: 1
 owner: lds
 description: Homeless, while it keeps being recorded.
 values: [homeless]

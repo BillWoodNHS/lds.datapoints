@@ -62,19 +62,22 @@ the clinical date, `status_value` one of its group's values (or a terminal value
 
 ```yaml
 status:
-  group: renal.ckd_stage               # a file in status_groups/: values, order, terminal values, rules
+  group: renal.ckd_stage               # a group in status_groups/: values, order, terminal values, rules
+  group_version: 1                     # the version of the group this version follows
   mode: assertions
   ended_by:                            # optional: other status points whose start ends this one
-    - {id: renal.ckd_resolved, reason: terminating_clinical_event}
+    - {id: renal.ckd_resolved, version: 1, reason: terminating_clinical_event}
   end_precedence: [entity_terminated, terminating_clinical_event, progression, regression, expiry]
   expiry: {days: 365, from: last_evidence}   # or from: start; null for none
 ```
 
-- **Status groups** (`status_groups/lds/<id>.yml`, `status_groups/<icb>/<id>.yml`) hold
+- **Status groups** (`status_groups/<owner>/<id>/v<N>.yml`, one file per version) hold
   the values, whether they are `ordered` (a change up is progression, down regression; otherwise
   contested), `terminal_values` that end the open period, `terminal: true` for a status that never
   ends, and the implausible-evidence rules: `transitions` (`remap`, `ignore`, `accept`), `unlisted`,
-  `max_regression`. Use an LDS-owned group, or your own ICB's. `docs/status-groups.md` (generated)
+  `max_regression`. Use an LDS-owned group, or your own ICB's, and pin its version. A group version
+  pinned by a released or approved phenotype never changes: a new rule is a new group version
+  (`version: N+1` in `v<N+1>.yml`), followed by a new version of each phenotype that should use it. `docs/status-groups.md` (generated)
   draws every group as a state machine; `dpengine validate` rejects a second rule for the same
   transition and a remap to a value the group would ignore, and warns about a value nothing can
   follow.
@@ -104,8 +107,9 @@ organisation's use LDS-owned ones or their own. A version pinned by a released p
 ## Convergence
 Declare per-source components (`role: component`), then a convergence definition:
 - `rule: pooled` (any source can start, change or end the status): components in `mode: assertions`
-  in one group, listed in **rank order** (on a same-day conflict the higher source wins), each with
-  `can_reopen: false` if its evidence may not reopen a status another source ended. Set
+  in one group version, listed in **rank order** (on a same-day conflict the higher source wins), each
+  pinned to a version, `{id: ..., version: N}`, with `can_reopen: false` if its evidence may not reopen
+  a status another source ended. Set
   `group:` and, if needed, `ended_by`, `end_precedence`, `expiry` and `start_from: highest_rank`
   (terminal groups: the start date comes from the best-ranked source, as for the date of death).
 - `rule: any_of | all_of | min_n` (plus `n`): periods per source, then their union or overlap. For
@@ -119,6 +123,32 @@ the UAT stream. `released` builds to production (and UAT). `retired` is not buil
 built may read it: move readers first. A phenotype reads only inputs built where it is built
 (`draft` reads draft, uat or released; `uat` reads uat or released; `released` reads released).
 See `docs/governance-setup.md` for who approves what.
+
+## Changing an approved phenotype
+
+A version is **frozen** once it is released or has any approval (R41): its SQL (comments and spacing
+aside), its settings, the value set versions, status group version and input versions it pins
+cannot change. `dpengine scope --base` fails a pull request that changes one, and says which part
+changed. Descriptive fields (`description`, `name`, `purpose`, contacts, citations, ...) and
+`lifecycle` may still change.
+
+To change the logic, make a new version:
+
+```bash
+dpengine new-version --id lifestyle.smoking.gp
+```
+
+It copies the latest version to a draft `<model>_vN+1` and lists the phenotypes that read the old
+one. Edit the copy, move it through UAT, get it approved, release it, then retire the old version once
+nothing built reads it. Readers keep the old version until their owners make new versions pinning
+yours: a constellation's pin is the model it `ref()`s, a convergence's is `version:` on each
+component. Worked example: `lifestyle_smoking_gp_v2` (draft), pinning status group
+`lifestyle.smoking` v2.
+
+A real error in a frozen version (a wrong code, a data protection problem) can be fixed in place by an
+amendment in `governance/amendments.yml`: LDS decides it with every authority that approved the
+version (R42), and it is merged, in its own pull request, before the fix. The failing
+`scope --base` message gives the new hash to record.
 
 ## Assurance
 
@@ -135,9 +165,10 @@ dpengine approve --authority nel_peer_review --id nel.segmentation.diabetes_freq
 
 - Level 2 is peer review within your own group; level 3 is your ICB's CDG (for your ICB) or the
   London CDG (across London). Levels 1 and 2 are for exploratory use only.
-- The record holds a hash of your logic. Change the SQL, the pinned value set codes or the status
-  group and the approval stops counting (`validate` warns) until it is renewed. Changing lifecycle or
-  the description keeps it.
+- The record holds a hash of what it approved: the SQL, settings and pins. An approved version is
+  frozen, so the hash keeps matching; if it does not (a record made before the version changed on a
+  branch, or an amendment since), `validate` warns and the approval still counts until the
+  authority reviews and re-records it. Changing lifecycle or the description keeps it.
 - A constellation or convergence is no higher than its weakest input for the same use and scope:
   get the inputs approved first.
 - Link the evidence pack; never put it, or any counts, in this repository.

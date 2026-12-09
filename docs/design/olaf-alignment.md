@@ -266,7 +266,7 @@ citations:
 | **C2** (done) | Partner organisations (R33 to R38): organisations separate from subscribers, owners and authorities by organisation, GSTT receiving SEL's cut, opt-out of any visible phenotype. As built below | yes: governance files, rule 8, presented keys |
 | **C3** (done) | Filtering presented views by approved use, behind a setting that starts off, with its worked example. As built below | adds a setting and a generated model |
 | **D** (done) | Minimum record: schema fields including citations and `definition_authority`, required fields by level, catalogue pages, JSON export. As built below | yes: `name` and `purpose` required on every definition |
-| **E** | Frozen versions: once approved or released, a version's logic and everything it pins (value sets, status group version, inputs) cannot change; a change is a new version. Amendments for real errors. Plan below | yes: status group files, convergence pins |
+| **E** (done) | Frozen versions: once approved or released, a version's logic and everything it pins (value sets, status group version, inputs) cannot change; a change is a new version. Amendments for real errors. As built below | yes: status group files, group and component pins, `is_current` renamed |
 
 Each stage brings its tests first, a CHANGELOG entry that names what breaks, the authoring guide and
 principles brought up to date, and passes `make ci` and `make scope`.
@@ -305,7 +305,7 @@ expected-results seeds did not change: the same phenotypes build the same rows.
 | Approval records | `governance/assurance/<authority>/<phenotype id>.yml` |
 | Loading, hash, checks, weakest input, minimum level to release | `engine/dpengine/assurance.py` |
 | `dpengine approve` | `engine/dpengine/cli.py` |
-| Every approval, with `is_current` and `is_established` | `models/generated/dp_assurance.sql` |
+| Every approval, with `is_as_approved` (was `is_current` before stage E) and `is_established` | `models/generated/dp_assurance.sql` |
 | Assurance column (current approvals as level, use, scope) | `docs/catalogue.md` |
 | Scope `approval:<authority>`, alone in its pull request | `engine/dpengine/scope.py`, `.github/CODEOWNERS` |
 
@@ -459,3 +459,40 @@ what is running, at the cost of a slower fix.
 Approval records gain `hash_version`; the engine accepts the old hash and the new one during the
 change. Stage E then merges as a platform change, and each authority re-hashes its own records in its
 own pull request; the old form is then removed.
+
+## Stage E: as built
+
+As planned (R41 to R43), with these differences:
+
+- **Approvals always count.** A mismatch between an approval's hash and the version is a warning
+  ("content differs from what was approved", or "amended after approval" when an amendment explains
+  it), never a loss of level. The freeze is what stops the content changing on main, so the warning
+  only appears on a branch or for records made before stage E. This is the fix for issue 1: an edit to
+  an approved input can no longer block its approved composites. `dp_assurance.is_current` became
+  `is_as_approved`; `export-record` adds `is_amended`.
+- **No `hash_version`.** Because a mismatch only warns, this change leaves the approval records
+  untouched and merges as a platform change. The six worked-example approvals warn until each
+  authority re-hashes its own records (`dpengine approve`) in its own pull request.
+- **The freeze runs in `dpengine scope --base`,** not `validate --base`: it is the check every pull
+  request already runs against main. It reads main with `git archive`, finds the versions frozen there
+  (released, or with any approval) and compares the hash of each part: `sql`, `settings`,
+  `value_sets`, `status_group`, `inputs`. An error names the parts that changed, the readers, the
+  command for version N+1 and the hash an amendment would allow. Deleting a frozen version is an error
+  (retire it). If main cannot be read the check warns and does not pass silently. It replaces the
+  pinned-value-set check (`check_pinned_unchanged`), which it covers.
+- **`ended_by` is pinned too:** `{id, version, reason}`, as convergence components are
+  `{id, version, can_reopen?}`.
+- **`contesting_groups` need no pin (R43):** they exist only in legacy mode, name status labels, and
+  sit in the definition's YAML, which the hash covers.
+- **Not frozen:** the platform's death point (`demographics.deceased`) and the engine macros
+  (`dp_resolve_status`, `dp_value_set`, ...). They are platform code, changed by platform pull requests
+  with their worked examples; a phenotype's hash does not cover them.
+- **Worked example:** `status_groups/lds/lifestyle.smoking/v2.yml` ignores "never smoked" after a
+  smoking record instead of remapping it, and draft `lifestyle.smoking.gp` v2 pins it. v1 and its
+  expected results are unchanged.
+
+Engine tests: `engine/tests/test_frozen_versions.py`. `expected_quality_flags` gains
+`definition_version` and v2's four flags (v1's rows are unchanged). Building v2 exposed a fault in the
+`collapsed` shortcut: steps after a run of repeats reported the run's first date as the period's last
+evidence. Its generated agreement test failed; the macro now carries the run's last date. No period
+changed: the date only matters for expiry, which `collapsed` never has.

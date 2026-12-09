@@ -3,6 +3,36 @@
 
 The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue of phenotypes](../catalogue.md).
 
+## Version 2: Smoking status (GP records)
+
+| Field | Value |
+| --- | --- |
+| Type (OLAF layer) | status (phenotype) |
+| Provenance (OLAF): level of the body responsible for the definition | draft |
+| Definition authority | `lds` (London Data Service) |
+| Owner (maintains the code) | `lds` |
+| Lifecycle, role, visibility | draft, component, visible |
+| Purpose | Smoking status as GP records (OLIDS) record it, as a component of Smoking status. |
+| Intended users | not recorded |
+| Coverage | not recorded |
+| Limitations | not recorded |
+| Contact | not recorded |
+| Variant of | not recorded |
+| Effective from, review by | not recorded, not recorded |
+| Licence | AGPL-3.0 |
+| Inputs | not recorded |
+| Sources | `olids.observation` |
+| Value sets | `lifestyle.smoking_current` v1, `lifestyle.smoking_ex` v1, `lifestyle.smoking_never` v1 |
+| Model | `lifestyle_smoking_gp_v2` |
+
+**Citations**
+
+None: original work of its definition authority.
+
+**Assurance:** level 1 (its best approval; level 1 without one)
+
+No approvals.
+
 ## Version 1: Smoking status (GP records)
 
 | Field | Value |
@@ -29,6 +59,6 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 
 None: original work of its definition authority.
 
-**Assurance:** level 1 (its best current approval; level 1 without one)
+**Assurance:** level 1 (its best approval; level 1 without one)
 
 No approvals.

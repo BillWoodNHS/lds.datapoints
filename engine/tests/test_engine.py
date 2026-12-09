@@ -74,7 +74,7 @@ def test_local_definition_needs_owner_group_and_path(project):
 
 
 def test_convergence_component_must_exist(project):
-    _edit(_find(project, "qof_diabetes_register.yml"), "qof.diabetes.css]", "qof.diabetes.nope]")
+    _edit(_find(project, "qof_diabetes_register.yml"), "{id: qof.diabetes.css,", "{id: qof.diabetes.nope,")
     assert validate_project(project)
 
 

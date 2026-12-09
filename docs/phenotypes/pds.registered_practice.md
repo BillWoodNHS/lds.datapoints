@@ -31,6 +31,6 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | --- | --- | --- | --- | --- |
 | nhs_england | Personal Demographics Service (PLACEHOLDER: specification to confirm) | not recorded | equivalent | Read from the PDS commissioning extract, not the PDS service itself. |
 
-**Assurance:** level 1 (its best current approval; level 1 without one)
+**Assurance:** level 1 (its best approval; level 1 without one)
 
 No approvals.

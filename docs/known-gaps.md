@@ -62,8 +62,18 @@ Status resolution (docs/design/status-endings.md), as built in v0. Choices that 
 22. `tests/test_status_event_depth.sql` still counts every event, so it is conservative for points
     that use `single_pass` (no recursion) or `collapsed` (one step per run of repeated values).
 
-Pinned value sets on the stage B pull request: `dpengine scope --base` compares pinned value set
-versions with the base branch, finding pins by `lifecycle: released`. Before stage B the base used
-`stage`, so against it the check finds no pins and passes without checking. On the OLAF alignment
-branch the value set CSVs only moved (`certified/` to `lds/`), so nothing slipped through; once it
-is merged the check works again.
+Frozen versions on a pull request that changes the definition format: `dpengine scope --base`
+reads the base with the pull request's engine. When the format changes (stage E moved status groups
+to one file per version), it cannot read the base and warns "frozen versions not checked" instead of
+checking. Review such a pull request's changes to released and approved versions by hand; on the stage
+E pull request nothing but the format changed (the generated SQL of every released point is
+unchanged; only the registry and the status steps gained the draft v2 rows).
+
+Amendments: CODEOWNERS can require one team's review of `governance/amendments.yml` (the platform's),
+not one per approving authority. `validate` checks that `agreed_by` names every authority that
+approved the version (R42), but not that they actually agreed: the `decision_ref` is the evidence, and
+the platform reviewer checks it.
+
+Approval hashes from before stage E: the hash now covers the pins, so the six worked-example approvals
+warn "content differs from what was approved" until each authority re-records them in its own pull
+request. They still count.

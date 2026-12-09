@@ -22,6 +22,7 @@ models:
             - {value_set: maternity.pregnancy_outcome, version: "1"}
           status:
             group: maternity.pregnancy_outcome
+            group_version: 1
             mode: assertions
             expiry: {days: 42, from: start}   # the postnatal period
     columns:

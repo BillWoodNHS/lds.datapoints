@@ -20,6 +20,7 @@ models:
           sources: [sus.apc_spells]
           status:
             group: demographics.deceased
+            group_version: 1
             mode: assertions
     columns:
       - name: data_point_key

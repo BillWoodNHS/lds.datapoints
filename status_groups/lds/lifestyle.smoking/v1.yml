@@ -1,4 +1,5 @@
 id: lifestyle.smoking
+version: 1
 owner: lds
 description: Smoking status. A change of value ends the old one as contested_or_countermanded.
 values: [never_smoked, current_smoker, ex_smoker]

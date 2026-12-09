@@ -20,14 +20,15 @@ models:
           converges: status
           converge:
             group: demographics.deceased
+            group_version: 1
             rule: pooled
             start_from: highest_rank   # the date of death comes from the best source that has one
             components:
-              - {id: demographics.deceased.civil_registration}
-              - {id: demographics.deceased.pds}
-              - {id: demographics.deceased.gp}
-              - {id: demographics.deceased.apc}
-              - {id: demographics.deceased.ecds}
+              - {id: demographics.deceased.civil_registration, version: 1}
+              - {id: demographics.deceased.pds, version: 1}
+              - {id: demographics.deceased.gp, version: 1}
+              - {id: demographics.deceased.apc, version: 1}
+              - {id: demographics.deceased.ecds, version: 1}
     columns:
       - name: data_point_key
         data_type: varchar

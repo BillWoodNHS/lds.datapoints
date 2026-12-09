@@ -19,7 +19,9 @@ models:
           visibility: visible
           converges: status
           converge:
-            components: [renal.ckd_register.gp, renal.ckd_register.apc]
+            components:
+              - {id: renal.ckd_register.gp, version: 1}
+              - {id: renal.ckd_register.apc, version: 1}
             rule: all_of
             output: {status_group: renal.ckd_register, status_value: ckd}
     columns:

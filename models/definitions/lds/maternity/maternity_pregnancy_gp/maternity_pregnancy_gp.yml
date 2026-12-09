@@ -22,9 +22,10 @@ models:
             - {value_set: maternity.pregnancy, version: "1"}
           status:
             group: maternity.pregnancy
+            group_version: 1
             mode: assertions
             ended_by:
-              - {id: maternity.pregnancy_outcome.gp, reason: terminating_clinical_event}
+              - {id: maternity.pregnancy_outcome.gp, version: 1, reason: terminating_clinical_event}
             expiry: {days: 300, from: start}   # fallback when no outcome is recorded
     columns:
       - name: data_point_key

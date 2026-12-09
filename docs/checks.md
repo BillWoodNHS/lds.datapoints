@@ -67,8 +67,14 @@ the fix comes with a test in `engine/tests/test_guards.py`.
 
 ## One owner per change (`dpengine scope`)
 
-With `--base`, `dpengine scope` also fails when a value set version pinned by an active definition at
-the base has changed (`engine/dpengine/value_sets.py`): pinned versions are immutable.
+With `--base`, `dpengine scope` also checks that frozen versions are unchanged
+(`engine/dpengine/freeze.py`, R41): every phenotype version that is released or has an approval at the
+base must compute the same in the pull request. It compares the SQL (comments and spacing aside), the
+settings, the codes of the pinned value set versions, the pinned status group version and the input
+versions, and names what changed and what reads the version. Deleting a frozen version fails too. An
+amendment in `governance/amendments.yml` (owned by the platform; `validate` checks that every
+approving authority is in `agreed_by`, R42) allows one new hash. If the base cannot be read by this
+engine (a change to the definition format) the check warns instead of passing silently.
 
 `engine/dpengine/scope.py` classifies each changed path and fails when a pull request mixes owners.
 It needs no GitHub teams, so it works before the teams are connected.

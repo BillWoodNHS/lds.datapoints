@@ -30,6 +30,8 @@ from .registry import (
     COMPOSITE_TYPES,
     MAY_READ,
     Definition,
+    find,
+    input_pins,
     load_definitions,
     load_platform,
     pick_version,
@@ -174,7 +176,8 @@ class Approval:
     path: Path
     replicated_in: list[str] = field(default_factory=list)
     recommendation_ref: str | None = None
-    is_current: bool = False  # the hash matches the phenotype's logic now
+    is_as_approved: bool = False  # the hash matches what the phenotype computes now
+    amendment: dict | None = None  # the amendment that explains a difference, if any
     scope: str = ""
 
 
@@ -186,11 +189,13 @@ class AssuranceState:
     warnings: list[str]
 
     def level(self, phenotype: str, version: int, use: str, scope: str) -> int:
-        """The phenotype version's level for a use in a scope: its best current approval for that use
-        (any approval covers exploratory use) by an authority whose scope covers it; 1 without one."""
+        """The phenotype version's level for a use in a scope: its best approval for that use (any
+        approval covers exploratory use) by an authority whose scope covers it; 1 without one. An
+        approval keeps counting when the content differs (stage E): a frozen version changes only
+        through an amendment, and the difference is a warning for the approver to review."""
         best = 1
         for a in self.approvals:
-            if (a.phenotype, a.version) != (phenotype, version) or not a.is_current:
+            if (a.phenotype, a.version) != (phenotype, version):
                 continue
             if a.scope not in (LONDON, scope):
                 continue
@@ -200,11 +205,7 @@ class AssuranceState:
 
     def best_level(self, phenotype: str, version: int) -> int:
         return max(
-            [
-                a.level
-                for a in self.approvals
-                if (a.phenotype, a.version) == (phenotype, version) and a.is_current
-            ],
+            [a.level for a in self.approvals if (a.phenotype, a.version) == (phenotype, version)],
             default=1,
         )
 
@@ -299,33 +300,92 @@ def load_approvals(root: Path) -> tuple[list[Approval], list[str]]:
 
 
 # --------------------------------------------------------------------------- content hash
-def phenotype_hash(d: Definition, value_sets: dict, groups: dict) -> str:
-    """A hash of what a phenotype version computes: its SQL, its meta.dp (less lifecycle, description,
-    visibility, PMI promotion and the minimum record), the codes of the value set versions it pins and its status group."""
+_QUOTES = ("'", '"')
+
+
+def normalise_sql(sql: str) -> str:
+    """SQL with comments (--, /* */, {# #}) removed and runs of whitespace made one space, outside
+    quoted strings: rewording a comment or reformatting is not a change of logic; a change inside a
+    string is."""
+    out: list[str] = []
+    i, n = 0, len(sql)
+    while i < n:
+        c = sql[i]
+        if c in _QUOTES:
+            j = i + 1
+            while j < n and sql[j] != c:
+                j += 1
+            out.append(sql[i : j + 1])
+            i = j + 1
+        elif sql.startswith("--", i):
+            j = sql.find("\n", i)
+            i = n if j < 0 else j
+        elif sql.startswith("/*", i) or sql.startswith("{#", i):
+            end = "*/" if sql[i + 1] == "*" else "#}"
+            j = sql.find(end, i + 2)
+            i = n if j < 0 else j + 2
+            out.append(" ")
+        elif c.isspace():
+            while i < n and sql[i].isspace():
+                i += 1
+            out.append(" ")
+        else:
+            out.append(c)
+            i += 1
+    return " ".join("".join(out).split())
+
+
+# The parts of what a phenotype version computes, named for messages (freeze.py).
+PART_NAMES = {
+    "sql": "its SQL",
+    "settings": "its settings (meta.dp, less the descriptive fields)",
+    "value_sets": "the codes of a value set version it pins",
+    "status_group": "the status group version it pins",
+    "inputs": "the input versions it reads",
+}
+
+
+def phenotype_parts(d: Definition, value_sets: dict, groups: dict, defs: list[Definition]) -> dict:
+    """What a phenotype version computes, part by part: its SQL (comments and spacing aside), its
+    meta.dp less the descriptive fields, the codes of the value set versions it pins, the status
+    group version it pins and the versions of the inputs it reads."""
     pins = {}
     for t in d.dp.get("terminology") or []:
         vs = value_sets.get(t.get("value_set"))
         ver = str(t.get("version"))
         pins[f"{t.get('value_set')}@{ver}"] = sorted(r[1] for r in (vs.rows if vs else []) if r[0] == ver)
-    group = groups.get(d.status_group)
+    group = groups.get((d.status_group, d.status_group_version))
     group_doc = {}
     if group is not None:
         group_doc = yaml.safe_load(group.path.read_text()) or {}
         group_doc.pop("description", None)
-    payload = {
-        "sql": d.sql_path.read_text() if d.sql_path.exists() else "",
-        "dp": {k: v for k, v in d.dp.items() if k not in _NOT_LOGIC},
+    return {
+        "sql": normalise_sql(d.sql_path.read_text()) if d.sql_path.exists() else "",
+        "settings": {k: v for k, v in d.dp.items() if k not in _NOT_LOGIC},
         "value_sets": pins,
         "status_group": group_doc,
+        "inputs": input_pins(d, defs),
     }
-    blob = json.dumps(payload, sort_keys=True, default=str).encode()
-    return hashlib.sha256(blob).hexdigest()[:16]
 
 
-def _hasher(root: Path):
+def _digest(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def phenotype_hash(d: Definition, value_sets: dict, groups: dict, defs: list[Definition]) -> str:
+    return _digest(phenotype_parts(d, value_sets, groups, defs))
+
+
+def part_digests(d: Definition, value_sets: dict, groups: dict, defs: list[Definition]) -> dict[str, str]:
+    return {k: _digest(v) for k, v in phenotype_parts(d, value_sets, groups, defs).items()}
+
+
+def _hasher(root: Path, defs: list[Definition] | None = None):
     value_sets = {s.id: s for s in load_value_sets(root)[0]}
     groups = load_status_groups(root)[0]
-    return lambda d: phenotype_hash(d, value_sets, groups)
+    if defs is None:
+        defs, _ = load_definitions(root)
+    return lambda d: phenotype_hash(d, value_sets, groups, defs)
 
 
 # --------------------------------------------------------------------------- checks
@@ -350,7 +410,15 @@ def check(root: Path, defs: list[Definition] | None = None) -> AssuranceState:
     by_id: dict[str, list[Definition]] = {}
     for d in defs:
         by_id.setdefault(d.id, []).append(d)
-    hash_of = _hasher(root)
+    hash_of = _hasher(root, defs)
+    from .freeze import load_amendments  # freeze imports this module
+
+    amendments, amendment_errors = load_amendments(root)
+    errs += amendment_errors
+    if not amendment_errors:
+        from .freeze import check_amendments
+
+        errs += check_amendments(amendments, defs, approvals)
     unestablished: set[str] = set()
 
     for a in approvals:
@@ -387,20 +455,37 @@ def check(root: Path, defs: list[Definition] | None = None) -> AssuranceState:
                     f"{where}: level 4 needs recommendation_ref (a {auth.recommended_by} recommendation)"
                 )
         now = hash_of(d)
-        a.is_current = now == a.content_hash
-        if not a.is_current:
-            warnings.append(
-                f"{where}: content changed since it was approved (hash {a.content_hash}, now {now}); "
-                "it no longer counts until it is approved again"
+        a.is_as_approved = now == a.content_hash
+        if not a.is_as_approved:
+            a.amendment = next(
+                (
+                    m
+                    for m in amendments
+                    if (m["phenotype"], m["version"]) == (a.phenotype, a.version) and m["to_hash"] == now
+                ),
+                None,
             )
+            if a.amendment is not None:
+                warnings.append(
+                    f"{where}: amended after approval ({a.amendment['decided_on']}: {a.amendment['reason']}). "
+                    f"The approval still counts; {a.authority} should review it"
+                )
+            else:
+                warnings.append(
+                    f"{where}: content differs from what was approved (hash {a.content_hash}, now {now}) and "
+                    "no amendment explains it. The approval still counts, but an approved or released "
+                    "version may change only through governance/amendments.yml (`dpengine scope --base` "
+                    "refuses anything else): restore it, or make a new version"
+                )
 
     state = AssuranceState(authorities, approvals, errs, warnings)
     for a in approvals:  # weakest input
         d = by_key.get((a.phenotype, a.version))
-        if d is None or d.type not in COMPOSITE_TYPES or not a.is_current or not a.scope:
+        if d is None or d.type not in COMPOSITE_TYPES or not a.scope:
             continue
+        pins = input_pins(d, defs)
         for ref in list(d.dp.get("inputs") or []) + d.component_ids:
-            inp = _read_version(by_id.get(ref, []), d)
+            inp = find(defs, ref, pins.get(ref)) or _read_version(by_id.get(ref, []), d)
             if inp is None:
                 continue
             got = state.level(inp.id, inp.version, a.use, a.scope)

@@ -162,6 +162,10 @@
         },
         "expiry": {
           "$ref": "#/$defs/expiry"
+        },
+        "group_version": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -198,6 +202,10 @@
                   "id": {
                     "type": "string",
                     "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
                   },
                   "can_reopen": {
                     "type": "boolean"
@@ -253,6 +261,10 @@
         },
         "expiry": {
           "$ref": "#/$defs/expiry"
+        },
+        "group_version": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -485,6 +497,10 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
           },
           "reason": {
             "enum": [

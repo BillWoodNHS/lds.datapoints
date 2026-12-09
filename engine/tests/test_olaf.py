@@ -59,7 +59,7 @@ def test_folders_follow_the_owner():
 
 
 def test_qof_and_pds_are_national_the_rest_of_lds_london_and_nel_local():
-    by_id = {d.id: d for d in _defs(ROOT)}
+    by_id = {d.id: d for d in _defs(ROOT) if d.lifecycle != "draft"}
     assert by_id["qof.diabetes.gp"].provenance == "national"
     assert by_id["pds.registered_practice"].provenance == "national"
     assert by_id["demographics.deceased.pds"].provenance == "london"
@@ -209,7 +209,7 @@ def test_catalogue_shows_provenance_owner_and_lifecycle():
 def test_status_groups_have_no_class(project):
     groups, errors = load_status_groups(ROOT)
     assert errors == [] and groups
-    path = project / "status_groups/lds/lifestyle.smoking.yml"
+    path = project / "status_groups/lds/lifestyle.smoking/v1.yml"
     path.write_text("class: london\n" + path.read_text())
     _, errors = load_status_groups(project)
     assert any("class" in e for e in errors), errors
@@ -231,10 +231,10 @@ def test_value_sets_carry_provenance():
     [
         ("models/definitions/lds/qof/qof_diabetes_gp/qof_diabetes_gp.sql", "owner:lds"),
         ("seeds/value_sets/lds/qof/vs_qof_diabetes_dx.csv", "owner:lds"),
-        ("status_groups/lds/lifestyle.smoking.yml", "owner:lds"),
+        ("status_groups/lds/lifestyle.smoking/v1.yml", "owner:lds"),
         ("models/definitions/nel/segmentation/x/x.sql", "owner:nel"),
         ("seeds/value_sets/nel/segmentation/vs_nel_x.csv", "owner:nel"),
-        ("status_groups/nel/nel.frailty.yml", "owner:nel"),
+        ("status_groups/nel/nel.frailty/v1.yml", "owner:nel"),
         ("governance/subscriptions/nel.yml", "subscription:nel"),
     ],
 )

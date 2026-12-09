@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from . import contracts
-from .registry import ALL_TYPES, SHARED_OWNER
+from .registry import ALL_TYPES, SHARED_OWNER, ender_pins, input_pins, load_definitions
 
 _SQL_HINTS = {
     "status": "-- One row per evidencing record (an assertion): presumed_start = the clinical date, status_value\n-- one of the group's values, presumed_end and end_reason null, has_quality_flags false. The engine\n-- builds the periods and applies every ending (docs/design/status-endings.md).\n",
@@ -63,15 +64,18 @@ def new_definition(
         extra = (
             "          status:\n"
             "            group: change.me           # a status group in status_groups/\n"
+            "            group_version: 1           # the version of the group it follows\n"
             "            mode: assertions           # one row per evidencing record; the engine builds periods\n"
-            "            # ended_by: [{id: change.me.ender, reason: terminating_clinical_event}]\n"
+            "            # ended_by: [{id: change.me.ender, version: 1, reason: terminating_clinical_event}]\n"
             "            # expiry: {days: 365, from: last_evidence}   # or from: start\n"
         )
     if type_ == "convergence":
         extra = (
             "          converges: status\n"
             "          converge:\n"
-            "            components: [change.me.component_a, change.me.component_b]\n"
+            "            components:           # each at the version it reads\n"
+            "              - {id: change.me.component_a, version: 1}\n"
+            "              - {id: change.me.component_b, version: 1}\n"
             "            rule: any_of          # any_of | all_of | min_n (add n: for min_n)\n"
             "            output: {status_group: change_me, status_value: present}\n"
         )
@@ -119,3 +123,38 @@ def new_definition(
         sql_path.write_text(sql)
         written.append(sql_path)
     return written
+
+
+def new_version(root: Path, id_: str) -> tuple[list[Path], list[str]]:
+    """Copy a phenotype's latest version to a draft of the next version, beside it (stage E: a
+    released or approved version is frozen; a change is a new version). Returns the files written and
+    the phenotypes that read the version copied: each needs its own new version, pinning this one,
+    before this one can be released."""
+    defs, _ = load_definitions(root)
+    versions = sorted((d for d in defs if d.id == id_), key=lambda d: d.version)
+    if not versions:
+        raise ValueError(f"phenotype '{id_}' does not exist")
+    last = versions[-1]
+    n = last.version + 1
+    name = id_.replace(".", "_") + f"_v{n}"
+    folder = last.yml_path.parent
+    text = last.yml_path.read_text()
+    text = re.sub(rf"^(\s*- name: ){re.escape(last.name)}$", rf"\g<1>{name}", text, count=1, flags=re.M)
+    text = re.sub(rf"^(\s+version: ){last.version}$", rf"\g<1>{n}", text, count=1, flags=re.M)
+    text = re.sub(r"^(\s+lifecycle: )\w+", r"\g<1>draft", text, count=1, flags=re.M)
+    written = [folder / f"{name}.yml"]
+    written[0].write_text(text)
+    if last.sql_path.exists():
+        sql = re.sub(
+            rf"\b{last.version} as definition_version\b",
+            f"{n} as definition_version",
+            last.sql_path.read_text(),
+        )
+        written.append(folder / f"{name}.sql")
+        written[1].write_text(sql)
+    readers = sorted(
+        f"{d.id} v{d.version}"
+        for d in defs
+        if {**input_pins(d, defs), **ender_pins(d)}.get(id_) == last.version
+    )
+    return written, readers

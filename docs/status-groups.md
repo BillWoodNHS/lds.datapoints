@@ -9,7 +9,7 @@ Where unlisted transitions are accepted, only the group's rules are drawn and an
 is accepted; where they are ignored, the arrows are every change the group allows.
 `max_regression` is listed but not drawn, because it depends on dates.
 
-## demographics.deceased
+## demographics.deceased, version 1
 
 The entity has died. Once started it never ends.
 
@@ -22,7 +22,7 @@ stateDiagram-v2
     [*] --> deceased
 ```
 
-## lifestyle.smoking
+## lifestyle.smoking, version 1
 
 Smoking status. A change of value ends the old one as contested_or_countermanded.
 
@@ -47,7 +47,31 @@ stateDiagram-v2
 | never_smoked | ex_smoker | accept | ex_smoker |
 | ex_smoker | current_smoker | accept | current_smoker |
 
-## maternity.pregnancy
+## lifestyle.smoking, version 2
+
+Smoking status, version 2 (worked example for stage E, draft use only). As version 1, except that "never smoked" after any smoking record is ignored rather than read as ex-smoker. Version 1 stays as it is: phenotypes that pin it keep their answers until a new version of each pins this one.
+
+- owner lds
+- unordered
+- unlisted transitions: accept
+- any change of value not drawn is accepted
+
+```mermaid
+stateDiagram-v2
+    [*] --> never_smoked
+    [*] --> current_smoker
+    [*] --> ex_smoker
+    never_smoked --> ex_smoker: ex_smoker
+    ex_smoker --> current_smoker: current_smoker
+```
+
+| After | Asserted | Action | Applied as |
+| --- | --- | --- | --- |
+| current_smoker, ex_smoker | never_smoked | ignore |  |
+| never_smoked | ex_smoker | accept | ex_smoker |
+| ex_smoker | current_smoker | accept | current_smoker |
+
+## maternity.pregnancy, version 1
 
 Pregnant.
 
@@ -59,7 +83,7 @@ stateDiagram-v2
     [*] --> pregnant
 ```
 
-## maternity.pregnancy_outcome
+## maternity.pregnancy_outcome, version 1
 
 A pregnancy outcome (delivery or loss) in the postnatal period.
 
@@ -71,7 +95,7 @@ stateDiagram-v2
     [*] --> outcome
 ```
 
-## renal.ckd_register
+## renal.ckd_register, version 1
 
 On the CKD register (stage 3 to 5). Ended by a resolved code.
 
@@ -85,7 +109,7 @@ stateDiagram-v2
     ckd --> [*]: resolved
 ```
 
-## renal.ckd_stage
+## renal.ckd_stage, version 1
 
 Chronic kidney disease stage. Up the list is progression, down is regression.
 
@@ -112,7 +136,7 @@ stateDiagram-v2
     stage_5 --> [*]: resolved
 ```
 
-## social.homeless
+## social.homeless, version 1
 
 Homeless, while it keeps being recorded.
 
