@@ -1,6 +1,6 @@
 # Accounting as periods
 
-**Status: adopted (R53 to R55), not yet built.** Dec 10, 2026. Stage F, step F4
+**Status: adopted (R53 to R56), not yet built.** Dec 10, 2026. Stage F, step F4
 ([phenotype-views.md](phenotype-views.md#build-plan-stage-f)).
 
 ## The problem
@@ -41,39 +41,53 @@ A patient attends exactly twice a day, every day, from 1 March to 31 May. With a
 
 Three months of attendances give one long row and twelve short ones, not ninety-odd daily rows.
 
+## Windows of any length (R56)
+
+A window may be any number of **minutes, hours, days, weeks, months or years**: "attendances in the
+past 4 hours" and "admissions in the past 2 years" are built the same way. So events and periods
+carry a date and time, not only a date:
+
+- an event has `event_at`, a timestamp. A source with only a date gives midnight of that date.
+- a period runs from `valid_from` (included) to `valid_to` (**not** included). The answer at an
+  instant T is the row with `valid_from` <= T < `valid_to`. A half-open period needs no "the day
+  before" or "the minute before", which would depend on the unit. Status periods keep their inclusive
+  date ends; accounting differs because its windows can be shorter than a day.
+
+The 7-day example above, stored: the row of 14 runs from 7 Mar 00:00 to 1 Jun 00:00.
+
 ## How the engine builds the periods
 
-The count changes only on two kinds of date:
+The answer changes only at two kinds of instant:
 
-- an **event date** e: the count goes up;
-- the **day an event leaves the window**: e plus the window length. The count goes down.
+- an **event**, at e: the count goes up;
+- the **moment an event leaves the window**, at e plus the window: the count goes down.
 
-The window is defined forwards from each event: an event on date e counts on every date from e up
-to the day before e plus the window. The answer on date D is the number (or sum) of events counting
-on D. Defining it from the event, not by subtracting the window from D, makes the change points and
-the definition agree by construction. With a window in months they would not otherwise: date
-arithmetic clamps at month ends, so 31 Jan plus one month is 28 Feb, while 28 Feb minus one month is
-28 Jan. For a window in days this is the same as today's snapshot count ("after D minus the window,
-up to and including D"); for months it differs only at month ends.
+The window is defined forwards from each event: an event at e counts at every instant from e up to,
+but not including, e plus the window. The answer at T is the number (or sum) of events counting at
+T. Defining it from the event, not by subtracting the window from T, makes the change points and the
+definition agree by construction. With a window in months or years they would not otherwise: date
+arithmetic clamps at month ends, so 31 Jan plus one month is 28 Feb, while 28 Feb minus one month
+is 28 Jan. For minutes, hours, days and weeks the two are the same; for months and years they differ
+only at month ends. `dbt.dateadd` adds the window on both platforms (rule 9).
 
 For each patient the engine:
 
-1. takes every event date and every leave date as a change point;
-2. counts (or sums) the events in the window at each change point;
+1. takes every event and every leave moment as a change point;
+2. counts (or sums) the events counting at each change point;
 3. merges neighbouring change points with the same answer into one period;
 4. drops periods whose answer is zero.
 
-A patient has at most about two rows per event, however long the history, and no work is done per
-day. When new events arrive, only the periods after the earliest new event change, which suits
-incremental builds later.
+A patient has at most about two rows per event, however long the history and however short the
+window, and no work is done per day or per minute. When new events arrive, only the periods after
+the earliest new event change, which suits incremental builds later.
 
-Periods are built up to `dp_as_of_date`. The period covering that date is open (`valid_to` null),
-as a status period is: a later event may change it.
+Periods are built up to the end of `dp_as_of_date`. A period still holding then is open (`valid_to`
+null), as a status period is: a later event may change it.
 
 ## What the author writes (R55)
 
-The author emits **events**, not counts: one row per thing to count, with its date and lineage. The
-phenotype declares the window and what to count:
+The author emits **events**, not counts: one row per thing to count, with its time and lineage.
+The phenotype declares the window and what to count:
 
 ```yaml
 meta:
@@ -82,27 +96,28 @@ meta:
     type: accounting
     accounting:
       measure: ae_attendances_12m
-      window: {length: 12, unit: month}   # unit: day | month
+      window: {length: 12, unit: month}   # unit: minute | hour | day | week | month | year
       tally: count                        # count | sum (of event_amount)
       tally_unit: attendances
 ```
 
 The event columns are the envelope (key, entity, derivation, lineage, `lds_first_seen`) plus
-`event_date` and, for `tally: sum`, `event_amount`. The engine writes the periods.
+`event_at` and, for `tally: sum`, `event_amount`. The engine writes the periods.
 
 ## The new accounting contract
 
-| Column | Meaning |
-| --- | --- |
-| `measure` | What is tallied |
-| `window_length`, `window_unit` | The rolling window (for example 12, `month`) |
-| `valid_from`, `valid_to` | The period over which the answer holds; `valid_to` null while it still holds at the as-of date |
-| `tally_value`, `tally_unit` | The answer: a count or a sum, never zero |
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `measure` | varchar | What is tallied |
+| `window_length`, `window_unit` | integer, varchar | The rolling window (for example 12, `month`; 4, `hour`) |
+| `valid_from`, `valid_to` | timestamp | The period over which the answer holds: from `valid_from`, up to but not including `valid_to`; `valid_to` null while it still holds at the as-of date |
+| `tally_value`, `tally_unit` | double, varchar | The answer: a count or a sum, never zero |
 
-`window_start` and `window_end` go. A period's lineage is every event counted at any date in it.
+`window_start` and `window_end` go. A period's lineage is every event counted at any time in it.
 
-**Presentation:** the visibility bound is `valid_from`. Departure closure applies as for status: a
-period open at, or ending after, the subscriber's departure date ends on that date.
+**Presentation:** the visibility bound is the date of `valid_from`. Departure closure applies as for
+status, on the day after the departure date: a period still holding then ends at midnight at the
+end of the departure date, with `departure_closed` true.
 
 ## Accounting facts that are statuses in disguise
 

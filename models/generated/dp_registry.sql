@@ -17,6 +17,7 @@ select
   cast(is_released as boolean) as is_released
 from (values
   ('clinical.body_weight', 1, 'clinical_body_weight', 'measurement', 'measurement', 'phenotype', 'london', 'london', 'lds', 'Body weight', 'lds', 'released', 'standalone', 'visible', true),
+  ('clinical.body_weight', 2, 'clinical_body_weight_v2', 'measurement', 'measurement', 'phenotype', 'london', 'london', 'lds', 'Body weight', 'lds', 'uat', 'standalone', 'visible', false),
   ('demographics.deceased', 1, 'demographics_deceased', 'convergence', 'status', 'composite_phenotype', 'london', 'london', 'lds', 'Deceased', 'lds', 'released', 'standalone', 'visible', true),
   ('demographics.deceased.apc', 1, 'demographics_deceased_apc', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Deceased (admitted care)', 'lds', 'released', 'component', 'visible', true),
   ('demographics.deceased.civil_registration', 1, 'demographics_deceased_civil_registration', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Deceased (civil registration)', 'lds', 'released', 'component', 'visible', true),

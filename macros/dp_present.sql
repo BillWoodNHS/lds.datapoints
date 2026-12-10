@@ -16,7 +16,8 @@
        versions in dp_use_filter, those approved for one of its uses (stage C3).
   `subscriber` (a SQL expression), `apply_optouts` and `use_filter` (true or false forces the use
   filter on or off) are for tests: the models use the defaults.
-  lineage_evidence is not presented (decision pending, docs/known-gaps.md).
+  lineage_evidence is not presented (decision pending, docs/known-gaps.md). `attributes`, the
+  declared attributes packed by the canonical tables (stage F1), is presented as it is.
 #}
 
 {% macro dp_current_subscriber() %}
@@ -69,6 +70,7 @@ select
   case when e.last_end < {{ dp_far() }} and (c.presumed_end is null or c.presumed_end > e.last_end)
        then true else false end as departure_closed,
   {%- endif %}
+  c.attributes,
   c.definition_provenance,
   c.definition_owner,
   c.definition_lifecycle,

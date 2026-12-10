@@ -15,6 +15,14 @@ seeds:
   - name: expected_gstt_weight_recorded
     config:
       column_types: {entity_key: varchar, result_value: varchar}
+  - name: expected_body_weight_attributes
+    config:
+      column_types:
+        entity_key: varchar
+        original_value: double
+        original_unit: varchar
+        std_value: double
+        is_converted_from_imperial: boolean
   - name: expected_status_resolution
     config:
       column_types:

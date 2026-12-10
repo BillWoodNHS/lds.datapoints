@@ -290,6 +290,50 @@
         }
       }
     },
+    "attributes": {
+      "type": "array",
+      "description": "Extra columns this phenotype emits after its type's contract columns, in this order (stage F1, R45, R46). The engine packs them into the canonical `attributes` column.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "data_type",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "data_type": {
+            "enum": [
+              "varchar",
+              "integer",
+              "double",
+              "date",
+              "timestamp",
+              "boolean"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "values": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
     "name": {
       "type": "string",
       "minLength": 1,

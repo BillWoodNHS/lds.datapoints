@@ -36,6 +36,7 @@ from .registry import (
     load_definitions,
     load_platform,
     pick_version,
+    well_formed_attributes,
 )
 from .status_groups import load_status_groups
 from .value_sets import load_value_sets
@@ -362,6 +363,22 @@ PART_NAMES = {
 }
 
 
+def _settings(dp: dict) -> dict:
+    """meta.dp less the descriptive fields. An attribute's name, type and permitted values are logic;
+    its description and the meaning of each value are not (stage F1)."""
+    out = {k: v for k, v in dp.items() if k not in _NOT_LOGIC}
+    if "attributes" in out:
+        out["attributes"] = [
+            {
+                k: (sorted(map(str, v)) if k == "values" and isinstance(v, dict) else v)
+                for k, v in a.items()
+                if k != "description"
+            }
+            for a in well_formed_attributes(out["attributes"])
+        ]
+    return out
+
+
 def phenotype_parts(d: Definition, value_sets: dict, groups: dict, defs: list[Definition]) -> dict:
     """What a phenotype version computes, part by part: its SQL (comments and spacing aside), its
     meta.dp less the descriptive fields, the codes of the value set versions it pins, the status
@@ -378,7 +395,7 @@ def phenotype_parts(d: Definition, value_sets: dict, groups: dict, defs: list[De
         group_doc.pop("description", None)
     return {
         "sql": normalise_sql(d.sql_path.read_text()) if d.sql_path.exists() else "",
-        "settings": {k: v for k, v in d.dp.items() if k not in _NOT_LOGIC},
+        "settings": _settings(d.dp),
         "value_sets": pins,
         "status_group": group_doc,
         "inputs": input_pins(d, defs),

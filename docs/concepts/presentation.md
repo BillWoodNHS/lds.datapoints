@@ -11,6 +11,8 @@ patient keys of its own key set.
 `dp_present` macro (`macros/dp_present.sql`). On Snowflake the calling subscriber is found from
 `CURRENT_ACCOUNT()` matched against `accounts` in `governance/subscribers.yml`; on DuckDB from
 `var('dp_subscriber')`. `lineage_evidence` and the canonical `entity_key` are not presented.
+`attributes` (a phenotype's declared extra columns, packed into one column; stage F1) is presented as
+it is, on the rows the steps below keep.
 
 ## 🔁 The steps, in order
 

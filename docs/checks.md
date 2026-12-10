@@ -18,7 +18,7 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
 | `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up). Includes `engine/tests/test_docs.py`: every setting and fixed value documented in `docs/reference/`, every relative link and anchor in the docs resolves, every Mermaid block names a diagram type and holds no `;`, every alert (`> [!NOTE]` and the rest) will render | |
 | | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate` ([what it checks](#-what-dpengine-validate-checks)) | `manifest-schema`, `generated-fresh`, `file-allowlist` |
-| | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
+| | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds, generated key tests: `data_point_key` with `definition_version` unique in every canonical table, the key alone in production), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
 | `dependency-review` | | Fails on dependencies with known moderate-or-worse vulnerabilities | |
@@ -33,7 +33,9 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
 `make check` runs it; so does the pre-commit hook. Errors fail the build; warnings are printed.
 
 - **Definitions:** the `meta.dp` JSON Schema ([definition reference](reference/definition.md)),
-  column contracts, naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
+  column contracts and declared attributes (after the contract, with their types; named and typed by
+  the rules in the [definition reference](reference/definition.md#attributes); only ever added within
+  an id), naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
   follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
   hand-written convergence SQL, one released version per id.
 - **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal

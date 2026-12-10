@@ -209,7 +209,18 @@ def _stream_defs(defs: list[Definition], stream: str) -> list[Definition]:
     return sorted((d for d in defs if d.lifecycle in states), key=lambda d: (d.id, d.version))
 
 
+def _pack(d: Definition) -> str:
+    """The canonical `attributes` column for a member: its declared attributes packed into one
+    VARIANT (JSON on DuckDB), or a typed null (R46)."""
+    if not d.attributes:
+        return "cast(null as {{ dp_attributes_type() }}) as attributes"
+    return "{{ dp_pack_attributes(" + jinja_literal([a["name"] for a in d.attributes]) + ") }} as attributes"
+
+
 def render_canonical(defs: list[Definition], type_: str, stream: str) -> str:
+    """Every phenotype of a type in a stream: contract columns, `attributes`, registry columns. Written
+    sorted by data_point_id, then entity_key, so a micro-partition holds few phenotypes: a
+    per-phenotype read skips the rest, and the VARIANT's keys stay consistent within a partition."""
     schema = "dp_canonical" if stream == "prod" else "dp_canonical_uat"
     cols = [c["name"] for c in contracts.contract_columns(type_)]
     members = [d for d in _stream_defs(defs, stream) if d.output_type == type_]
@@ -217,24 +228,80 @@ def render_canonical(defs: list[Definition], type_: str, stream: str) -> str:
     head = HEADER_SQL + f"{{{{ config(schema='{schema}') }}}}\n\n"
     if not members:
         types = [(c["name"], c["data_type"]) for c in contracts.contract_columns(type_)]
-        types += [(m["name"], m["data_type"]) for m in contracts.canonical_metadata()]
         cols_sql = ",\n  ".join(f"cast(null as {t}) as {n}" for n, t in types)
+        cols_sql += ",\n  cast(null as {{ dp_attributes_type() }}) as attributes"
+        meta = [(m["name"], m["data_type"]) for m in contracts.canonical_metadata()]
+        cols_sql += "".join(f",\n  cast(null as {t}) as {n}" for n, t in meta)
         return head + f"select\n  {cols_sql}\nwhere 1 = 0\n"
 
     selects = []
     for d in members:
-        col_sql = ",\n  ".join(cols)
+        col_sql = ",\n    ".join(cols)
         selects.append(
-            "select\n  "
+            "  select\n    "
             + col_sql
-            + f",\n  {_q(d.provenance)} as definition_provenance"
-            + f",\n  {_q(d.owner)} as definition_owner"
-            + f",\n  {_q(d.lifecycle)} as definition_lifecycle"
-            + f",\n  {_q(d.role)} as definition_role"
-            + f",\n  {_q(d.visibility)} as definition_visibility"
-            + f"\nfrom {{{{ ref('{d.output_model}') }}}}"
+            + f",\n    {_pack(d)}"
+            + f",\n    {_q(d.provenance)} as definition_provenance"
+            + f",\n    {_q(d.owner)} as definition_owner"
+            + f",\n    {_q(d.lifecycle)} as definition_lifecycle"
+            + f",\n    {_q(d.role)} as definition_role"
+            + f",\n    {_q(d.visibility)} as definition_visibility"
+            + f"\n  from {{{{ ref('{d.output_model}') }}}}"
         )
-    return head + "\n\nunion all\n\n".join(selects) + "\n"
+    union = "\n\n  union all\n\n".join(selects)
+    return (
+        head + f"with members as (\n{union}\n)\n\nselect * from members\norder by data_point_id, entity_key\n"
+    )
+
+
+def render_key_tests() -> dict[str, str]:
+    """tests/generated/test_dp_canonical_<type>[_uat]__key_unique.sql: a row is identified by
+    `data_point_key` with `definition_version` (a point keeps its key across versions, so UAT, which
+    builds several versions of an id, holds it once per version). Production builds one released
+    version per id, so there the key alone is unique."""
+    out: dict[str, str] = {}
+    for t in BASE_TYPES:
+        for model, cols, why in (
+            (f"dp_canonical_{t}_uat", "data_point_key, definition_version", "the key within a version"),
+            (f"dp_canonical_{t}", "data_point_key", "the key alone (one released version per id)"),
+        ):
+            out[f"test_{model}__key_unique.sql"] = (
+                HEADER_SQL
+                + f"-- {model}: each row is identified by {why}.\n"
+                + f"select {cols}, count(*) as n\n"
+                + f"from {{{{ ref('{model}') }}}}\n"
+                + f"group by {cols}\n"
+                + "having count(*) > 1\n"
+            )
+    return out
+
+
+def render_attribute_tests(defs: list[Definition]) -> dict[str, str]:
+    """tests/generated/test_<model>__attribute_values.sql for each phenotype version with an attribute
+    that lists its permitted `values`: rows holding any other value fail."""
+    out: dict[str, str] = {}
+    for d in defs:
+        if d.type == "convergence" or d.output_type == "status":
+            continue  # validate refuses their attributes (status until stage F3)
+        # only varchar attributes list values; validate refuses the rest, so write no test for them
+        checks = [a for a in d.attributes if a.get("values") and a["data_type"] == "varchar"]
+        if not checks:
+            continue
+        parts = []
+        for a in checks:
+            allowed = ", ".join(_q(v) for v in a["values"])
+            parts.append(
+                f"select data_point_key, {_q(a['name'])} as attribute, cast({a['name']} as varchar) as value\n"
+                f"from {{{{ ref('{d.name}') }}}}\n"
+                f"where {a['name']} is not null and {a['name']} not in ({allowed})"
+            )
+        out[f"test_{d.name}__attribute_values.sql"] = (
+            HEADER_SQL
+            + f"-- {d.id} v{d.version}: each attribute holds only the values its definition lists.\n"
+            + "\nunion all\n".join(parts)
+            + "\n"
+        )
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -678,6 +745,8 @@ def render_all(root: Path) -> dict[Path, str]:
                 out[root / TESTS_GENERATED_DIR / f"test_{d.steps_model}__agrees.sql"] = test
         elif d.type == "convergence":
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
+    for name, text in {**render_key_tests(), **render_attribute_tests(defs)}.items():
+        out[root / TESTS_GENERATED_DIR / name] = text
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
     out[root / "docs/status-groups.md"] = render_group_doc(groups)
     state = assurance.check(root, defs)  # once: it reads every approval and hashes what they approved
@@ -694,9 +763,16 @@ def render_all(root: Path) -> dict[Path, str]:
 
 
 def _stale_pages(root: Path, out: dict[Path, str]) -> list[Path]:
-    """Catalogue pages of phenotypes that no longer exist."""
-    base = root / record.PAGES_DIR
-    return sorted(p for p in base.glob("*.md") if p not in out) if base.exists() else []
+    """Generated files nothing produces any more: catalogue pages of phenotypes that no longer exist,
+    and permitted-values tests of attributes that no longer list values."""
+    stale = []
+    for base, pattern in (
+        (root / record.PAGES_DIR, "*.md"),
+        (root / TESTS_GENERATED_DIR, "*__attribute_values.sql"),
+    ):
+        if base.exists():
+            stale += [p for p in base.glob(pattern) if p not in out]
+    return sorted(stale)
 
 
 def write_all(root: Path) -> list[Path]:

@@ -1,15 +1,17 @@
 # Reference: columns
 
-Every phenotype produces exactly the columns of its type, in this order, with these types
+Every phenotype produces the columns of its type, in this order, with these types
 (`engine/dpengine/contracts.yml`, enforced by dbt model contracts). `dpengine new-definition` writes
-the list into the YAML for you; never change it. A convergence produces the status columns.
+the list into the YAML for you; never change it. After them a phenotype may add only the attributes
+it declares ([`attributes`](definition.md#attributes), R45). A convergence produces the status
+columns.
 `engine/tests/test_docs.py` fails if a contract column or a fixed value is missing from this page.
 
 ## 📨 The envelope: every type
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `data_point_key` | varchar | A stable key for the row: a hash of the phenotype id, the patient and the type's natural key (`dp_key()`), so it survives a rebuild. |
+| `data_point_key` | varchar | A stable key for the row: a hash of the phenotype id, the patient and the type's natural key (`dp_key()`), so it survives a rebuild. It is unique within a phenotype version, not across versions: the same source record keeps its key in every version, so versions can be compared row by row. Where two versions are built together (a released and a UAT version in the UAT stream), join on `data_point_key` and `definition_version` (R57). Generated tests hold it: the pair is unique in every canonical table, and the key alone in production (`tests/generated/test_dp_canonical_*__key_unique.sql`). |
 | `data_point_id` | varchar | The phenotype id (`meta.dp.id`). |
 | `definition_version` | integer | The version that produced the row (`meta.dp.version`). |
 | `entity_type` | varchar | What the row is about: `patient` today. |
@@ -122,7 +124,10 @@ The build does not check these values yet (`docs/known-gaps.md`).
 
 ## 🔧 Columns the engine adds
 
-Canonical tables add, from the definition: `definition_provenance`, `definition_owner`,
+Canonical tables add `attributes`: the phenotype's declared attributes packed into one column
+(VARIANT on Snowflake, JSON on DuckDB; null when it declares none). Read one with
+`dp_attr(attributes, '<name>', '<type>')`; the presented views carry the column as it is. They also
+add, from the definition: `definition_provenance`, `definition_owner`,
 `definition_lifecycle`, `definition_role` and `definition_visibility`. Presented views add
 `departure_closed`: true when the subscriber's view closed the period because the patient left its
 area. The date each type is tested against that departure (its *visibility bound*) is `presumed_start`
