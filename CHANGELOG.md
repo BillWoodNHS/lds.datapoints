@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Decision R44: an approval with a mismatched hash keeps counting, with a warning; OQ55 (should an
+  unexplained mismatch fail CI on main?) to revisit after the re-hash. Documentation only.
 - Stage E review fixes. The frozen-version check reads amendments at the base and requires
   `from_hash` to be the version's hash there, so an amendment must be merged before the change it
   allows. It fails closed: a base it cannot read is an error, unless the base is in an older

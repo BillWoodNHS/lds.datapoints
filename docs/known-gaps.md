@@ -82,4 +82,10 @@ it hashes the base and the pull request with the same engine.
 
 Approval hashes from before stage E: the hash now covers the pins, so the six worked-example approvals
 warn "content differs from what was approved" until each authority re-records them in its own pull
-request. They still count.
+request. They still count (R44).
+
+Approvals with a mismatched hash count (R44). If a real change of logic reached main despite the
+freeze (on a pull request that changes the definition format, which only warns, or a push that skips
+pull request checks), the catalogue and the use filter would show the old approval for the new logic
+until someone acted on the warning. Branch protection on main is assumed, not checked here. OQ55
+asks whether such a mismatch should fail CI on main.
