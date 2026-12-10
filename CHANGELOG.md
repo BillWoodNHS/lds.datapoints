@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Stage F1: declared attributes (R45, R46, R48; docs/design/phenotype-views.md). A phenotype may
+  declare extra columns in `meta.dp.attributes` (name, portable type, description, optional permitted
+  `values`) and select them after its contract columns; `validate` checks names, types, the column
+  list and that within an id attributes are only added, and refuses them on status phenotypes until
+  F3 and on convergences. **Adds a column:** every canonical table and per-type presented view gains
+  `attributes`, the declared attributes packed into one VARIANT (JSON on DuckDB; null when none),
+  read with `dp_attr()`; canonical tables are written sorted by `data_point_id`, then `entity_key`.
+  Generated tests check permitted values; the phenotype page and `export-record` list attributes.
+  The freeze hash covers each attribute's name, type and values, not its description (no recorded
+  hash changes: no phenotype had attributes). Rule 2 in `CLAUDE.md` and the principles say so.
+  Worked example: `clinical.body_weight` v2 (uat) declares `is_converted_from_imperial`
+  (`tests/test_attributes_round_trip.sql`, `seeds/expected/expected_body_weight_attributes.csv`).
+- Accounting windows may be minutes, hours, days, weeks, months or years (R56): the accounting
+  design now uses timestamps and half-open periods (`docs/design/accounting-periods.md`, built in F4).
 - Design adopted, not yet built (stage F): `docs/design/phenotype-views.md` (declared attributes
   packed into a VARIANT in canonical, per-phenotype views in `dp_phenotypes`, status period
   attributes from the starting or ending assertion, `dp_latest` for current patients, the PMI built

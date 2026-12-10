@@ -1,8 +1,10 @@
 # Reference: columns
 
-Every phenotype produces exactly the columns of its type, in this order, with these types
+Every phenotype produces the columns of its type, in this order, with these types
 (`engine/dpengine/contracts.yml`, enforced by dbt model contracts). `dpengine new-definition` writes
-the list into the YAML for you; never change it. A convergence produces the status columns.
+the list into the YAML for you; never change it. After them a phenotype may add only the attributes
+it declares ([`attributes`](definition.md#attributes), R45). A convergence produces the status
+columns.
 `engine/tests/test_docs.py` fails if a contract column or a fixed value is missing from this page.
 
 ## 📨 The envelope: every type
@@ -122,7 +124,10 @@ The build does not check these values yet (`docs/known-gaps.md`).
 
 ## 🔧 Columns the engine adds
 
-Canonical tables add, from the definition: `definition_provenance`, `definition_owner`,
+Canonical tables add `attributes`: the phenotype's declared attributes packed into one column
+(VARIANT on Snowflake, JSON on DuckDB; null when it declares none). Read one with
+`dp_attr(attributes, '<name>', '<type>')`; the presented views carry the column as it is. They also
+add, from the definition: `definition_provenance`, `definition_owner`,
 `definition_lifecycle`, `definition_role` and `definition_visibility`. Presented views add
 `departure_closed`: true when the subscriber's view closed the period because the patient left its
 area. The date each type is tested against that departure (its *visibility bound*) is `presumed_start`

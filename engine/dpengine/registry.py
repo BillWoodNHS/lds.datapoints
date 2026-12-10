@@ -149,6 +149,11 @@ class Definition:
         return {k: block.get(k) for k in ("ended_by", "end_precedence", "expiry")}
 
     @property
+    def attributes(self) -> list[dict]:
+        """Declared attributes, in order: the columns after the contract (stage F1)."""
+        return list(self.dp.get("attributes") or [])
+
+    @property
     def output_model(self) -> str:
         """The model holding this definition's periods or rows (what canonical tables read)."""
         return self.name + "__periods" if self.is_assertions else self.name

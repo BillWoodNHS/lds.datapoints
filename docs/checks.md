@@ -33,7 +33,9 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
 `make check` runs it; so does the pre-commit hook. Errors fail the build; warnings are printed.
 
 - **Definitions:** the `meta.dp` JSON Schema ([definition reference](reference/definition.md)),
-  column contracts, naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
+  column contracts and declared attributes (after the contract, with their types; named and typed by
+  the rules in the [definition reference](reference/definition.md#attributes); only ever added within
+  an id), naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
   follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
   hand-written convergence SQL, one released version per id.
 - **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal

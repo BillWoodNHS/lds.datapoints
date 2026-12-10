@@ -166,6 +166,7 @@ def export_record(root: Path, defs: list[Definition], d: Definition, state=None,
     record["citations"] = list(d.dp.get("citations") or [])
     record["terminology"] = list(d.dp.get("terminology") or [])
     record["sources"] = list(d.dp.get("sources") or [])
+    record["attributes"] = d.attributes
     record["inputs"] = sorted(set(d.dp.get("inputs") or []) | set(d.component_ids))
     record["supersedes"] = list(d.dp.get("supersedes") or [])
     record["repository"] = platform.get("repository")
@@ -253,6 +254,20 @@ def render_page(root: Path, defs: list[Definition], d: Definition, state=None) -
             ]
         else:
             lines.append("None: original work of its definition authority.")
+        if rec["attributes"]:
+            lines += [
+                "",
+                "**Attributes** (columns after the type's contract; its own view shows them typed)",
+                "",
+                "| Attribute | Type | Meaning | Values |",
+                "| --- | --- | --- | --- |",
+            ]
+            lines += [
+                f"| `{a['name']}` | {a['data_type']} | {_cell(a['description'])} | "
+                + (_cell("; ".join(f"`{k}`: {m}" for k, m in a["values"].items())) if a.get("values") else "")
+                + " |"
+                for a in rec["attributes"]
+            ]
         level = state.best_level(v.id, v.version)
         lines += ["", f"**Assurance:** level {level} (its best approval; level 1 without one)", ""]
         if rec["olaf"]["assurance"]:

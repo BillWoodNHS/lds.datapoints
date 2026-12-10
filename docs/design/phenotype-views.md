@@ -1,6 +1,6 @@
 # Phenotype attributes, per-phenotype views and latest data points
 
-**Status: adopted (R45 to R52), not yet built.** Dec 10, 2026. Stage F builds it, one step per pull
+**Status: adopted (R45 to R52); F1 built, F2 to F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
 request ([build plan](#build-plan-stage-f)). Accounting as periods, which stage F also builds, has
 its own page: [accounting-periods.md](accounting-periods.md). Ideas set aside for later are in
 [future-opportunities.md](../future-opportunities.md).
@@ -284,7 +284,7 @@ results, the reference and concept pages, and a CHANGELOG entry, and passes `mak
 
 | Step | What | Worked example | Breaking? |
 | --- | --- | --- | --- |
-| **F1** | `meta.dp.attributes`; validation; generated value tests; `attributes` packed in canonical; `dp_attr()`; canonical tables sorted by `data_point_id` | `clinical.body_weight` declares `is_converted_from_imperial` (p4's 176 lb) | Adds a canonical column |
+| **F1** (built) | `meta.dp.attributes`; validation; generated value tests; `attributes` packed in canonical; `dp_attr()`; canonical tables sorted by `data_point_id` | `clinical.body_weight` declares `is_converted_from_imperial` (p4's 176 lb) | Adds a canonical column |
 | **F2** | `dp_phenotypes` views, through `dp_present`; `present.own_view`; Snowflake check script for filter pushdown and VARIANT sub-columns | NEL's `dp_clinical_body_weight`, departure closure included | No |
 | **F3** | Status attributes through steps and periods, `take: start \| end`; closure rules; `derivation` from the starting assertion (R52) | A status phenotype with a start and an end attribute, and a patient who departs | Resolved `derivation` may change |
 | **F4** | Accounting as periods ([accounting-periods.md](accounting-periods.md)) | `urgent_care.ae_attendances_12m` | **Yes**: accounting contract and authoring |

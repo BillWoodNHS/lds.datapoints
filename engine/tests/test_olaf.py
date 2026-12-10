@@ -65,7 +65,8 @@ def test_qof_and_pds_are_national_the_rest_of_lds_london_and_nel_local():
     assert by_id["demographics.deceased.pds"].provenance == "london"
     assert by_id["lifestyle.smoking"].provenance == "london"
     assert by_id["nel.segmentation.diabetes_frequent_ae"].provenance == "local"
-    uat = {"qof.diabetes.register_all", "qof.diabetes.register_min2"}
+    # clinical.body_weight: its latest version, v2, is at uat (the stage F1 worked example)
+    uat = {"qof.diabetes.register_all", "qof.diabetes.register_min2", "clinical.body_weight"}
     assert {i for i, d in by_id.items() if d.lifecycle == "uat"} == uat
     assert all(d.lifecycle == "released" for i, d in by_id.items() if i not in uat)
 

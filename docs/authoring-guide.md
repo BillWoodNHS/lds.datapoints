@@ -30,6 +30,32 @@ Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md),
 | `constellation` | A result from several different data points (diabetes and frequent A&E) | `nel.segmentation.diabetes_frequent_ae`, `gstt.diabetes.weight_recorded` | [constellation](reference/columns.md#-constellation) |
 | `convergence` | One status across sources (the diabetes register) | `qof.diabetes.register` (`any_of`), `renal.ckd_register` (`pooled`) | the status contract; the engine writes the SQL ([convergence](concepts/convergence.md)) |
 
+## ➕ Columns of your own: attributes
+
+Every phenotype produces its type's columns first. If your phenotype needs columns of its own (how
+a BMI was obtained, whether a weight was converted from pounds), declare them in `meta.dp.attributes`,
+select them after the contract columns, and list them under `columns:` after the contract ones
+([reference](reference/definition.md#attributes)):
+
+```sql
+  cast(null as varchar) as measuring_organisation,      -- the last contract column
+  result_unit = 'lb' as is_converted_from_imperial      -- then your attributes, in declared order
+```
+
+The canonical table packs them into its `attributes` column; analysts read them with
+`dp_attr(attributes, 'is_converted_from_imperial', 'boolean')`, and later (stage F2) in your
+phenotype's own view as ordinary columns. Worked example: `clinical.body_weight` v2,
+checked by `tests/test_attributes_round_trip.sql`.
+
+> [!TIP]
+> Before adding an attribute, ask whether it is really another phenotype (a diabetes type, an age, a
+> BMI category) or a summary of the evidence (the first and last diagnosis dates). Those belong in
+> their own phenotype, or will come from the engine ([future opportunities](future-opportunities.md)).
+> Attributes are for facts that only make sense on this phenotype's rows.
+
+Status phenotypes cannot declare attributes until stage F3. Within an id you may only add
+attributes: a new version keeps every earlier attribute with the same type.
+
 ## 🔬 Anatomy of a phenotype definition
 
 Folder: `models/definitions/<owner>/<domain>/<id_with_underscores>/` (`lds/` for phenotypes shared
@@ -92,7 +118,8 @@ from coded
 Every setting, and every value it can take, is in the [definition reference](reference/definition.md).
 National specifications add `definition_authority` and `citations` ([minimum record](#-minimum-record)).
 
-Rules the engine enforces: the column contract for the type (names, order, types), model naming,
+Rules the engine enforces: the column contract for the type (names, order, types), then only the
+attributes you declare (below), model naming,
 owner, group and path conventions, one released version per id, valid component and input
 references, inputs built where the phenotype is built (lifecycle), the provenance its definition
 authority implies (`governance/platform.yml` `definition_levels`), and the minimum record for its

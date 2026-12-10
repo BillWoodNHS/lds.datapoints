@@ -34,8 +34,9 @@ YAML, run `make generate` before building.
    `models/canonical/uat`, `models/generated/`, `macros/generated/`, `tests/generated/`,
    `docs/catalogue.md`, `docs/status-groups.md`, `docs/phenotypes/`). Change the
    definitions, governance files or engine, run `make generate`, commit both.
-2. **Column contracts are law** (`engine/dpengine/contracts.yml`). A convergence produces the status
-   contract.
+2. **Column contracts are law** (`engine/dpengine/contracts.yml`): every phenotype produces its type's
+   columns, first and in order, then only the attributes it declares in `meta.dp.attributes` (R45).
+   A convergence produces the status contract.
 3. **Naming:** model name = id with dots as underscores, `_vN` above version 1. One released version
    (`lifecycle: released`) per id. Folders follow the owner, a partner organisation
    (`governance/organisations.yml`: `lds/`, `<icb>/`, `<provider>/`), never the OLAF `provenance`.

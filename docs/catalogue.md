@@ -13,6 +13,7 @@ until its authority re-records it (R44; the phenotype's page says which).
 | Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`clinical.body_weight`](phenotypes/clinical.body_weight.md) | 1 | measurement | phenotype | london | lds | released | standalone | 1 |
+| [`clinical.body_weight`](phenotypes/clinical.body_weight.md) | 2 | measurement | phenotype | london | lds | uat | standalone | 1 |
 
 ## demographics
 

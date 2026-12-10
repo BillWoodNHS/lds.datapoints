@@ -10,7 +10,7 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 
 | Principle | Enforced by |
 | --- | --- |
-| **Column contracts are law.** Every definition produces exactly its type's columns, in order, with the contract's types. A convergence produces the status contract. | `dpengine validate` (YAML columns against `engine/dpengine/contracts.yml`); dbt model contracts in `make build` |
+| **Column contracts are law.** Every phenotype produces its type's columns, first and in order, with the contract's types, then only the attributes it declares (`meta.dp.attributes`, with their declared types; R45). A convergence produces the status contract. | `dpengine validate` (YAML columns against `engine/dpengine/contracts.yml`); dbt model contracts in `make build` |
 | **One released version per phenotype.** `lifecycle: released`, at most one per id. | `dpengine validate` (`_check_versions`); `engine/tests/test_engine.py::test_two_released_versions_rejected` |
 | **A phenotype reads only inputs built where it is built.** `released` reads released; `uat` reads uat or released; `draft` reads anything not retired; nothing built reads a retired phenotype. Drafts are in no canonical union. | `dpengine validate` (`_check_lifecycle_reads`); `engine/tests/test_olaf.py` |
 | **Folders follow the owner, provenance is a label.** OLAF provenance never moves files. It must match the body responsible for the definition (`definition_authority`, default the owner), through that body's kind, for phenotypes and value sets alike. | `dpengine validate` (`_check_path`; `authority_errors` in `engine/dpengine/organisations.py`, `definition_levels` in `governance/platform.yml`); `dpengine scope`; `engine/tests/test_olaf.py` |

@@ -387,6 +387,54 @@ For `rule: pooled`: how long the pooled status lasts with no ending evidence, ex
 | `start` | A fixed duration from onset. | More evidence does not extend it. |
 | `last_evidence` | True while it keeps being recorded. | Every new record, from any source, restarts the clock. |
 
+## ➕ Columns of its own
+
+### `attributes`
+
+Extra columns this phenotype emits after its type's contract columns, in the order listed.
+Optional. Each phenotype still produces the whole contract first; attributes are the only columns
+it may add (R45). The model's SQL selects them as plain typed columns, and the properties file lists
+them under `columns:` after the contract columns, with the same types. The canonical table packs
+them into its one `attributes` column (VARIANT on Snowflake, JSON on DuckDB), so the table's shape
+never changes (R46); macro `dp_attr()` reads one back.
+
+Not for status phenotypes yet: they arrive in stage F3, with the rule for which assertion a period
+takes each attribute from. Never on a convergence, which the engine generates.
+
+Each attribute has:
+
+- `attributes.name` (required): the column name, lower case with underscores. It may not clash with
+  a contract or canonical column (`attributes`, `definition_owner`, ...). A boolean's name is a yes/no
+  question (`is_…`, `has_…`). Names ending `_name`, `_text` or `_notes` are refused: attributes are
+  presented to subscribers, so no free text and no names of people or staff.
+- `attributes.data_type` (required): one of the portable types below.
+- `attributes.description` (required): what the column means, for the phenotype page and the
+  subscriber.
+- `attributes.values` (optional, varchar only): the permitted values, each with its meaning. A
+  generated test (`tests/generated/test_<model>__attribute_values.sql`) fails any row holding another
+  value.
+
+| `data_type` value | Meaning |
+| --- | --- |
+| `varchar` | Text: a code or a label. Use `values` to fix the list. |
+| `integer` | A whole number. |
+| `double` | A number with a fraction. |
+| `date` | A calendar date. |
+| `timestamp` | A date and time. |
+| `boolean` | Yes or no. |
+
+Attributes are part of the approved content: the freeze covers each attribute's name, type and
+permitted values (not its description). Within an id, attributes are only ever added: a later
+version keeps every attribute of the earlier ones with the same type (R48). Removing or retyping one
+needs a new id. Example (`clinical.body_weight` v2, the stage F1 worked example):
+
+```yaml
+attributes:
+  - name: is_converted_from_imperial
+    data_type: boolean
+    description: "True when the weight was recorded in pounds and converted to kilograms."
+```
+
 ## 📅 Columns that name dates
 
 ### `time_columns`

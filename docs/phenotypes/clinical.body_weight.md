@@ -3,6 +3,42 @@
 
 The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue of phenotypes](../catalogue.md).
 
+## Version 2: Body weight
+
+| Field | Value |
+| --- | --- |
+| Type (OLAF layer) | measurement (phenotype) |
+| Provenance (OLAF) | london: the level of the body responsible for the definition |
+| Definition authority | `lds` (London Data Service) |
+| Owner (maintains the code) | `lds` |
+| Lifecycle, role, visibility | uat, standalone, visible |
+| Purpose | Body weight measurements, originals kept and standardised to kilograms (UCUM kg). |
+| Intended users | not recorded |
+| Coverage | not recorded |
+| Limitations | not recorded |
+| Contact | not recorded |
+| Variant of | not recorded |
+| Effective from, review by | not recorded, not recorded |
+| Licence | AGPL-3.0 |
+| Inputs | not recorded |
+| Sources | `olids.observation` |
+| Value sets | not recorded |
+| Model | `clinical_body_weight_v2` |
+
+**Citations**
+
+None: original work of its definition authority.
+
+**Attributes** (columns after the type's contract; its own view shows them typed)
+
+| Attribute | Type | Meaning | Values |
+| --- | --- | --- | --- |
+| `is_converted_from_imperial` | boolean | True when the weight was recorded in pounds and converted to kilograms. |  |
+
+**Assurance:** level 1 (its best approval; level 1 without one)
+
+No approvals.
+
 ## Version 1: Body weight
 
 | Field | Value |
