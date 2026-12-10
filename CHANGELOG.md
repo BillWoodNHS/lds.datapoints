@@ -1,6 +1,26 @@
 # Changelog
 
 ## Unreleased
+- Documentation review. New: `docs/README.md` (reading map by role), `docs/overview.md` (the system
+  in plain English, patient p2 end to end), `docs/glossary.md` (with the words that mean more than
+  one thing), concept pages in `docs/concepts/` (status resolution, convergence, presentation,
+  assurance, change control) with Mermaid diagrams and worked examples from the seeds, an expanded
+  `docs/lineage.md`, and a reference for every YAML setting and fixed value in `docs/reference/`
+  (definition, status group, value set, governance files, columns). `engine/tests/test_docs.py`
+  fails when a schema property, enum value, governance setting or contract column is undocumented,
+  when a relative link or anchor in the docs is broken, or when a Mermaid block names no diagram type.
+  The briefing is rewritten as v0.2 to match the decisions in force (R1 to R44; it said opt-outs were
+  local only, and used `certified/` folders, `stage` and `--class`); requirements, architecture,
+  status-endings and structure-and-value-sets carry dated "superseded in part" banners, their text
+  unchanged. The authoring guide is task-led, with a type chooser and an assertion-mode example (its
+  example used legacy status keys). `checks.md` splits out what `validate` checks and the freeze.
+  Generated wording: the catalogue says "recorded approvals" (not "current", which R44 made wrong);
+  a draft's phenotype page says its OLAF provenance is "draft" while a draft and gives the level of
+  the body responsible. New OQ56 (resolved periods lose an author's `inferred` derivation); known
+  gap: `derivation` and `result_kind` values are not checked.
+- Fix: a subscription file could opt out on behalf of another subscriber (`subscriber:` naming
+  another), bypassing the CODEOWNERS protection on that subscriber's own file. `validate` now
+  requires `subscriber` to equal the file's name.
 - Decision R44: an approval with a mismatched hash keeps counting, with a warning; OQ55 (should an
   unexplained mismatch fail CI on main?) to revisit after the re-hash. Documentation only.
 - Stage E review fixes. The frozen-version check reads amendments at the base and requires

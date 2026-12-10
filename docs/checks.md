@@ -16,8 +16,8 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | Job (GitHub) / step (ADO) | Make target | What it does | Design doc check |
 | --- | --- | --- | --- |
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
-| `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up) | |
-| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate`: `meta.dp` JSON Schema, column contracts, naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no hand-written convergence SQL, value sets (file shape, folder, owner (an organisation), versions; `terminology` pins equal the `dp_value_set()` calls and respect ownership; value set provenance), status groups (schema, folder, owner, values named by rules, one rule per transition, remaps that agree with the group's own rules; a warning for a value nothing can follow) and status resolution settings (assertion mode, `ended_by` ownership and type, terminal groups, `pooled` components in one group, per-value convergence of multi-value groups, the death point), one released version, convergence and constellation references, lifecycle reads (a phenotype reads only inputs built where it is built; nothing built reads a retired one), organisations, subscribers (each an organisation, with a cut and a key set) and owners (each an organisation), opt-outs (the subscriber and phenotype exist), approval records (authority, level, use, scope, content hash; the weakest input), the minimum record each version's assurance level needs (`minimum_record`), citations (publisher, fidelity, `modifications` unless as published), `variant_of`, no email in `contact_role`, the definition authority's level against the provenance (`definition_levels`; a warning for a national phenotype with no national-fidelity citation, and for a past `review_by`), and the guards below | `manifest-schema`, `generated-fresh`, `file-allowlist` |
+| `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up). Includes `engine/tests/test_docs.py`: every setting and fixed value documented in `docs/reference/`, every relative link and anchor in the docs resolves, every Mermaid block names a diagram type | |
+| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate` ([what it checks](#what-dpengine-validate-checks)) | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
@@ -27,6 +27,34 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 Not built yet: `partner-quorum` (needs the GitHub teams), `comparison-report` (old against new for
 a changed rule), and a `lineage-check` that inspects evidence-set structure (today the canonical
 tables test that lineage is not null, and that `end_reason` never holds `departure_of_entity`). See `docs/known-gaps.md`.
+
+## What `dpengine validate` checks
+
+`make check` runs it; so does the pre-commit hook. Errors fail the build; warnings are printed.
+
+- **Definitions:** the `meta.dp` JSON Schema ([definition reference](reference/definition.md)),
+  column contracts, naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
+  follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
+  hand-written convergence SQL, one released version per id.
+- **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal
+  the `dp_value_set()` calls and respect ownership; value set provenance.
+- **Status groups:** schema, folder, owner, values named by rules, one rule per transition, remaps
+  that agree with the group's own rules; a warning for a value nothing can follow.
+- **Status resolution settings:** assertion mode, `ended_by` ownership and type, terminal groups,
+  `pooled` components in one group, no per-value convergence of multi-value groups, the death point.
+- **References and lifecycle:** convergence and constellation references; a phenotype reads only
+  inputs built where it is built; nothing built reads a retired one.
+- **Governance files:** organisations; subscribers (each an organisation, with a cut and a key
+  set); owners (each an organisation); opt-outs (the subscriber and phenotype exist, and a
+  subscription file names only its own subscriber, the one its file name and CODEOWNERS protect).
+- **Assurance:** approval records (authority, level, use, scope, content hash; the weakest input);
+  the minimum record each version's assurance level needs (`minimum_record`); amendments name every
+  approving authority (R42).
+- **The record:** citations (publisher, fidelity, `modifications` unless as published),
+  `variant_of`, no email in `contact_role`, the definition authority's level against the provenance
+  (`definition_levels`). Warnings: a national phenotype with no national-fidelity citation, a past
+  `review_by`, an approval whose hash no longer matches (R44), an authority not yet established.
+- **Guards** on partner SQL and YAML (below).
 
 ## Lint (pre-commit)
 
@@ -67,20 +95,6 @@ the fix comes with a test in `engine/tests/test_guards.py`.
 
 ## One owner per change (`dpengine scope`)
 
-With `--base`, `dpengine scope` also checks that frozen versions are unchanged
-(`engine/dpengine/freeze.py`, R41): every phenotype version that is released or has an approval at the
-base must compute the same in the pull request. It compares the SQL (SQL comments and spacing
-aside, but not a comment holding Jinja code, which dbt still runs, nor anything inside a string), the
-settings, the codes of the pinned value set versions, the pinned status group version and the input
-versions, and names what changed and what reads the version. Deleting a frozen version fails too. An
-amendment in `governance/amendments.yml` (owned by the platform; `validate` checks that every
-approving authority is in `agreed_by`, R42) allows one change, from the version's hash at the base
-(`from_hash`) to its new hash (`to_hash`). Amendments are read at the base, so one must be merged
-before the change it allows. The check fails closed: a base it cannot fetch or read is an error. The
-one exception is a base in an older definition format (`DEFINITION_FORMAT` in `freeze.py`, raised by
-the platform pull request that changes the layout): then it warns, and the platform reviews that
-pull request's changes to frozen versions by hand.
-
 `engine/dpengine/scope.py` classifies each changed path and fails when a pull request mixes owners.
 It needs no GitHub teams, so it works before the teams are connected.
 
@@ -105,6 +119,24 @@ definition, as in the first hardening change) fails `scope` by design. Merge it 
 ruleset's bypass list, given to the engineering team for pull requests only, so the exception is
 visible in the audit log. Do not add a label or branch-name escape: partners with write access
 could use either.
+
+## Frozen versions (`dpengine scope --base`)
+
+With `--base`, `dpengine scope` checks that frozen versions are unchanged
+(`engine/dpengine/freeze.py`, R41): every phenotype version that is released or has an approval at the
+base must compute the same in the pull request. It compares the SQL (SQL comments and spacing
+aside, but not a comment holding Jinja code, which dbt still runs, nor anything inside a string), the
+settings, the codes of the pinned value set versions, the pinned status group version and the input
+versions, and names what changed and what reads the version. Deleting a frozen version fails too. An
+amendment in `governance/amendments.yml` (owned by the platform; `validate` checks that every
+approving authority is in `agreed_by`, R42) allows one change, from the version's hash at the base
+(`from_hash`) to its new hash (`to_hash`). Amendments are read at the base, so one must be merged
+before the change it allows. The check fails closed: a base it cannot fetch or read is an error. The
+one exception is a base in an older definition format (`DEFINITION_FORMAT` in `freeze.py`, raised by
+the platform pull request that changes the layout): then it warns, and the platform reviews that
+pull request's changes to frozen versions by hand.
+
+What a pull request should do instead: [change control](concepts/change-control.md).
 
 ## GitHub settings these checks rely on
 

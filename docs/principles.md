@@ -20,7 +20,7 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 | **Lineage on every row,** at record level, with evidence sets. | `not_null` on `lineage_evidence` in every canonical table (`models/canonical/schema.yml`); evidence-set structure: review only (`lineage-check` not built) |
 | **`lds_first_seen` comes from source load metadata,** never build time. | Review only. Known exception: `pds.registered_practice` (open-questions.md, OQ8) |
 | **No `departure_of_entity` in canonical data.** Applied only in `dp_present`, per subscriber. | `accepted_values` on `end_reason` in the canonical status tables (`models/canonical/schema.yml`); `tests/test_departure_closure_nel.sql` for the presented side |
-| **A subscriber may opt out of any phenotype visible to it, and the opt-out hides only that phenotype's rows** (R37, R40). Opt-outs belong to the subscriber who opts out. | `dpengine validate` (`_check_governance`: the subscriber and phenotype exist); `tests/test_optout_hides_only_its_phenotype.sql`; CODEOWNERS on `governance/subscriptions/` |
+| **A subscriber may opt out of any phenotype visible to it, and the opt-out hides only that phenotype's rows** (R37, R40). Opt-outs belong to the subscriber who opts out. | `dpengine validate` (`_check_governance`: the subscriber and phenotype exist, and a subscription file names only its own subscriber); `engine/tests/test_organisations.py`; `tests/test_optout_hides_only_its_phenotype.sql`; CODEOWNERS on `governance/subscriptions/` |
 | **Owners and authorities are partner organisations; only subscribers receive data.** | `dpengine validate` (`engine/dpengine/organisations.py`: owners, subscribers, authorities); `engine/tests/test_organisations.py` |
 | **A subscriber filtered by use sees only phenotype versions approved for one of its uses,** by an authority whose scope covers it, at the level the use needs. Off until switched on. | `dpengine generate` (`dp_use_filter`); `tests/test_use_filter_nel.sql`; `engine/tests/test_use_filter.py` |
 | **Subscribers in one key set receive the same keys.** | `tests/test_key_sets.sql`; `tests/test_gstt_receives_sels_cut.sql` |
@@ -55,3 +55,11 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 | --- | --- |
 | **Synthetic data only,** placeholder ids and account names. Never real patient-level data or credentials. | File allowlist (`data/synthetic/*.csv` only); large-file and private-key hooks; GitHub secret scanning with push protection; review |
 | **Pinned tools.** Every build uses the versions in `requirements*.txt`. | The pipelines install from the requirements files; Dependabot proposes upgrades |
+
+## Documentation
+
+| Principle | Enforced by |
+| --- | --- |
+| **Every setting is documented, with the meaning and effect of each fixed value.** A new schema property, enum value, governance setting or contract column fails CI until its reference page explains it. | `engine/tests/test_docs.py` (schemas read from the engine; pages in `docs/reference/`) |
+| **Docs links work.** Every relative link and anchor in `docs/`, `README.md` and `CONTRIBUTING.md` resolves; every Mermaid block names a diagram type. | `engine/tests/test_docs.py` |
+| **Plain language first, with a worked example from the seeds.** Concept pages open with a plain-English paragraph and use the synthetic patients in `seeds/expected/`. | Review only |

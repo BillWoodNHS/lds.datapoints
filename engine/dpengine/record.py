@@ -191,6 +191,14 @@ def _as_approved(a: dict) -> str:
     return "no: amended since, to review" if a.get("is_amended") else "no: differs, to review"
 
 
+def _provenance(d: Definition) -> str:
+    """OLAF's provenance reads 'draft' for a draft version (R24); say so, with the level of the body
+    responsible for the definition, which the version keeps once it moves on."""
+    if d.olaf_provenance == d.provenance:
+        return f"{d.provenance}: the level of the body responsible for the definition"
+    return f"draft, while the version is a draft (R24); the body responsible is at level {d.provenance}"
+
+
 def render_page(root: Path, defs: list[Definition], d: Definition, state=None) -> str:
     """docs/phenotypes/<id>.md: the minimum record of every version of a phenotype."""
     state = state or assurance.check(root, defs)
@@ -213,7 +221,7 @@ def render_page(root: Path, defs: list[Definition], d: Definition, state=None) -
             "| Field | Value |",
             "| --- | --- |",
             f"| Type (OLAF layer) | {v.type} ({rec['olaf']['layer']}) |",
-            f"| Provenance (OLAF): level of the body responsible for the definition | {rec['olaf']['provenance']} |",
+            f"| Provenance (OLAF) | {_provenance(v)} |",
             f"| Definition authority | `{auth['id']}` ({_cell(auth['name'])}) |",
             f"| Owner (maintains the code) | `{v.owner}` |",
             f"| Lifecycle, role, visibility | {v.lifecycle}, {v.role}, {rec['visibility']} |",

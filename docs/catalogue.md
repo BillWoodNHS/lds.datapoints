@@ -4,8 +4,9 @@
 Every phenotype (data point definition), by domain. Domains are not a fixed list: before adding
 one, check whether an existing domain fits. The OLAF layer is worked out from the type;
 provenance (OLAF) is the level of the body responsible for the definition; the owner maintains the code
-(docs/olaf-crosswalk.md). Assurance lists current approvals as level, use and scope; 1 means none
-(governance/assurance/).
+(docs/olaf-crosswalk.md). Assurance lists recorded approvals as level, use and scope; 1 means none
+(governance/assurance/). An approval whose content no longer matches still counts, with a warning,
+until its authority re-records it (R44; the phenotype's page says which).
 
 ## clinical
 

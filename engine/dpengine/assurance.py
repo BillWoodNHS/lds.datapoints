@@ -4,8 +4,9 @@
     governance/assurance/<authority id>/<phenotype id>.yml  that authority's approvals (R31)
 
 An approval names a phenotype version, a use, a level, the scope it applies to (the authority's)
-and a hash of the logic it approved. When the logic changes the hash no longer matches and the
-approval stops counting until it is renewed. A composite phenotype (constellation or convergence) is
+and a hash of the logic it approved. A version with an approval is frozen (freeze.py), so the hash
+keeps matching; when it does not, the approval still counts, with a warning and `is_as_approved`
+false, until the authority re-records it (R44). A composite phenotype (constellation or convergence) is
 no higher than its weakest input, for the same use and scope. Every phenotype is at level 1 without
 a record.
 

@@ -8,7 +8,7 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | Field | Value |
 | --- | --- |
 | Type (OLAF layer) | constellation (composite_phenotype) |
-| Provenance (OLAF): level of the body responsible for the definition | local |
+| Provenance (OLAF) | local: the level of the body responsible for the definition |
 | Definition authority | `gstt` (Guy's and St Thomas' NHS Foundation Trust) |
 | Owner (maintains the code) | `gstt` |
 | Lifecycle, role, visibility | released, standalone, visible |

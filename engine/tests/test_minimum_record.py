@@ -230,6 +230,21 @@ def test_a_catalogue_page_per_phenotype():
     assert "(phenotypes/qof.diabetes.gp.md)" in out[ROOT / "docs/catalogue.md"]
 
 
+def test_a_draft_page_shows_the_level_of_its_definition_body():
+    """OLAF reads a draft's provenance as 'draft' (R24); the page must still show the level of the body
+    responsible for the definition, which the label promises."""
+    defs, _ = load_definitions(ROOT)
+    v2 = next(d for d in defs if d.id == "lifestyle.smoking.gp" and d.version == 2)
+    page = render_phenotype_page(ROOT, defs, v2)
+    assert (
+        "| Provenance (OLAF) | draft, while the version is a draft (R24); the body responsible is at level london |"
+        in page
+    )
+    catalogue = render_all(ROOT)[ROOT / "docs/catalogue.md"]
+    assert "current approvals" not in catalogue
+    assert "recorded approvals" in catalogue
+
+
 def test_catalogue_pages_are_generated_files():
     assert classify("docs/phenotypes/qof.diabetes.gp.md") == "generated"
 

@@ -1,6 +1,6 @@
 # lds.datapoints
 
-Framework repository for the **Data Points** service on the London Data Service (LDS). Partner ICB analysts author **phenotypes**: dbt models that produce standardised data points about entities (patients) from OLIDS and commissioning datasets. LDS builds, governs and presents them.
+Framework repository for the **Data Points** service on the London Data Service (LDS). Analysts in partner organisations (ICBs, providers and LDS) author **phenotypes**: dbt models that produce standardised data points about entities (patients) from OLIDS and commissioning datasets. LDS builds, governs and presents them.
 
 The repository is moving to the vocabulary of the OneLondon Shared Analytics Framework (OLAF): a phenotype is the rule, a data point is its value for one person on one date. `docs/olaf-crosswalk.md` maps our terms to OLAF's; `docs/design/olaf-alignment.md` is the plan.
 
@@ -24,12 +24,12 @@ lists every check and guardrail.
 - `engine/` : `dpengine`, validates phenotype definitions and generates the registry, canonical unions, convergence SQL, status resolution, opt-outs, PMI.
 - `macros/` : contracts (generated), helpers, `dp_value_set`, `dp_resolve_status` (status periods from evidence), `dp_converge_status`, `dp_present`.
 - `models/canonical/` : one table per type, prod and uat streams. `models/presented/` : per-subscriber secure views.
-- `governance/` : subscribers, quorum rules, subscriber-owned opt-outs.
+- `governance/` : partner organisations, subscribers, subscriber-owned opt-outs, approving authorities and their approvals (`assurance/`), amendments to frozen versions, platform settings (`platform.yml`) and quorum rules. Every setting is in `docs/reference/governance.md`.
 - `data/synthetic/`, `seeds/expected/`, `tests/` : worked examples with expected results.
 - `docs/design/` : the requirements, architecture and briefing documents, and the OLAF alignment plan. `docs/principles.md`, `docs/open-questions.md`, `docs/placeholders.md` : rules with their checks, undecided questions, placeholder values.
 - `CLAUDE.md` (and scoped ones in `models/definitions/`, `engine/`, `governance/`), `.claude/settings.json` : context and guardrails for Claude Code.
 
-Start with `docs/authoring-guide.md`, the smoking and CKD examples (`lifestyle.smoking`, `renal.ckd_stage`: evidence from several sources, resolved by the engine) and the QOF diabetes example (hand-written periods plus convergence).
+Start with `docs/overview.md` (the system in plain English, one patient followed through it) and `docs/README.md` (what to read for your role). Authors then read `docs/authoring-guide.md`, the smoking and CKD examples (`lifestyle.smoking`, `renal.ckd_stage`: evidence from several sources, resolved by the engine) and the QOF diabetes example (hand-written periods plus convergence).
 
 ## Delivery
 Pipelines start in Azure DevOps (`azure-pipelines/`); GitHub Actions equivalents for the PR checks are in `.github/workflows/`. Governance (CODEOWNERS, rulesets, quorum) is described in `docs/governance-setup.md`.

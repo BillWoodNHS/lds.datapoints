@@ -492,7 +492,7 @@ def render_pmi(defs: list[Definition]) -> str:
 # --------------------------------------------------------------------------- #
 def render_catalogue(defs: list[Definition], root: Path | None = None, state=None) -> str:
     """Domains and their phenotypes, so reviewers can spot near-duplicate domains and phenotypes,
-    with each phenotype's current approvals (assurance level, use and scope)."""
+    with each phenotype's recorded approvals (assurance level, use and scope)."""
     if state is None and root is not None:
         state = assurance.check(root, defs)
 
@@ -520,8 +520,9 @@ def render_catalogue(defs: list[Definition], root: Path | None = None, state=Non
         "Every phenotype (data point definition), by domain. Domains are not a fixed list: before adding",
         "one, check whether an existing domain fits. The OLAF layer is worked out from the type;",
         "provenance (OLAF) is the level of the body responsible for the definition; the owner maintains the code",
-        "(docs/olaf-crosswalk.md). Assurance lists current approvals as level, use and scope; 1 means none",
-        "(governance/assurance/).",
+        "(docs/olaf-crosswalk.md). Assurance lists recorded approvals as level, use and scope; 1 means none",
+        "(governance/assurance/). An approval whose content no longer matches still counts, with a warning,",
+        "until its authority re-records it (R44; the phenotype's page says which).",
     ]
     for dom in sorted({domain(d) for d in defs}):
         lines += [

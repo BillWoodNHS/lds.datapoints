@@ -8,7 +8,7 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | Field | Value |
 | --- | --- |
 | Type (OLAF layer) | measurement (phenotype) |
-| Provenance (OLAF): level of the body responsible for the definition | london |
+| Provenance (OLAF) | london: the level of the body responsible for the definition |
 | Definition authority | `lds` (London Data Service) |
 | Owner (maintains the code) | `lds` |
 | Lifecycle, role, visibility | released, standalone, visible |

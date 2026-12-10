@@ -24,8 +24,11 @@ If you use Claude Code, it reads `CLAUDE.md` and `models/definitions/CLAUDE.md`.
 5. Open a pull request and fill in the template. A `draft` builds only on your machine and in PR
    checks; move it to `uat` (UAT stream) and then `released` (production) with reviewed changes.
    Adoption for London is a new LDS-owned phenotype that `supersedes` yours.
-6. Changing the rules of an existing definition: add a new version (new model `_vN`,
-   `version: N`, lifecycle `uat`) and attach the old-against-new comparison.
+6. Changing the logic of a released or approved version: it is frozen (R41), so add a new version
+   with `dpengine new-version --id <id>`. It copies the latest version to a draft model `_vN` and
+   lists the phenotypes that read the old one, whose owners make their own new versions to move.
+   Describe the difference from the old version in the pull request (the old-against-new
+   comparison report is not built yet). See `docs/concepts/change-control.md`.
 
 **One owner per pull request.** Change one ICB's folder (and, if needed, its own subscription
 file), or LDS-owned phenotypes, or platform files: never a mix. `make scope` checks this.
