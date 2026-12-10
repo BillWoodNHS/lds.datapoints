@@ -238,6 +238,26 @@ def _check_pins(defs: list[Definition], by_id: dict[str, list[Definition]]) -> l
 
 _FREE_TEXT = ("_name", "_text", "_notes")
 
+# Words an attribute may not be named: it is written into SQL unquoted (packing, the generated values
+# test, the phenotype's view). DuckDB's keywords that break an unquoted column reference, and
+# Snowflake's reserved keywords. Refusing is simpler than quoting everywhere, and keeps view columns
+# readable without quotes.
+_SQL_RESERVED = frozenset(
+    """
+    account all alter analyse analyze and anti any array as asc asof asymmetric at authorization between
+    binary both by case cast check collate collation column concurrently connect connection constraint
+    create cross current current_date current_time current_timestamp current_user database default
+    deferrable delete desc describe distinct do drop else end except exists false fetch following for
+    foreign freeze from full glob grant group gscluster having ilike in increment initially inner insert
+    intersect into is isnull issue join lambda lateral leading left like limit localtime localtimestamp
+    minus natural not notnull null of offset on only or order organization outer overlaps pivot
+    pivot_longer pivot_wider placing positional primary qualify references regexp returning revoke right
+    rlike row rows sample schema select semi set show similar some start summarize symmetric table
+    tablesample then to trailing trigger true try_cast union unique unpack unpivot update using values
+    variadic verbose view when whenever where window with
+    """.split()
+)
+
 
 def _check_attributes(d: Definition, where: str) -> list[str]:
     """Declared attributes (stage F1, R46): named, typed and described; never free text."""
@@ -263,6 +283,8 @@ def _check_attributes(d: Definition, where: str) -> list[str]:
             errs.append(
                 f"{where}: attribute '{name}' clashes with a column of the contract or canonical table"
             )
+        if name in _SQL_RESERVED:
+            errs.append(f"{where}: attribute '{name}' is a reserved SQL word; choose another name")
         if a["data_type"] == "boolean" and not name.startswith(("is_", "has_")):
             errs.append(
                 f"{where}: boolean attribute '{name}' must start with 'is_' or 'has_' (a yes/no question)"
@@ -283,24 +305,26 @@ def _check_attributes_only_added(id_: str, group: list[Definition]) -> list[str]
     errs: list[str] = []
     ordered = sorted(group, key=lambda d: d.version)
     for prev, cur in zip(ordered, ordered[1:], strict=False):  # each version with the next
+        pair: list[str] = []  # this pair's errors only: an earlier pair's must not hide a reorder here
         types = {a["name"]: a["data_type"] for a in cur.attributes}
         for a in prev.attributes:
             if a["name"] not in types:
-                errs.append(
+                pair.append(
                     f"{id_} v{cur.version}: drops attribute '{a['name']}' of v{prev.version}; within an id "
                     "attributes are only added (a new id is needed to remove one)"
                 )
             elif types[a["name"]] != a["data_type"]:
-                errs.append(
+                pair.append(
                     f"{id_} v{cur.version}: retypes attribute '{a['name']}' of v{prev.version} "
                     f"({a['data_type']} to {types[a['name']]}); a new id is needed"
                 )
         kept = [a["name"] for a in prev.attributes]
-        if not errs and [a["name"] for a in cur.attributes[: len(kept)]] != kept:
-            errs.append(
+        if not pair and [a["name"] for a in cur.attributes[: len(kept)]] != kept:
+            pair.append(
                 f"{id_} v{cur.version}: new attributes go after those of v{prev.version} "
                 f"({', '.join(kept)}), in the same order, so the phenotype's view keeps its columns"
             )
+        errs += pair
     return errs
 
 

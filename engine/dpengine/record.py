@@ -257,7 +257,8 @@ def render_page(root: Path, defs: list[Definition], d: Definition, state=None) -
         if rec["attributes"]:
             lines += [
                 "",
-                "**Attributes** (columns after the type's contract; its own view shows them typed)",
+                "**Attributes** (columns after the type's contract, packed in canonical `attributes`; "
+                "read one with `dp_attr()`)",
                 "",
                 "| Attribute | Type | Meaning | Values |",
                 "| --- | --- | --- | --- |",

@@ -407,6 +407,9 @@ Each attribute has:
   a contract or canonical column (`attributes`, `definition_owner`, ...). A boolean's name is a yes/no
   question (`is_…`, `has_…`). Names ending `_name`, `_text` or `_notes` are refused: attributes are
   presented to subscribers, so no free text and no names of people or staff.
+  Names that are reserved SQL words (such as `order`, `group`, `values`, `left`, `current_date`) are
+  refused: the name is written into SQL unquoted. The list is `_SQL_RESERVED` in
+  `engine/dpengine/validate.py`.
 - `attributes.data_type` (required): one of the portable types below.
 - `attributes.description` (required): what the column means, for the phenotype page and the
   subscriber.

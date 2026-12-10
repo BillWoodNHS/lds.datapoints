@@ -25,9 +25,10 @@
   json_object({% for n in names %}'{{ n }}', {{ n }}{% if not loop.last %}, {% endif %}{% endfor %})
 {%- endmacro %}
 
-{# object_construct leaves out null values: dp_attr() reads a missing key as null. #}
+{# object_construct would leave out null values; keep them, as DuckDB's json_object does (rule 9),
+   so both platforms hold the same keys. #}
 {% macro snowflake__dp_pack_attributes(names) -%}
-  object_construct({% for n in names %}'{{ n }}', {{ n }}{% if not loop.last %}, {% endif %}{% endfor %})
+  object_construct_keep_null({% for n in names %}'{{ n }}', {{ n }}{% if not loop.last %}, {% endif %}{% endfor %})
 {%- endmacro %}
 
 

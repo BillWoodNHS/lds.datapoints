@@ -17,6 +17,11 @@
   generated values tests are removed by `generate` and reported by `generate --check`; permitted
   values must be text (YAML `yes`/`no` keys are refused); new attributes go after the earlier
   version's, in order. `data_point_key` is documented as unique within a version, not across versions.
+  Second review fixes: an earlier version's drop or retype no longer hides a later version's
+  reorder (each pair of versions is checked on its own); attribute names that are reserved SQL words
+  are refused; Snowflake packs with `object_construct_keep_null`, so a null attribute is a key on both
+  platforms; values tests are generated only for attributes `validate` accepts; the phenotype page no
+  longer mentions per-phenotype views (stage F2).
 - Accounting windows may be minutes, hours, days, weeks, months or years (R56): the accounting
   design now uses timestamps and half-open periods (`docs/design/accounting-periods.md`, built in F4).
 - Design adopted, not yet built (stage F): `docs/design/phenotype-views.md` (declared attributes

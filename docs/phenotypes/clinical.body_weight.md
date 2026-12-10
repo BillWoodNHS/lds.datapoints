@@ -29,7 +29,7 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 
 None: original work of its definition authority.
 
-**Attributes** (columns after the type's contract; its own view shows them typed)
+**Attributes** (columns after the type's contract, packed in canonical `attributes`; read one with `dp_attr()`)
 
 | Attribute | Type | Meaning | Values |
 | --- | --- | --- | --- |

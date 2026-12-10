@@ -134,19 +134,19 @@ def test_within_an_id_attributes_are_only_added(project):
     assert "clinical.body_weight v3: retypes attribute 'is_converted_from_imperial'" in _errors(project)
 
 
-def _v3(project: Path) -> str:
-    """A copy of clinical.body_weight v2 as v3; returns its YAML path."""
+def _v3(project: Path, n: int = 3) -> str:
+    """A copy of clinical.body_weight v2 as version n; returns its YAML path."""
     v2 = project / WEIGHT_V2
-    v3 = project / WEIGHT_V2.replace("_v2", "_v3")
-    v3.write_text(
+    vn = project / WEIGHT_V2.replace("_v2", f"_v{n}")
+    vn.write_text(
         v2.read_text()
-        .replace("clinical_body_weight_v2", "clinical_body_weight_v3")
-        .replace("version: 2", "version: 3")
+        .replace("clinical_body_weight_v2", f"clinical_body_weight_v{n}")
+        .replace("version: 2", f"version: {n}")
     )
-    v3.with_suffix(".sql").write_text(
-        v2.with_suffix(".sql").read_text().replace("2 as definition_version", "3 as definition_version")
+    vn.with_suffix(".sql").write_text(
+        v2.with_suffix(".sql").read_text().replace("2 as definition_version", f"{n} as definition_version")
     )
-    return str(v3.relative_to(project))
+    return str(vn.relative_to(project))
 
 
 def test_new_attributes_go_at_the_end(project):
@@ -157,6 +157,25 @@ def test_new_attributes_go_at_the_end(project):
     assert "clinical.body_weight v3: new attributes go after those of v2" in _errors(project)
     _edit(project, v3, [CONVERTED, extra])
     assert "new attributes go after" not in _errors(project)
+
+
+def test_an_earlier_error_does_not_hide_a_later_reorder(project):
+    # v2 [a, b]; v3 drops b (reported); v4 [c, a] moves a: still reported, pair by pair
+    extra = {"name": "is_estimated", "data_type": "boolean", "description": "x"}
+    later = {"name": "is_rounded", "data_type": "boolean", "description": "x"}
+    _edit(project, WEIGHT_V2, [CONVERTED, extra])
+    _edit(project, _v3(project), [CONVERTED])
+    _edit(project, _v3(project, 4), [later, CONVERTED])
+    errors = _errors(project)
+    assert "clinical.body_weight v3: drops attribute 'is_estimated' of v2" in errors
+    assert "clinical.body_weight v4: new attributes go after those of v3" in errors
+
+
+@pytest.mark.parametrize("name", ["order", "group", "values", "left", "current_date"])
+def test_attribute_names_are_not_sql_keywords(project, name):
+    # the name is written into SQL unquoted (packing, the values test, the phenotype's view)
+    _edit(project, WEIGHT, [{"name": name, "data_type": "varchar", "description": "x"}])
+    assert f"attribute '{name}' is a reserved SQL word" in _errors(project)
 
 
 @pytest.mark.parametrize(
@@ -223,6 +242,24 @@ def test_a_values_list_gets_a_generated_test(project):
     )
 
 
+def test_values_tests_only_for_attributes_validate_accepts(project):
+    # a boolean that lists values is refused by validate; generate writes no test for it
+    _edit(
+        project,
+        WEIGHT,
+        [{"name": "is_x", "data_type": "boolean", "description": "x", "values": {"true": "yes"}}],
+    )
+    defs, _ = load_definitions(project)
+    assert "test_clinical_body_weight__attribute_values.sql" not in render_attribute_tests(defs)
+
+
+def test_null_attributes_pack_the_same_on_both_platforms():
+    # DuckDB's json_object keeps a null key; Snowflake must too (object_construct drops it)
+    macro = (ROOT / "macros/dp_attributes.sql").read_text()
+    snowflake = macro.split("snowflake__dp_pack_attributes(names)")[1].split("endmacro")[0]
+    assert "object_construct_keep_null(" in snowflake
+
+
 def test_the_record_lists_attributes():
     defs, _ = load_definitions(ROOT)
     v2 = next(d for d in defs if d.id == "clinical.body_weight" and d.version == 2)
@@ -230,6 +267,8 @@ def test_the_record_lists_attributes():
     assert rec["attributes"] == [CONVERTED]
     page = record.render_page(ROOT, defs, v2)
     assert "| `is_converted_from_imperial` | boolean |" in page
+    assert "read one with `dp_attr()`" in page
+    assert "own view" not in page  # per-phenotype views arrive in stage F2
 
 
 def test_a_stale_generated_values_test_is_found_and_removed(project):

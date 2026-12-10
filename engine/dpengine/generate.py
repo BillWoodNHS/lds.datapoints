@@ -259,7 +259,10 @@ def render_attribute_tests(defs: list[Definition]) -> dict[str, str]:
     that lists its permitted `values`: rows holding any other value fail."""
     out: dict[str, str] = {}
     for d in defs:
-        checks = [a for a in d.attributes if a.get("values")]
+        if d.type == "convergence" or d.output_type == "status":
+            continue  # validate refuses their attributes (status until stage F3)
+        # only varchar attributes list values; validate refuses the rest, so write no test for them
+        checks = [a for a in d.attributes if a.get("values") and a["data_type"] == "varchar"]
         if not checks:
             continue
         parts = []
