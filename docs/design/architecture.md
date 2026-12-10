@@ -2,6 +2,14 @@
 
 Dec 3, 2026
 
+> **Superseded in part (2026-12-10).** This is a record of the architecture as drafted; its text is
+> unchanged. Where it differs from the repository, the repository wins ([README](README.md) lists
+> each difference). In particular: "Repository and dbt project layout" (folders by owner, R28; the
+> engine in `engine/`, R1); "Definition manifest" (now the [definition reference](../reference/definition.md));
+> "Review tiers" (now assurance levels by approving authority, [assurance](../concepts/assurance.md));
+> "GitHub governance" (team names and checks, [checks](../checks.md),
+> [governance setup](../governance-setup.md)). Current behaviour: [overview](../overview.md).
+
 ## Approach at a glance
 
 One dbt project holds every data point definition. Partners add definitions through GitHub PRs, and a small set of platform-owned layers turns them into one presented table per type. The design rests on seven moves.

@@ -1,5 +1,14 @@
 # Data Points: How statuses end (proposal v0.2)
 
+> **Superseded in part (2026-12-10).** Adopted and built; the text below is the proposal as adopted
+> and is unchanged. Superseded: the folders and file names in its examples
+> (`models/definitions/certified/`, `status_groups/certified/<id>.yml`; now
+> `models/definitions/lds/` and `status_groups/lds/<id>/v<N>.yml`, R28 and stage E); "certified"
+> and "local" points in section 3.4 (now LDS-owned and an organisation's, R28); and the points
+> section 8 lists. Current behaviour, with worked examples: [status resolution](../concepts/status-resolution.md),
+> [convergence](../concepts/convergence.md); settings: [definition reference](../reference/definition.md),
+> [status group reference](../reference/status-group.md).
+
 Dec 4, 2026. Status: **adopted and built in v0** (R8 to R22 in `docs/open-questions.md`). The engine
 is `macros/dp_resolve_status.sql` (generated per point by `dpengine generate`), the worked examples
 are in `models/definitions/certified/` with expected results in `seeds/expected/`, and the choices

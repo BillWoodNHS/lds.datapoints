@@ -1,19 +1,21 @@
 # lds.datapoints: notes for agents
 
-Partner ICB analysts write dbt models that produce standardised **data points** about patients from
+Analysts in partner organisations (ICBs, providers, LDS) write dbt models that produce standardised **data points** about patients from
 OLIDS and commissioning sources. `dpengine` (in `engine/`) validates them and generates the
 registry, canonical unions, convergence SQL and opt-outs; dbt builds them; presented secure views
 apply entitlement, departure closure and key remap per subscriber.
 
 ## Read first
 
-- `docs/design/briefing.md`, then `docs/design/requirements.md` and `docs/design/architecture.md`.
+- `docs/overview.md` (the system in plain English), `docs/glossary.md`, then `docs/design/briefing.md`
+  (v0.2), then `docs/design/requirements.md` and `docs/design/architecture.md` (superseded in part).
   `docs/design/README.md` lists where the repo differs from them: **the repo wins**.
 - Decisions marked settled in the briefing are not reopened without asking the owner (Head of Data
   Engineering, LDS). Undecided items are in `docs/open-questions.md`: put them behind configuration,
   never invent values.
 - `docs/olaf-crosswalk.md` (our terms against OLAF's, and the plan to align), `docs/principles.md`
-  (each rule with its check), `docs/checks.md` (CI, lint, guards), `docs/known-gaps.md` (what is not verified), `docs/authoring-guide.md` (for definition authors).
+  (each rule with its check), `docs/checks.md` (CI, lint, guards), `docs/known-gaps.md` (what is not verified), `docs/authoring-guide.md` (for definition authors),
+  `docs/reference/` (every YAML setting and value; keep it current, `engine/tests/test_docs.py`).
 
 ## Setup and definition of done
 

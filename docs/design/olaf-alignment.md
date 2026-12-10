@@ -1,7 +1,8 @@
 # Aligning with OLAF
 
-**Status: building in stages.** Stage A (vocabulary and decisions) and stage B (provenance and
-lifecycle) are done. Stages C and D change the `meta.dp` schema again.
+**Status: stages A to E built** (vocabulary, provenance and lifecycle, assurance, partner
+organisations and subscribers, the minimum record, frozen versions). Each stage's "as built" section
+records where the build differs from its plan.
 
 The OneLondon Shared Analytics Framework (OLAF) gives every shared definition the same vocabulary:
 layer, provenance, assurance level, approved use and a minimum record. This repository grew its own
