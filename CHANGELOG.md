@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Design proposal, not built: `docs/design/phenotype-views.md`. A phenotype could declare typed
+  attributes after its contract columns and be presented in a secure view of its own beside the
+  per-type views, with engine-made evidence summaries and other phenotypes shown alongside. It
+  describes today's deployed objects (one canonical table and one presented view per type) and how
+  they would change, drawing on WNL's models. Decisions needed: OQ57 (amends rule 2) to OQ60.
 - Second review fixes on the docs review. The `can_reopen: false` reference now matches the engine:
   such a source may not start a period once the patient has history in the point, whoever ended it
   or if it expired. The README no longer says a convergence has its own canonical table. Fix: a

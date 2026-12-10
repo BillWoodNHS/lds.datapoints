@@ -13,6 +13,7 @@ works today, start with [the overview](../overview.md) and the [concept pages](.
 | [status-endings.md](status-endings.md) | **Adopted, built in v0 (R22); superseded in part (banner):** how statuses end: contesting, progression, regression, expiry, death and departure, and their order relative to convergence, with smoking and CKD scenarios |
 | [olaf-alignment.md](olaf-alignment.md) | **Adopted, stages A to E built (R23 to R44):** OLAF's vocabulary: phenotypes, provenance, lifecycle, assurance level, approved use and the minimum record |
 | [structure-and-value-sets.md](structure-and-value-sets.md) | **Adopted (R19, R21), built; superseded in part (banner):** ids, folders and domains, certification as a new definition, and interim value sets ahead of the ontology project |
+| [phenotype-views.md](phenotype-views.md) | **Proposal, not built (OQ57 to OQ60):** declared attributes after the contract columns, evidence summaries, phenotypes shown alongside, and one presented view per phenotype; how the deployed objects change |
 
 **The repository is the source of truth for what is built.** Where it differs from these documents:
 
