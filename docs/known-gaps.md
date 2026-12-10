@@ -32,7 +32,7 @@ Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `star
 
 ## ❓ Choices made that need a decision
 
-1. Visibility bound date per type (contracts.yml): status uses `presumed_start`, measurement `measured_at`, relational `start_date`, accounting `window_end`, constellation `valid_from`. A point is visible when that date is on or before the end of the patient's relationship to the commissioner.
+1. Visibility bound date per type (contracts.yml): status uses `presumed_start`, measurement `measured_at`, relational `start_date`, accounting `window_end`, constellation `valid_from`. A point is visible when that date is on or before the end of the patient's relationship to the commissioner. Accounting moves to `valid_from` in stage F4 (R53, design/accounting-periods.md).
 2. Departure closure uses the LAST departure (maximum end date of the relationship), for status points only.
 3. `lineage_evidence` is not exposed in presented views.
 4. The key remap is a salted-hash placeholder (`dp_remap_key`), one key per key set (R39), not the production mapping table.
@@ -40,7 +40,7 @@ Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `star
 6. The PMI is built from canonical (not per-subscriber); a presented PMI overlay is not built.
 7. Research (SDE) account entitlement is not modelled.
 8. Subscriber commissioner ids and account names are placeholders.
-9. Accounting window anchor (`dp_as_of_date`) and as-known reproducibility are open decisions.
+9. Accounting window anchor: decided (R53), rolling windows stored as periods, built in stage F4; until then accounting is a snapshot at `dp_as_of_date`. As-known reproducibility is still an open decision.
 
 ## 🔁 Status resolution: choices to confirm
 

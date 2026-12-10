@@ -7,6 +7,10 @@
   from it) and `docs/design/accounting-periods.md` (accounting as rolling-window periods built from
   events). Decisions R45 to R55; OQ56 to OQ59 resolved, OQ60 deferred to after stage G. New
   `docs/future-opportunities.md` for ideas set aside.
+  Review fixes: an accounting window is defined forwards from each event, so month windows agree with
+  the change points at month ends; every status attribute declares `take`, and `end` attributes are
+  null in a period closed by departure, also where the author writes the periods; `dp_latest` uses
+  the build's as-of date; a PMI status column shows only an open period; known gaps 1 and 9 updated.
 - Second review fixes on the docs review. The `can_reopen: false` reference now matches the engine:
   such a source may not start a period once the patient has history in the point, whoever ended it
   or if it expired. The README no longer says a convergence has its own canonical table. Fix: a

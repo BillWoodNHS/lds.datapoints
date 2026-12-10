@@ -48,9 +48,13 @@ The count changes only on two kinds of date:
 - an **event date** e: the count goes up;
 - the **day an event leaves the window**: e plus the window length. The count goes down.
 
-The window at date D holds the events after D minus the window, up to and including D (as
-`urgent_care.ae_attendances_12m` counts today). An event on date e is counted on every date from e
-to e plus the window minus one day.
+The window is defined forwards from each event: an event on date e counts on every date from e up
+to the day before e plus the window. The answer on date D is the number (or sum) of events counting
+on D. Defining it from the event, not by subtracting the window from D, makes the change points and
+the definition agree by construction. With a window in months they would not otherwise: date
+arithmetic clamps at month ends, so 31 Jan plus one month is 28 Feb, while 28 Feb minus one month is
+28 Jan. For a window in days this is the same as today's snapshot count ("after D minus the window,
+up to and including D"); for months it differs only at month ends.
 
 For each patient the engine:
 

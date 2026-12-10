@@ -139,7 +139,8 @@ hold until then.
 ### 4. Attributes on status periods (R47)
 
 A status phenotype in assertion mode emits assertions, and the engine builds periods from them.
-Each attribute says which assertion its value comes from:
+Each attribute says which assertion its value comes from. Every status attribute declares `take`,
+in either mode:
 
 | `take` | Value from | Shown to a subscriber whose view closes the period at departure |
 | --- | --- | --- |
@@ -147,8 +148,10 @@ Each attribute says which assertion its value comes from:
 | `end` | the assertion that ended the period. Null if the engine ended it (expiry, death) or it is open | null |
 
 An analyst can also join to the next period for its starting assertion's attributes. `end` covers
-a period with no next period, such as a resolution with nothing after it. Status phenotypes that
-emit periods directly carry their attributes as they are.
+a period with no next period, such as a resolution with nothing after it. A status phenotype that
+emits periods directly writes each attribute's value itself, but still declares `take`: an `end`
+attribute describes how the period ended, so it is shown as null in a period closed by departure,
+whoever built the period.
 
 Any date or timestamp attribute later than the subscriber's closure date is shown as null. A
 status attribute must describe the period's own evidence; reviewers check this, because the engine
@@ -210,7 +213,9 @@ across phenotypes.
 A presented secure view with one row per **current patient** per phenotype: the latest data point,
 with its attributes. It is an SCD1-style view over the history views.
 
-**Current patient:** in the subscriber's sphere today and not deceased. A patient who has left
+**Current patient:** in the subscriber's sphere at the build's as-of date (`dp_as_of_date`), and
+not deceased by then. `dp_latest` uses the same clock as the history it is built from, not the date
+of the query. A patient who has left
 drops out, so the canonical "latest" row is exactly what the subscriber would see, and there is no
 work per subscriber. A subscriber that needs a departed patient's last value reads the history
 views. Excluding deceased patients is a deliberate choice to revisit
@@ -222,7 +227,7 @@ views. Excluding deceased patients is a deliberate choice to revisit
 | --- | --- |
 | status | The latest period, open or ended, so a resolved register entry shows with its end date |
 | measurement | The latest `measured_at` (then `recorded_at`, then `data_point_key`) |
-| accounting | The period covering today; none if there isn't one (a count of zero) |
+| accounting | The period covering the as-of date; none if there isn't one (a count of zero) |
 | relational | The latest of each `relationship_type` |
 | constellation | The latest row |
 
@@ -239,9 +244,14 @@ platform-wide [future opportunity](../future-opportunities.md).
 
 The PMI is one row per current patient, with a column for each promoted phenotype (`pmi.promote`),
 and the attributes each phenotype's `pmi` setting names. It is built only from
-`dp_canonical_latest`, and presented per subscriber like `dp_latest`. This closes known gaps 6 (the
-PMI is not presented) and 20 (it picks the latest open period per definition). Who approves a
-promotion is still OQ7.
+`dp_canonical_latest`, and presented per subscriber like `dp_latest`.
+
+A PMI column shows the current state only (requirements, PMI). So a status column shows the
+latest period only while it is open, and is null once it has ended; `dp_latest` still shows the
+ended period with its end date. Other types show their latest row as `dp_latest` does.
+
+This closes known gap 6 (the PMI is not presented). Gap 20 stays open: the PMI still takes one
+column per phenotype, not per status group. Who approves a promotion is still OQ7.
 
 ## How the deployed objects change
 
