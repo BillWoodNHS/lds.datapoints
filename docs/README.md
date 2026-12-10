@@ -31,7 +31,7 @@ here): [phenotype definition (`meta.dp`)](reference/definition.md),
 **Running the platform:** [checks](checks.md), [principles](principles.md),
 [governance setup](governance-setup.md), [known gaps](known-gaps.md),
 [open questions](open-questions.md), [placeholders](placeholders.md),
-[OLAF crosswalk](olaf-crosswalk.md).
+[OLAF crosswalk](olaf-crosswalk.md), [future opportunities](future-opportunities.md).
 
 **Design records** ([design/](design/README.md)): the briefing and the proposals the repository was
 built from. They are records: where they differ from the pages above, the pages above are current.
