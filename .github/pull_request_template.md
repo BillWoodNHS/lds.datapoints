@@ -17,5 +17,5 @@
 - [ ] `CHANGELOG.md` entry added
 - [ ] Lineage is populated for every row; `lds_first_seen` comes from source load metadata
 - [ ] Worked example or expected-results seed added or updated (behaviour changes)
-- [ ] Changing an existing rule: new version, and the old-against-new comparison is attached
+- [ ] Changing a released or approved version: a new version (`dpengine new-version`), with the difference from the old one described (the comparison report is not built yet)
 - [ ] Synthetic data only: no real patient data, account names or credentials
