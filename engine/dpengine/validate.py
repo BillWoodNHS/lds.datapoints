@@ -6,6 +6,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+import yaml
 from jsonschema import Draft202012Validator
 
 from . import assurance, contracts, guards, record
@@ -468,6 +469,12 @@ def _check_constellation(defs: list[Definition], by_id: dict[str, list[Definitio
 def _check_governance(root: Path, by_id: dict[str, list[Definition]]) -> list[str]:
     errs: list[str] = []
     subs = {s["id"] for s in load_subscribers(root)}
+    for yml in sorted((root / "governance" / "subscriptions").glob("*.yml")):
+        named = (yaml.safe_load(yml.read_text()) or {}).get("subscriber", yml.stem)
+        if (
+            named != yml.stem
+        ):  # CODEOWNERS protects the file by its name, so it speaks only for that subscriber
+            errs.append(f"governance/subscriptions/{yml.name}: subscriber '{named}' must be '{yml.stem}'")
     for sub, excluded in load_subscriptions(root).items():
         if subs and sub not in subs:
             errs.append(f"governance/subscriptions: unknown subscriber '{sub}'")
