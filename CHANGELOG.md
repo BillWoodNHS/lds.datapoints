@@ -13,6 +13,10 @@
   hash changes: no phenotype had attributes). Rule 2 in `CLAUDE.md` and the principles say so.
   Worked example: `clinical.body_weight` v2 (uat) declares `is_converted_from_imperial`
   (`tests/test_attributes_round_trip.sql`, `seeds/expected/expected_body_weight_attributes.csv`).
+  Review fixes: a malformed `attributes` block is a schema error, not a crash in `validate`; stale
+  generated values tests are removed by `generate` and reported by `generate --check`; permitted
+  values must be text (YAML `yes`/`no` keys are refused); new attributes go after the earlier
+  version's, in order. `data_point_key` is documented as unique within a version, not across versions.
 - Accounting windows may be minutes, hours, days, weeks, months or years (R56): the accounting
   design now uses timestamps and half-open periods (`docs/design/accounting-periods.md`, built in F4).
 - Design adopted, not yet built (stage F): `docs/design/phenotype-views.md` (declared attributes

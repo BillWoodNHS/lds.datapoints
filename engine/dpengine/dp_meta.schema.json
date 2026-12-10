@@ -326,6 +326,9 @@
             "additionalProperties": {
               "type": "string",
               "minLength": 1
+            },
+            "propertyNames": {
+              "type": "string"
             }
           }
         }

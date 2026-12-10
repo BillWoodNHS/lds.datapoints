@@ -150,8 +150,9 @@ class Definition:
 
     @property
     def attributes(self) -> list[dict]:
-        """Declared attributes, in order: the columns after the contract (stage F1)."""
-        return list(self.dp.get("attributes") or [])
+        """Declared attributes, in order: the columns after the contract (stage F1). Only well-formed
+        entries: a malformed block is a schema error, reported by validate, never a crash here."""
+        return well_formed_attributes(self.dp.get("attributes"))
 
     @property
     def output_model(self) -> str:
@@ -174,6 +175,17 @@ class Definition:
     def generated_sql_path(self, root: Path) -> Path:
         """Where dpengine writes a convergence definition's SQL."""
         return root / CONVERGENCE_DIR / (self.name + ".sql")
+
+
+def well_formed_attributes(value) -> list[dict]:
+    """The entries of an `attributes` block that have a text name and data_type."""
+    if not isinstance(value, list):
+        return []
+    return [
+        a
+        for a in value
+        if isinstance(a, dict) and isinstance(a.get("name"), str) and isinstance(a.get("data_type"), str)
+    ]
 
 
 def load_platform(root: Path) -> dict:

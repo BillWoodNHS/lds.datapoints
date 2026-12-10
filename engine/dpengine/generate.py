@@ -738,9 +738,16 @@ def render_all(root: Path) -> dict[Path, str]:
 
 
 def _stale_pages(root: Path, out: dict[Path, str]) -> list[Path]:
-    """Catalogue pages of phenotypes that no longer exist."""
-    base = root / record.PAGES_DIR
-    return sorted(p for p in base.glob("*.md") if p not in out) if base.exists() else []
+    """Generated files nothing produces any more: catalogue pages of phenotypes that no longer exist,
+    and permitted-values tests of attributes that no longer list values."""
+    stale = []
+    for base, pattern in (
+        (root / record.PAGES_DIR, "*.md"),
+        (root / TESTS_GENERATED_DIR, "*__attribute_values.sql"),
+    ):
+        if base.exists():
+            stale += [p for p in base.glob(pattern) if p not in out]
+    return sorted(stale)
 
 
 def write_all(root: Path) -> list[Path]:

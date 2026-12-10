@@ -11,7 +11,7 @@ columns.
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `data_point_key` | varchar | A stable key for the row: a hash of the phenotype id, the patient and the type's natural key (`dp_key()`), so it survives a rebuild. |
+| `data_point_key` | varchar | A stable key for the row: a hash of the phenotype id, the patient and the type's natural key (`dp_key()`), so it survives a rebuild. It is unique within a phenotype version, not across versions: the same source record keeps its key in every version, so versions can be compared row by row. Where two versions are built together (a released and a UAT version in the UAT stream), join on `data_point_key` and `definition_version`. |
 | `data_point_id` | varchar | The phenotype id (`meta.dp.id`). |
 | `definition_version` | integer | The version that produced the row (`meta.dp.version`). |
 | `entity_type` | varchar | What the row is about: `patient` today. |

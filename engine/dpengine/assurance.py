@@ -36,6 +36,7 @@ from .registry import (
     load_definitions,
     load_platform,
     pick_version,
+    well_formed_attributes,
 )
 from .status_groups import load_status_groups
 from .value_sets import load_value_sets
@@ -368,8 +369,12 @@ def _settings(dp: dict) -> dict:
     out = {k: v for k, v in dp.items() if k not in _NOT_LOGIC}
     if "attributes" in out:
         out["attributes"] = [
-            {k: (sorted(v) if k == "values" else v) for k, v in a.items() if k != "description"}
-            for a in out["attributes"]
+            {
+                k: (sorted(map(str, v)) if k == "values" and isinstance(v, dict) else v)
+                for k, v in a.items()
+                if k != "description"
+            }
+            for a in well_formed_attributes(out["attributes"])
         ]
     return out
 

@@ -295,6 +295,12 @@ def _check_attributes_only_added(id_: str, group: list[Definition]) -> list[str]
                     f"{id_} v{cur.version}: retypes attribute '{a['name']}' of v{prev.version} "
                     f"({a['data_type']} to {types[a['name']]}); a new id is needed"
                 )
+        kept = [a["name"] for a in prev.attributes]
+        if not errs and [a["name"] for a in cur.attributes[: len(kept)]] != kept:
+            errs.append(
+                f"{id_} v{cur.version}: new attributes go after those of v{prev.version} "
+                f"({', '.join(kept)}), in the same order, so the phenotype's view keeps its columns"
+            )
     return errs
 
 

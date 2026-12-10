@@ -54,7 +54,8 @@ checked by `tests/test_attributes_round_trip.sql`.
 > Attributes are for facts that only make sense on this phenotype's rows.
 
 Status phenotypes cannot declare attributes until stage F3. Within an id you may only add
-attributes: a new version keeps every earlier attribute with the same type.
+attributes: a new version keeps every earlier attribute with the same type and order, and adds new
+ones at the end.
 
 ## 🔬 Anatomy of a phenotype definition
 

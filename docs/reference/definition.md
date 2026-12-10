@@ -412,7 +412,8 @@ Each attribute has:
   subscriber.
 - `attributes.values` (optional, varchar only): the permitted values, each with its meaning. A
   generated test (`tests/generated/test_<model>__attribute_values.sql`) fails any row holding another
-  value.
+  value. Each value must be text: quote any YAML would read as a boolean or a number (`"yes"`,
+  `"no"`, `"on"`, `"1"`).
 
 | `data_type` value | Meaning |
 | --- | --- |
@@ -425,8 +426,9 @@ Each attribute has:
 
 Attributes are part of the approved content: the freeze covers each attribute's name, type and
 permitted values (not its description). Within an id, attributes are only ever added: a later
-version keeps every attribute of the earlier ones with the same type (R48). Removing or retyping one
-needs a new id. Example (`clinical.body_weight` v2, the stage F1 worked example):
+version keeps every attribute of the earlier ones with the same type, in the same order, and lists
+new ones after them (R48), so the phenotype's view keeps its columns. Removing, retyping or
+reordering one needs a new id. Example (`clinical.body_weight` v2, the stage F1 worked example):
 
 ```yaml
 attributes:
