@@ -62,6 +62,11 @@ fired.
   behind the period: the record that started it, the records that confirmed it, and same-day
   records that lost the tie. Ignored and not-reopened assertions are not in it.
 - Converged (`any_of`, `all_of`, `min_n`) and constellation rows: component data point keys.
+  `ref` names the component by id, without a version, and a data point keeps its key in every
+  version of its id (R57). To resolve a key, read the version the converging row's own definition
+  pins: the convergence's `components` (`{id, version}`), or the version a constellation `ref()`s.
+  That version is fixed for a given `definition_version` of the reader (stage E), so a key and the
+  reader's version always lead to one row.
 - v1 applies no source-based filtering to converged points (the IG decision on publication-based
   allocation is deferred).
 - Lineage is not exposed in the presented views in v0 ([known-gaps.md](known-gaps.md)).

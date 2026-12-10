@@ -254,6 +254,28 @@ def render_canonical(defs: list[Definition], type_: str, stream: str) -> str:
     )
 
 
+def render_key_tests() -> dict[str, str]:
+    """tests/generated/test_dp_canonical_<type>[_uat]__key_unique.sql: a row is identified by
+    `data_point_key` with `definition_version` (a point keeps its key across versions, so UAT, which
+    builds several versions of an id, holds it once per version). Production builds one released
+    version per id, so there the key alone is unique."""
+    out: dict[str, str] = {}
+    for t in BASE_TYPES:
+        for model, cols, why in (
+            (f"dp_canonical_{t}_uat", "data_point_key, definition_version", "the key within a version"),
+            (f"dp_canonical_{t}", "data_point_key", "the key alone (one released version per id)"),
+        ):
+            out[f"test_{model}__key_unique.sql"] = (
+                HEADER_SQL
+                + f"-- {model}: each row is identified by {why}.\n"
+                + f"select {cols}, count(*) as n\n"
+                + f"from {{{{ ref('{model}') }}}}\n"
+                + f"group by {cols}\n"
+                + "having count(*) > 1\n"
+            )
+    return out
+
+
 def render_attribute_tests(defs: list[Definition]) -> dict[str, str]:
     """tests/generated/test_<model>__attribute_values.sql for each phenotype version with an attribute
     that lists its permitted `values`: rows holding any other value fail."""
@@ -723,7 +745,7 @@ def render_all(root: Path) -> dict[Path, str]:
                 out[root / TESTS_GENERATED_DIR / f"test_{d.steps_model}__agrees.sql"] = test
         elif d.type == "convergence":
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
-    for name, text in render_attribute_tests(defs).items():
+    for name, text in {**render_key_tests(), **render_attribute_tests(defs)}.items():
         out[root / TESTS_GENERATED_DIR / name] = text
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
     out[root / "docs/status-groups.md"] = render_group_doc(groups)

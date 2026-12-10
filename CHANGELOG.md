@@ -22,6 +22,10 @@
   are refused; Snowflake packs with `object_construct_keep_null`, so a null attribute is a key on both
   platforms; values tests are generated only for attributes `validate` accepts; the phenotype page no
   longer mentions per-phenotype views (stage F2).
+  Row identity (R57): `data_point_key` with `definition_version` identifies a row; no second key.
+  Generated tests (`tests/generated/test_dp_canonical_*__key_unique.sql`) check the pair is unique in
+  every canonical table and the key alone in production. `docs/lineage.md` says how a component key
+  resolves through the reader's pinned version.
 - Accounting windows may be minutes, hours, days, weeks, months or years (R56): the accounting
   design now uses timestamps and half-open periods (`docs/design/accounting-periods.md`, built in F4).
 - Design adopted, not yet built (stage F): `docs/design/phenotype-views.md` (declared attributes
