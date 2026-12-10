@@ -1,102 +1,86 @@
-# Phenotype attributes and per-phenotype views
+# Phenotype attributes, per-phenotype views and latest data points
 
-**Status: proposal, not built.** Dec 10, 2026. Nothing here is in force. It amends a rule marked
-settled ("Column contracts are law", rule 2 in `CLAUDE.md`), so it needs the owner's decision
-(OQ57). The design choices that are still open are OQ58 to OQ60 in
-[open-questions.md](../open-questions.md).
+**Status: adopted (R45 to R52), not yet built.** Dec 10, 2026. Stage F builds it, one step per pull
+request ([build plan](#build-plan-stage-f)). Accounting as periods, which stage F also builds, has
+its own page: [accounting-periods.md](accounting-periods.md). Ideas set aside for later are in
+[future-opportunities.md](../future-opportunities.md).
 
 ## Why
 
 Feedback from Eddie (WNL ICB): a phenotype presented on its own often needs columns of its own.
 Here, every phenotype of a type has exactly the same columns, so it can't have any.
 
-Packing the extra columns into one `VARIANT` (JSON) column would keep the schema fixed, but analysts
-would have to unpack the JSON in every query and would get no column types or descriptions. The
-aim is:
+The aim is:
 
 1. **A minimum schema per phenotype.** Every phenotype still produces its type's contract, so
    anything that reads across phenotypes keeps working.
 2. **Typed extra columns,** declared and documented per phenotype.
 3. **A simple read.** An analyst reads one phenotype as one object with plain columns, like a WNL
-   `fct_person_*` model.
+   `fct_person_*` model, and gets each patient's history over time, not only the current value.
+4. **A latest view:** each current patient's latest data point per phenotype, from which the PMI
+   is built.
 
 ## The current pattern: one object per type
 
-Yes: today every phenotype of a type is collated into one canonical object, and one presented
-view, per type and stream. Requirements section 3 states it: "All definitions of one type are
-presented in a single table, distinguished by `data_point_id`." A convergence lands in the status
-objects. The deployed objects for each stream (`prod`, and `_uat` for the UAT stream) are:
+Today every phenotype of a type is collated into one canonical table and one presented view per
+type and stream. Requirements section 3 states it: "All definitions of one type are presented in a
+single table, distinguished by `data_point_id`." A convergence lands in the status objects. For each
+stream (`prod`, and `_uat` for the UAT stream):
 
 | Schema | Objects | Kind | Read by |
 | --- | --- | --- | --- |
 | `dp_work` | One table per phenotype version (its SQL model). A status phenotype in assertion mode emits assertions here | table | the engine only |
 | `dp_foundation` | Entitlement timeline, quality flags, registry, assurance, subscribers, opt-outs, use filter, value sets. Generated status steps and periods (`<model>__steps`, `<model>__periods`) and convergence models | table | the engine only |
-| `dp_canonical` | `dp_canonical_status`, `_measurement`, `_relational`, `_accounting`, `_constellation` (plus `_uat` copies). Each is a `union all` of every phenotype of that type in the stream, contract columns only, plus the registry columns (`definition_provenance`, `definition_owner`, ...) | table | the engine; LDS engineers |
+| `dp_canonical` | `dp_canonical_status`, `_measurement`, `_relational`, `_accounting`, `_constellation`: each a `union all` of every phenotype of that type, contract columns only, plus the registry columns (`definition_provenance`, `definition_owner`, ...). `dp_canonical_pmi_current` is an empty placeholder | table | the engine; LDS engineers |
 | `dp_presented`, `dp_presented_uat` | `dp_status`, `dp_measurement`, `dp_relational`, `dp_accounting`, `dp_constellation` | secure view | subscribers |
 
-The presented views each serve **every** subscriber: there is not one view per subscriber. The view
-works out who is asking when it is queried (`CURRENT_ACCOUNT()` on Snowflake, `var('dp_subscriber')`
-on DuckDB). It then applies entitlement, the visibility bound, hidden phenotypes, opt-outs, the use
+Each presented view serves **every** subscriber: there is no object per subscriber. The view works
+out who is asking when it is queried (`CURRENT_ACCOUNT()` on Snowflake, `var('dp_subscriber')` on
+DuckDB). It then applies entitlement, the visibility bound, hidden phenotypes, opt-outs, the use
 filter, departure closure and the key remap (`dp_present`, [presentation](../concepts/presentation.md)).
-To read one phenotype, an analyst filters a type's view: `where data_point_id = 'qof.diabetes.register'`.
+To read one phenotype, an analyst filters a type's view on `data_point_id`.
 
-```mermaid
-flowchart LR
-  subgraph dp_work
-    A[qof_diabetes_gp]
-    B[clinical_body_weight]
-    C[...one table per phenotype version]
-  end
-  subgraph dp_canonical
-    S[(dp_canonical_status)]
-    M[(dp_canonical_measurement)]
-  end
-  subgraph dp_presented
-    VS[[dp_status]]
-    VM[[dp_measurement]]
-  end
-  A --> S
-  C --> S
-  B --> M
-  S --> VS
-  M --> VM
-```
-
-This works well for reading across phenotypes ("every status a patient has on a date"). It is
-awkward for reading one phenotype, and it has no room for columns that only one phenotype has.
+This works well for reading across phenotypes. It has no room for columns that only one phenotype
+has, and no view of each patient's latest data points.
 
 ## What the WNL models show
 
-`wnl-icb-analytics/dbt-analytics` (public) has the models that analysts write today. Its extra
-columns fall into three groups, and each needs a different answer:
+`wnl-icb-analytics/dbt-analytics` (public; OGL v3 and MIT, Crown copyright) holds the models
+analysts write today. Their extra columns fall into three groups:
 
 | Kind | Examples (WNL model: columns) | Answer |
 | --- | --- | --- |
-| **Another phenotype in disguise** | `fct_person_diabetes_register`: `diabetes_type`, `age`. `int_bmi_all`: `bmi_category`. `int_blood_pressure_latest`: `is_hypertensive_range` | Keep it a phenotype of its own and **show it alongside** (below). Copying its logic into another phenotype's columns repeats the rule, and the two copies can disagree |
-| **An evidence summary** | Most registers: `earliest_diagnosis_date`, `latest_diagnosis_date`, `latest_resolved_date`, `all_*_concept_codes`, `all_*_concept_displays` | **Evidence summary columns** worked out by the engine from `lineage_evidence`, the same for every phenotype |
-| **Specific to the phenotype** | `int_bmi_all`: `bmi_source`, `requires_lower_bmi_thresholds`. `int_blood_pressure_latest`: `is_home_bp_event`, `is_abpm_bp_event`. `fct_person_ckd_register`: `was_downstaged` | **Declared attributes** |
+| **Another phenotype in disguise** | `fct_person_diabetes_register`: `diabetes_type`, `age`. `int_bmi_all`: `bmi_category`. `int_blood_pressure_latest`: `is_hypertensive_range` | Its own phenotype. Combining phenotypes into one view is a [future opportunity](../future-opportunities.md) |
+| **An evidence summary** | Most registers: `earliest_diagnosis_date`, `latest_diagnosis_date`, `latest_resolved_date`, `all_*_concept_codes` | Engine-made evidence summaries, after stage G (OQ60) |
+| **Specific to the phenotype** | `int_bmi_all`: `bmi_source`, `requires_lower_bmi_thresholds`. `int_blood_pressure_latest`: `is_home_bp_event`. `fct_person_ckd_register`: `was_downstaged` | **Declared attributes** (this page) |
 
-Only the last group needs new columns per phenotype. Without the other two mechanisms, most
-"custom" columns would be copies of logic that exists elsewhere.
+Many WNL models are also snapshots (`*_by_month`, `*_latest`). Here they become history (periods
+and events over time) plus `dp_latest`.
 
-Blood pressure also tests the measurement contract itself. Systolic and diastolic are one reading
-but two values. Today that is two measurement points sharing a date. A declared attribute
-(`paired_with`, the other point's key) or a measurement type that holds a pair (OQ60) would
-join them.
+## Every data point is an event over time
 
-## The proposal
+Each type presents history, not only the current value:
 
-### 1. The contract becomes the minimum
+| Type | Each row is | "On date D" means |
+| --- | --- | --- |
+| status | a period, `presumed_start` to `presumed_end` (null = open) | the period covering D |
+| measurement | one measurement at `measured_at` | the latest measurement on or before D |
+| relational | a relationship from `start_date` to `end_date` (null = open) | the relationship covering D |
+| accounting | a period over which a rolling count holds ([accounting-periods.md](accounting-periods.md)) | the period covering D; no row means zero |
+| constellation | a result from `valid_from` to `valid_to` | the row covering D |
 
-Every phenotype still emits its type's contract columns, first and in order. After them it may
-emit the columns it declares. The canonical tables are unchanged: they still `union all` the
-contract columns only. So everything that reads across phenotypes keeps working: convergence,
-constellations, `dp_as_of_date`, the per-type presented views and the PMI.
+## The design
 
-### 2. Declared attributes
+### 1. The contract becomes the minimum (R45)
 
-A phenotype lists its extra columns in `meta.dp.attributes`. The model emits them after the
-contract, in the declared order:
+Every phenotype still emits its type's contract columns, first and in order. After them it may emit
+the attributes it declares, and nothing else. Rule 2 in `CLAUDE.md` becomes: "Every phenotype
+produces its type's columns, first and in order, then only the attributes it declares."
+
+### 2. Declared attributes, typed where they are written (R46)
+
+A phenotype lists its attributes in `meta.dp.attributes`, and its SQL emits them as plain typed
+columns after the contract:
 
 ```yaml
 meta:
@@ -115,188 +99,196 @@ meta:
         description: "True for ethnic groups for which NICE sets lower BMI thresholds."
 ```
 
-`dpengine validate` and the enforced dbt contract check them, as they check the contract today:
+`dpengine validate` and the enforced dbt contract on the phenotype's model check them:
 
 - portable types only (those `contracts.yml` uses);
 - no name may clash with a contract or registry column;
 - boolean names start `is_` or `has_`;
-- each `values` entry is explained, as reference pages require of every fixed value. A dbt test
-  checks the column holds only those values;
-- no free text and no identifiers of people or staff. A reviewer checks this; `validate` refuses
-  names ending `_name`, `_text` or `_notes`;
+- each `values` entry is explained, and a generated test checks the column holds only those;
+- no free text and no identifiers of people or staff: `validate` refuses names ending `_name`,
+  `_text` or `_notes`, and reviewers check the rest;
 - the guards are unchanged: the model is still a single select.
 
-The attributes are part of the version: the freeze hash covers them (stage E). Adding, removing or
-retyping one needs a new version. The generated phenotype page (`docs/phenotypes/<id>.md`) and
-`export-record` list them with their descriptions.
+The attributes are part of the version, so the freeze hash covers them (stage E). Within an id,
+attributes may only be added: removing or retyping one needs a new id (R48). The phenotype page and
+`export-record` list them.
 
-### 3. Evidence summary columns
+A convergence is generated, so it declares none. A constellation is an authored select and may.
 
-Every phenotype's view gets the same small set of columns, worked out by the engine from
-`lineage_evidence` and the source records it names, so no author writes them. Proposed (OQ60):
+### 3. Stored in one VARIANT column in canonical (R46)
 
-| Column | Meaning |
-| --- | --- |
-| `evidence_count` | Number of source records behind the row |
-| `evidence_first_date`, `evidence_last_date` | Earliest and latest clinical date among them |
-| `evidence_codes` | The distinct codes, in a stable order |
+The engine packs the declared attributes into one `attributes` column when it generates the
+canonical union: `VARIANT` on Snowflake, `JSON` on DuckDB, null for a phenotype with none. The
+canonical tables keep one shape per type, and a new phenotype never changes their columns.
 
-These replace most of WNL's `earliest_*`, `latest_*` and `all_*_concept_codes` columns. Code
-displays come from the value set seeds, which already hold them.
+Attributes travel inside the row, so presentation applies to them as it does to the rest of the
+row: there is no second path to data. A `dp_attr()` macro reads an attribute with its declared type
+on either platform (rule 9).
 
-### 4. Shown alongside, not copied
+**Performance.** The canonical tables are written sorted by `data_point_id`, then `entity_key`.
+Snowflake then keeps each micro-partition to few phenotypes. That gives two benefits:
 
-A phenotype may name others to show alongside it in its view:
+- a per-phenotype read skips the other phenotypes' partitions;
+- the VARIANT's keys are consistent within a partition, so Snowflake stores them as typed
+  sub-columns instead of parsing JSON.
 
-```yaml
-present_with:
-  - {id: qof.diabetes.type, version: 1, as: diabetes_type}
-```
+With full recompute, sorting on insert gives this without automatic clustering. A null VARIANT
+costs almost nothing. Both points are to be confirmed on Snowflake by a check script, assumed to
+hold until then.
 
-For a status, the view joins the named phenotype's value for the same patient, on the date the
-reader asks about (`dp_as_of_date`, or today). For other types, it joins on the date of the row. The
-column is `as`. The pin works as `inputs` does, so the freeze covers it.
+### 4. Attributes on status periods (R47)
 
-The shown-alongside phenotype keeps its own presentation rules. If the subscriber opted out of it,
-or the use filter hides it, the column is null.
+A status phenotype in assertion mode emits assertions, and the engine builds periods from them.
+Each attribute says which assertion its value comes from:
 
-### 5. One view per phenotype
+| `take` | Value from | Shown to a subscriber whose view closes the period at departure |
+| --- | --- | --- |
+| `start` (default) | the assertion that started the period | as is |
+| `end` | the assertion that ended the period. Null if the engine ended it (expiry, death) or it is open | null |
 
-`dpengine generate` writes one more secure view per visible phenotype, per stream, in the presented
-schema, named after the phenotype id (`qof.diabetes.register` becomes `dp_qof_diabetes_register`).
-It shows, in this order:
+An analyst can also join to the next period for its starting assertion's attributes. `end` covers
+a period with no next period, such as a resolution with nothing after it. Status phenotypes that
+emit periods directly carry their attributes as they are.
 
-1. the presented columns of its type, as in the per-type view;
-2. its declared attributes, joined on `data_point_key` from the phenotype's model;
-3. the evidence summary;
-4. the shown-alongside columns.
+Any date or timestamp attribute later than the subscriber's closure date is shown as null. A
+status attribute must describe the period's own evidence; reviewers check this, because the engine
+can only check dates.
 
-It is built by `dp_present`, so the same steps apply in the same order (entitlement, visibility
-bound, hidden, opt-outs, use filter, departure closure, key remap), and it adds no new path to data.
-`lineage_evidence` and the canonical `entity_key` stay unpresented, as today.
+The resolved period's `derivation` follows the same rule: it is that of the assertion that started
+the period (R52, resolving OQ56).
+
+A third option, `latest` (the latest confirming assertion, taken on or before each subscriber's
+closure date), is a [future opportunity](../future-opportunities.md).
+
+### 5. Per-phenotype views (R48)
+
+`dpengine generate` writes a secure view for each phenotype that declares attributes, and for any
+other phenotype that sets `present.own_view: true`. Hidden phenotypes get none.
+
+- **Where:** in the `dp_phenotypes` schema (`dp_phenotypes_uat` for the UAT stream), so the
+  per-type schema stays short and one schema-level grant covers them.
+- **Name:** the phenotype id with dots as underscores, without a version (`dp_clinical_bmi`). It
+  shows the released version (the UAT version in the UAT schema). Because attributes are only ever
+  added within an id, a release never removes a column.
+- **Columns:** the presented columns of its type, then each declared attribute as a typed column.
+- **How:** through `dp_present`, with the phenotype filter inside the view's own definition.
+  Snowflake disables some optimisations in secure views, so a view stacked on `dp_status` with an
+  outer `where data_point_id = ...` might scan the whole status table. A check script confirms the
+  pushdown; it is assumed to hold until then.
 
 ```mermaid
 flowchart LR
   subgraph dp_work
-    A[clinical_bmi<br/>contract + attributes]
+    A[clinical_bmi<br/>contract + typed attributes]
   end
   subgraph dp_canonical
-    M[(dp_canonical_measurement<br/>contract only)]
+    M[(dp_canonical_measurement<br/>contract + attributes VARIANT)]
   end
   subgraph dp_presented
     VM[[dp_measurement<br/>every measurement]]
-    VB[[dp_clinical_bmi<br/>one phenotype, all its columns]]
   end
-  A -->|contract columns| M
-  M --> VM
-  M -->|rows of clinical.bmi| VB
-  A -->|attributes, on data_point_key| VB
+  subgraph dp_phenotypes
+    VB[[dp_clinical_bmi<br/>one phenotype, typed columns]]
+  end
+  A -->|engine packs attributes| M
+  M -->|dp_present| VM
+  M -->|dp_present, this phenotype only, unpacked| VB
 ```
 
 What the analyst reads:
 
 ```sql
-select entity_key, measured_at, std_value, bmi_source, requires_lower_bmi_thresholds,
-       evidence_codes
-from dp_presented.dp_clinical_bmi
+select entity_key, measured_at, std_value, bmi_source, requires_lower_bmi_thresholds
+from dp_phenotypes.dp_clinical_bmi
 ```
+
+The per-type views keep their columns and gain `attributes` (the VARIANT), for anyone reading
+across phenotypes.
+
+### 6. Latest data points: `dp_latest` (R49, R50)
+
+A presented secure view with one row per **current patient** per phenotype: the latest data point,
+with its attributes. It is an SCD1-style view over the history views.
+
+**Current patient:** in the subscriber's sphere today and not deceased. A patient who has left
+drops out, so the canonical "latest" row is exactly what the subscriber would see, and there is no
+work per subscriber. A subscriber that needs a departed patient's last value reads the history
+views. Excluding deceased patients is a deliberate choice to revisit
+([future opportunities](../future-opportunities.md)).
+
+**Latest, by type (R50):**
+
+| Type | Latest row |
+| --- | --- |
+| status | The latest period, open or ended, so a resolved register entry shows with its end date |
+| measurement | The latest `measured_at` (then `recorded_at`, then `data_point_key`) |
+| accounting | The period covering today; none if there isn't one (a count of zero) |
+| relational | The latest of each `relationship_type` |
+| constellation | The latest row |
+
+**How:** a canonical table, `dp_canonical_latest`, rebuilt each run, holds the latest row per
+patient and phenotype. `dp_latest` presents it through `dp_present`, restricted to current patients.
+No departure closure applies, because no current patient has departed. It holds the contract's
+common columns, a short `value` summary per type, and `attributes`. Per-phenotype latest views
+are not proposed. A phenotype's own view filtered to the latest row gives the same answer.
+
+Erroneously future-dated evidence would make "latest" wrong here first. Guarding against it is a
+platform-wide [future opportunity](../future-opportunities.md).
+
+### 7. The PMI is built from `dp_latest` (R51)
+
+The PMI is one row per current patient, with a column for each promoted phenotype (`pmi.promote`),
+and the attributes each phenotype's `pmi` setting names. It is built only from
+`dp_canonical_latest`, and presented per subscriber like `dp_latest`. This closes known gaps 6 (the
+PMI is not presented) and 20 (it picks the latest open period per definition). Who approves a
+promotion is still OQ7.
 
 ## How the deployed objects change
 
-| Schema | Today | Proposed |
+| Schema | Today | After stage F |
 | --- | --- | --- |
-| `dp_work` | One table per phenotype version, contract columns only | The same tables, with the declared attributes after the contract. A status phenotype in assertion mode carries them through `__steps` and `__periods` (see "Status phenotypes" below) |
-| `dp_foundation` | As above | Adds `dp_evidence_summary` (one row per `data_point_key`), built from `lineage_evidence` |
-| `dp_canonical` | One table per type and stream, contract columns | **Unchanged** |
-| `dp_presented`, `_uat` | Five secure views per stream, one per type | The five per-type views, unchanged, **plus one secure view per visible phenotype per stream**. Hidden components get none, as they are never presented |
+| `dp_work` | One table per phenotype version | The same, with declared attributes after the contract. Accounting phenotypes emit events ([accounting-periods.md](accounting-periods.md)) |
+| `dp_foundation` | Engine tables, status steps and periods | Status steps and periods carry `attributes`. Adds accounting periods (`<model>__periods`) |
+| `dp_canonical` | One table per type, contract columns; empty PMI placeholder | One table per type, contract columns plus `attributes`, sorted by `data_point_id`. Adds `dp_canonical_latest`. The PMI table is built from it |
+| `dp_presented`, `_uat` | Five secure views, one per type | The five, each with `attributes`; plus `dp_latest` and `dp_pmi` |
+| `dp_phenotypes`, `_uat` | none | One secure view per phenotype that declares attributes or opts in |
 
-The counts are for each stream. There is still no object per subscriber, because each view works
-out its subscriber at query time. Today's repository would go from 5 views to about 34 in
-production, because all 29 released phenotypes are visible. At London scale it would be several hundred, which is a Snowflake grant and naming question
-rather than a cost one: views hold no data. Schema-level future grants cover the new views
-without a grant per view.
-
-Two kinds of object stay deliberately per type. The canonical tables stay per type because the
-engine (convergence, constellations, presentation, the PMI) reads across phenotypes. The per-type
-views stay because a subscriber asking "every status a patient has" should not need to union
-hundreds of views.
-
-## Problems this must solve
-
-**Status phenotypes in assertion mode.** The model emits assertions, and the engine turns them
-into periods. A period may rest on many assertions, so an attribute needs a rule for which
-assertion's value the period takes:
-
-- `start`: the assertion that started the period. It never shows anything later than the start,
-  so departure closure can't leak it.
-- `latest`: the latest assertion in the period. This is what WNL's `latest_*` columns mean, but a
-  subscriber's view closes the period at departure, so the value has to be the latest on or before
-  that subscriber's closure date. `dp_present` would work it out from the steps per subscriber.
-  That costs more, but the alternative is showing evidence from after the patient left.
-
-The proposal is `start` only to begin with, with `latest` later if analysts need it (OQ58). OQ56
-asks the same question about `derivation` and should be decided with it. Phenotypes that emit
-periods directly, and every other type, have no such problem: an attribute describes its own row.
-
-**Departure closure and dates.** A status period closed at departure must not show a later date
-in any column. The engine knows which attributes are dates (`data_type`). It shows any date or
-timestamp attribute later than the subscriber's closure date as null, and caps the evidence
-summary at that date. A non-date attribute can't be checked this way, so the authoring guide
-requires a status attribute to describe the period's own evidence. Reviewers check it.
-
-**Versions and the view's columns.** A view is named after the id, not the version, and shows the
-released version, as the per-type views do. When a new version with different attributes is
-released, the view's columns change on that release. That is a breaking change for anyone reading
-the view (OQ59). Options:
-
-- name views by version (`dp_clinical_bmi_v2`), so they never change underneath a reader, but
-  every reader must move at each release;
-- keep the id name and record attribute changes in the CHANGELOG and the catalogue as breaking;
-- keep the id name and allow only added attributes within an id; a removed or retyped attribute
-  needs a new id.
-
-The proposal is the third: it matches how the contract itself changes.
-
-**Convergence and constellations.** A convergence is generated, so no author writes SQL that
-could emit attributes. It gets the evidence summary and `present_with`, but no declared attributes
-to begin with. A constellation is an authored select, so it may declare attributes like any other
-type.
-
-**The PMI.** Requirements item 13 lets a manifest say which attributes of a point are promoted to
-the PMI. Declared attributes would become promotable too. The PMI is not built (`dp_canonical_pmi_current`
-is empty), so this only needs noting.
+There is still no object per subscriber. Views hold no data; one schema-level future grant per
+schema covers new views.
 
 ## What it changes in the rules
 
-| Rule or decision | Today | Proposed |
+| Rule or decision | Today | After stage F |
 | --- | --- | --- |
-| `CLAUDE.md` rule 2, "Column contracts are law" | Every definition produces exactly its type's columns | Every phenotype produces its type's columns, first and in order. It may add declared attributes, which only its own view shows |
-| `docs/principles.md`, contracts row | "exactly its type's columns" | "its type's columns, then only the attributes it declares" |
-| Requirements section 3 | "All definitions of one type are presented in a single table" | Unchanged, plus one view per phenotype |
-| Requirements item 13 (PMI) | Promotes "attributes" of a point | Declared attributes may be promoted |
+| `CLAUDE.md` rule 2, "Column contracts are law" | Every definition produces exactly its type's columns | Every phenotype produces its type's columns, first and in order, then only the attributes it declares (R45) |
+| `docs/principles.md`, contracts row | "exactly its type's columns" | As rule 2 |
+| Requirements section 3 | All definitions of one type in a single table | Unchanged, plus per-phenotype views and `dp_latest` |
+| Requirements, PMI | Current-only wide table, attributes promoted | Built only from `dp_latest`, current patients only (R49, R51) |
+| Requirements section 15, accounting window anchor | Open | Rolling windows, as periods (R53, [accounting-periods.md](accounting-periods.md)) |
 
-## Build plan, if adopted
+## Build plan: stage F
 
-Each step brings its tests first, a worked example with expected results, the reference pages
-and a CHANGELOG entry, as the OLAF stages did.
+Each step is its own pull request. Each brings its tests first, a worked example with expected
+results, the reference and concept pages, and a CHANGELOG entry, and passes `make ci` and
+`make scope`.
 
-1. **Declared attributes and per-phenotype views** for the types that emit their own rows
-   (measurement, relational, accounting, constellation, and status phenotypes that emit periods).
-   Worked example: `clinical.body_weight` declares `is_converted_from_imperial` (p4's 176 lb, 79.83
-   kg). NEL's `dp_clinical_body_weight` shows it, and departure closure applies to it as to the
-   per-type view.
-2. **Evidence summaries** in every per-phenotype view. Worked example: the diabetes register's
-   first and last evidence dates and codes for p2.
-3. **`present_with`.** Worked example: the diabetes register showing a diabetes type phenotype.
-   This needs a `qof.diabetes.type` status, which doesn't exist yet.
-4. **Attributes on status phenotypes in assertion mode,** once OQ58 is decided.
+| Step | What | Worked example | Breaking? |
+| --- | --- | --- | --- |
+| **F1** | `meta.dp.attributes`; validation; generated value tests; `attributes` packed in canonical; `dp_attr()`; canonical tables sorted by `data_point_id` | `clinical.body_weight` declares `is_converted_from_imperial` (p4's 176 lb) | Adds a canonical column |
+| **F2** | `dp_phenotypes` views, through `dp_present`; `present.own_view`; Snowflake check script for filter pushdown and VARIANT sub-columns | NEL's `dp_clinical_body_weight`, departure closure included | No |
+| **F3** | Status attributes through steps and periods, `take: start \| end`; closure rules; `derivation` from the starting assertion (R52) | A status phenotype with a start and an end attribute, and a patient who departs | Resolved `derivation` may change |
+| **F4** | Accounting as periods ([accounting-periods.md](accounting-periods.md)) | `urgent_care.ae_attendances_12m` | **Yes**: accounting contract and authoring |
+| **F5** | `dp_canonical_latest`, `dp_latest`, the PMI from it | p2: in SEL's `dp_latest`, absent from NEL's (departed) | The PMI's shape (empty today) |
 
-## Not proposed
+## After stage F: stage G (its own branch)
 
-- A `VARIANT` attributes column on the canonical tables. It keeps one shape but loses types,
-  descriptions and the simple read. It remains an option for a later "all attributes of every
-  phenotype" view if one is wanted.
-- One view per subscriber. The views already work out their subscriber at query time, and that
-  stays.
-- Extra columns on the canonical tables. A wide, mostly empty canonical table would make every
-  reader across phenotypes pay for columns they don't use.
+Stage G starts on its own branch, from the end of stage F or once stage F is merged:
+
+- an assessment of WNL's models: which become phenotypes here, and of which type;
+- source definitions for OLIDS and the commissioning datasets (SUS APC, SUS OP, ECDS) taken from
+  WNL's repository.
+
+WNL's sources are LDS's own outputs: the `Data_Store...` databases that LDS's current
+Synapse-to-Snowflake service fills, which `lds.data-ingestion` will replace. Their object and column
+names are therefore ours. If WNL models over an intermediate layer of its own, that is a second
+pass.

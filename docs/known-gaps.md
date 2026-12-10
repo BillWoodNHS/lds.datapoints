@@ -116,5 +116,5 @@ asks whether such a mismatch should fail CI on main.
 - `derivation` and `result_kind` are free text to the build: neither `validate` nor the column
   contract checks their values against the lists in [reference/columns.md](reference/columns.md).
 - Resolved status periods (`mode: assertions`, pooled convergences) get `derivation` from the engine
-  (`observed`, or `converged` for a convergence), so an author's `inferred` on an assertion is lost
-  (OQ56).
+  (`observed`, or `converged` for a convergence), so an author's `inferred` on an assertion is lost.
+  Decided (R52): a period takes the derivation of the assertion that started it; built in stage F3.

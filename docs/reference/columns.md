@@ -24,7 +24,7 @@ the list into the YAML for you; never change it. A convergence produces the stat
 | Value | Meaning | Who sets it |
 | --- | --- | --- |
 | `observed` | Recorded directly in the source: a diagnosis code, a measured weight. | The author, for most rows. The engine writes it on every period it resolves from assertions. |
-| `inferred` | Implied by other evidence: a pregnancy implied by a birth record, backdated from gestation. | The author. (Assertions marked `inferred` lose the mark when the engine resolves them: OQ56.) |
+| `inferred` | Implied by other evidence: a pregnancy implied by a birth record, backdated from gestation. | The author. (Assertions marked `inferred` lose the mark when the engine resolves them, until stage F3 carries the starting assertion's derivation: R52.) |
 | `induced` | Calculated from other measures: BMI from height and weight. | The author. |
 | `converged` | Combined across sources by a convergence. | The engine, on every convergence row. |
 
