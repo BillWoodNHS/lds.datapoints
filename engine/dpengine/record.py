@@ -1,7 +1,7 @@
 """OLAF minimum record (docs/design/olaf-alignment.md, section 7; OLAF 1, section 9).
 
 Every phenotype version carries the fields `governance/platform.yml` `minimum_record` requires at its
-assurance level (its best current approval; 1 without one). `definition_authority` names the
+assurance level (its best recorded approval; 1 without one). `definition_authority` names the
 organisation responsible for the definition, defaulting to the owner; the provenance its kind
 implies (`definition_levels`) must match the phenotype's. `citations` record published sources.
 

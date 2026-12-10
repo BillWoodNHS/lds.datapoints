@@ -177,7 +177,8 @@ version is built, and that the list equals the SQL's `ref()`s.
 ### `terminology`
 
 The value sets the SQL reads with `{{ dp_value_set('<id>') }}`, each pinned to a version: a list of
-`{value_set: <id>, version: "<v>"}`. Both keys required; the version is a string. Validation checks
+`{value_set: <id>, version: "<v>"}`. Both keys required: `value_set` is the value set's id, `version`
+the pinned version, a string. Validation checks
 that the pins equal the calls, that each version exists and that this owner may use the value set.
 The codes of each pinned version are part of the approved content. See [value sets](value-set.md).
 
@@ -223,8 +224,8 @@ Who builds the periods. Optional; default `periods`.
 ### `status.ended_by`
 
 Other status phenotypes whose start ends this one: "a CKD resolved record ends CKD". Optional;
-`mode: assertions` only. Each entry is `{id, version, reason}`; all three are needed (`version` pins
-the ender, like an input). An LDS-owned phenotype may list only LDS-owned enders; a partner
+`mode: assertions` only. Each entry is `{id, version, reason}`: `id` is the ending phenotype,
+`version` pins it, like an input, and `reason` is one of the values below. An LDS-owned phenotype may list only LDS-owned enders; a partner
 organisation's may list LDS-owned ones or its own. The period ends **on** the date the ender starts.
 
 | `reason` value | Meaning | Effect |
@@ -300,7 +301,7 @@ Required for convergences: which components, and the rule that combines them.
 ### `converge.components`
 
 The per-source phenotypes it combines, each `{id, version}` plus, for `rule: pooled`, an optional
-`can_reopen`. Required. `version` pins the component (part of the approved content). **Order
+`can_reopen`. Required. `id` is the component phenotype; `version` pins the component (part of the approved content). **Order
 matters for `pooled`:** the list is the rank, so on the same day the first-listed source wins.
 
 `can_reopen` (`pooled` only; default `true`):
@@ -349,17 +350,42 @@ For `rule: pooled`: which date starts a period that several sources evidence. Op
 | `earliest` | The first evidence starts it. | The usual reading: the status began when it was first recorded anywhere. |
 | `highest_rank` | The best-ranked source that has evidence gives the start date. Terminal groups only. | For the date of death: a hospital record often arrives first, but the civil registration is authoritative, so its date wins when it arrives, and the period's date moves on the next full build. |
 
-### `converge.ended_by`, `converge.end_precedence`, `converge.expiry`
+### `converge.ended_by`
 
-For `rule: pooled`: the same settings as `status.ended_by`, `status.end_precedence` and
-`status.expiry`, for the pooled status. The `reason` values of `ended_by`, the end reasons of
-`end_precedence` and the `from` values of `expiry` mean what they mean there.
+For `rule: pooled`: other status phenotypes whose start ends the pooled status, exactly as
+[`status.ended_by`](#statusended_by). Each entry is `{id, version, reason}`: `id` is the ending
+phenotype, `version` pins it, `reason` is one of:
 
-| Setting | Fixed values |
+| `reason` value | Meaning | Effect |
+| --- | --- | --- |
+| `terminating_clinical_event` | A clinician-led event ended it. | The ended period gets this `end_reason`. |
+| `terminating_non_clinical_event` | A life event or accident ended it. | The ended period gets this `end_reason`. |
+
+### `converge.end_precedence`
+
+For `rule: pooled`: the order of end reasons when several end events fall on one date, exactly as
+[`status.end_precedence`](#statusend_precedence), where the effect is described.
+
+| Value | Meaning |
 | --- | --- |
-| `ended_by` `reason` | `terminating_clinical_event`, `terminating_non_clinical_event` |
-| `end_precedence` | `entity_terminated`, `terminating_clinical_event`, `terminating_non_clinical_event`, `progression`, `regression`, `contested_or_countermanded`, `expiry` |
-| `expiry` `from` | `start`, `last_evidence` |
+| `entity_terminated` | The patient died. |
+| `terminating_clinical_event` | A terminal value, or a clinical `ended_by` point started. |
+| `terminating_non_clinical_event` | A non-clinical `ended_by` point started. |
+| `progression` | A move up an ordered group. |
+| `regression` | A move down an ordered group. |
+| `contested_or_countermanded` | A different value in an unordered group. |
+| `expiry` | The period's time ran out. |
+
+### `converge.expiry`
+
+For `rule: pooled`: how long the pooled status lasts with no ending evidence, exactly as
+[`status.expiry`](#statusexpiry): `null`, or `{days, from}` with `days` a whole number of days and
+`from` one of:
+
+| `from` value | Meaning | Effect |
+| --- | --- | --- |
+| `start` | A fixed duration from onset. | More evidence does not extend it. |
+| `last_evidence` | True while it keeps being recorded. | Every new record, from any source, restarts the clock. |
 
 ## 📅 Columns that name dates
 

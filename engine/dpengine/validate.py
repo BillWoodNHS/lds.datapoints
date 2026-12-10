@@ -470,10 +470,15 @@ def _check_governance(root: Path, by_id: dict[str, list[Definition]]) -> list[st
     errs: list[str] = []
     subs = {s["id"] for s in load_subscribers(root)}
     for yml in sorted((root / "governance" / "subscriptions").glob("*.yml")):
-        named = (yaml.safe_load(yml.read_text()) or {}).get("subscriber", yml.stem)
-        if (
-            named != yml.stem
-        ):  # CODEOWNERS protects the file by its name, so it speaks only for that subscriber
+        doc = yaml.safe_load(yml.read_text()) or {}
+        if not isinstance(doc, dict):
+            errs.append(
+                f"governance/subscriptions/{yml.name}: must be a mapping with `subscriber` and `exclude`"
+            )
+            continue
+        # CODEOWNERS protects the file by its name, so it speaks only for that subscriber
+        named = doc.get("subscriber", yml.stem)
+        if named != yml.stem:
             errs.append(f"governance/subscriptions/{yml.name}: subscriber '{named}' must be '{yml.stem}'")
     for sub, excluded in load_subscriptions(root).items():
         if subs and sub not in subs:

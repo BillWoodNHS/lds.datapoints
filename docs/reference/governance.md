@@ -62,7 +62,8 @@ The ICB the organisation sits in (GSTT: `sel`). Optional; descriptive.
 
 ### `organisations.codes`
 
-At least one external code, each `{system, code}`. Required. Nothing reads the codes yet (OQ47).
+At least one external code, each `{system, code}`: `system` from the table below, `code` the
+code in that system. Required. Nothing reads the codes yet (OQ47).
 
 | `system` value | Meaning |
 | --- | --- |
@@ -275,7 +276,11 @@ Why, when (`'YYYY-MM-DD'`) and a reference to the decision.
 
 ### `amendments.decided_by`
 
-Who decided. Always `lds`: LDS decides an amendment (R42).
+Who decided. One value only (R42):
+
+| Value | Meaning |
+| --- | --- |
+| `lds` | LDS decides an amendment, with every approving authority agreeing it (`agreed_by`). |
 
 ### `amendments.agreed_by`
 
@@ -321,7 +326,9 @@ effect can be reviewed first (stage C3, OQ50).
 ### `minimum_record`
 
 The fields a phenotype's record must fill at each assurance level, cumulative (level 3 needs levels 1
-and 2 as well): keys `1` to `4`, each a list of `meta.dp` field names. The level is the phenotype
+and 2 as well): keys `1` to `4`, each a list of `meta.dp` field names. Today `1` needs `name` and
+`purpose`; `2` adds `intended_users`, `coverage` and `contact_role`; `3` adds `limitations`,
+`effective_from` and `review_by`; `4` adds nothing more. The level is the phenotype
 version's best approval (level 1 without one). See the
 [definition reference](definition.md#-the-minimum-record-olaf-1-section-9).
 

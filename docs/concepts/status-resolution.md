@@ -21,22 +21,30 @@ and [status group reference](../reference/status-group.md). The design record is
 flowchart TD
   A[Next assertion for this patient, in date order] --> D{Breaks a platform rule?<br/>no_date, unknown_value,<br/>after_death, dated_after_load}
   D -- yes --> X1[Ignore, flag the rule]
-  D -- no --> O{Is a period open?}
-  O -- no --> R{Has an earlier period ended,<br/>and is this source can_reopen: false?}
-  R -- yes --> X2[Do not reopen: not_reopened, not flagged]
-  R -- no --> S[Start a period on this date]
-  O -- yes --> SV{Same value as the open period?}
-  SV -- yes --> C[Confirm: add to lineage, restart a last_evidence clock]
-  SV -- no --> T{A transition rule for this change?}
-  T -- remap --> M[Read it as the rule's value, flag remap]
+  D -- no --> P{Compared with the last applied value,<br/>even if its period has ended}
+  P -- same value, or none yet --> K[Accept]
+  P -- a listed transition --> T{Its action}
+  T -- remap --> M[Accept as the rule's value, flag remap]
   T -- ignore --> X3[Ignore, flag ignore]
-  T -- accept --> CH[Change of value, flag accept]
-  T -- none --> MR{Ordered group: fall of max_regression<br/>steps or more within within_days?}
+  T -- accept --> K2[Accept, flag accept]
+  P -- not listed --> MR{Ordered group, a period open, and a fall of<br/>max_regression steps or more within<br/>within_days of its last evidence?}
   MR -- yes --> X4[Ignore, flag max_regression]
   MR -- no --> U{unlisted}
-  U -- accept --> CH2[Change of value]
+  U -- accept --> K
   U -- ignore --> X5[Ignore, flag unlisted_transition]
+  K --> O{Is a period open?}
+  M --> O
+  K2 --> O
+  O -- yes, same value --> C[Confirm: add to lineage, restart a last_evidence clock]
+  O -- yes, another value --> CH[Change of value: end the old period, start a new one]
+  O -- no --> R{Has the patient history in this point,<br/>and is this source can_reopen: false?}
+  R -- yes --> X2[Do not reopen: not_reopened, not flagged]
+  R -- no --> S[Start a period on this date]
 ```
+
+The group's rules compare each record with the last value applied, whether or not its period is
+still open: once a period has ended (by expiry, say), a record that a transition rule remaps or
+ignores after that value is still remapped or ignored. Only `max_regression` needs an open period.
 
 A change of value ends the old period **the day before** the new one starts, with
 `progression` or `regression` in an ordered group and `contested_or_countermanded` otherwise.

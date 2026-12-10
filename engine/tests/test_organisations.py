@@ -221,3 +221,10 @@ def test_a_subscription_file_speaks_only_for_its_own_subscriber(project):
         "subscriber: sel\nexclude:\n  - qof.diabetes.register\n"
     )
     errors_with(project, "governance/subscriptions/nel.yml: subscriber 'sel' must be 'nel'")
+
+
+def test_a_subscription_file_that_is_not_a_mapping_is_an_error_not_a_crash(project):
+    (project / "governance/subscriptions/nel.yml").write_text("- qof.diabetes.gp\n")
+    errors_with(
+        project, "governance/subscriptions/nel.yml: must be a mapping with `subscriber` and `exclude`"
+    )

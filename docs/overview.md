@@ -130,9 +130,11 @@ records (`s1`, `s3`; `o2`; `c2`). See [lineage.md](lineage.md).
 - **SEL** sees the same row, open, because p2 is still in SEL's sphere. SEL sees the history from
   2019, too: a subscriber sees a patient's points up to the end of its relationship, not only
   from its start.
-- **GSTT** receives SEL's cut, so it sees what SEL sees.
+- **GSTT** receives SEL's cut: the same patients, up to the same dates. Its opt-outs are its own
+  file, so it does not inherit SEL's.
 - SEL has **opted out** of `qof.diabetes.gp` (and of NEL's `nel.segmentation.diabetes_frequent_ae`),
   so those rows are missing from its views; the register, which uses the GP component, stays.
+  GSTT has no opt-outs, so it still sees `qof.diabetes.gp`.
 - All subscribers share the key set `london`, so p2 has the same pseudonymised key in each view.
 
 ## 👉 Where to go next

@@ -601,7 +601,7 @@ USE_FILTER_COLUMNS = [
 
 
 def render_use_filter(root: Path, defs: list[Definition] | None = None, state=None) -> str:
-    """Per subscriber that lists `uses`: each phenotype version with a current approval for one of
+    """Per subscriber that lists `uses`: each phenotype version with a recorded approval for one of
     them, at the level the use needs (governance/platform.yml approved_uses), by an authority whose
     scope covers the subscriber (London, or its own organisation). dp_present keeps only these rows
     for a subscriber whose `is_filtered_by_use` is true (filter_presented_by_use enabled)."""

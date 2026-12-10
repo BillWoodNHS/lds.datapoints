@@ -2,7 +2,7 @@
 section 6).
 
 A subscriber's `uses` (governance/subscribers.yml) are the approved uses its data sharing agreement
-permits. `dp_use_filter` lists, per subscriber, the phenotype versions with a current approval for
+permits. `dp_use_filter` lists, per subscriber, the phenotype versions with a recorded approval for
 one of those uses at the level the use needs, by an authority whose scope covers the subscriber
 (London, or the subscriber's own organisation). Presented views apply it only when
 `filter_presented_by_use` is enabled in governance/platform.yml (off to begin with) and the

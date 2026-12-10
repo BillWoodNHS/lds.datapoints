@@ -62,11 +62,13 @@ def _covered(page: Path, path: str, values: list = ()) -> list[str]:
     else:
         return [f"{page.name}: no section for `{path}`"]
     problems = []
-    if n < len(parts) and not re.search(rf"\b{re.escape(parts[-1])}\b", text):
+    prose = re.sub(r"```.*?```", "", text, flags=re.S)  # an example block explains nothing
+    if n < len(parts) and not re.search(rf"`(?:[\w.]*\.)?{re.escape(parts[-1])}`", prose):
         problems.append(f"{page.name}: `{path}` is not described under `{key}`")
     for v in values:
-        if f"`{v}`" not in text and f"`{str(v).lower()}`" not in text:
-            problems.append(f"{page.name}: the value `{v}` of `{path}` is not explained under `{key}`")
+        names = {f"`{v}`", f"`{str(v).lower()}`"}
+        if not any(re.search(rf"^\|\s*{re.escape(x)}\s*\|", prose, flags=re.M) for x in names):
+            problems.append(f"{page.name}: the value `{v}` of `{path}` has no row in a table under `{key}`")
     return problems
 
 
@@ -75,9 +77,17 @@ def schema_paths(schema: dict, prefix: str = "") -> list[tuple[str, list]]:
     """(dotted path, fixed values) of every property in a JSON Schema, lists flattened."""
     out: list[tuple[str, list]] = []
 
+    def resolve(ref: str) -> dict:
+        node = schema
+        for part in ref.removeprefix("#/").split("/"):
+            node = node[part]
+        return node
+
     def walk(s, path):
         if not isinstance(s, dict):
             return
+        if "$ref" in s:
+            walk(resolve(s["$ref"]), path)
         values = list(s.get("enum") or []) + ([s["const"]] if "const" in s else [])
         if values and path:
             out.append((path, values))
@@ -85,6 +95,8 @@ def schema_paths(schema: dict, prefix: str = "") -> list[tuple[str, list]]:
             p = f"{path}.{k}" if path else k
             out.append((p, []))
             walk(v, p)
+        for v in (s.get("patternProperties") or {}).values():
+            walk(v, path)
         for k in ("items", "additionalProperties", "then", "else"):
             if isinstance(s.get(k), dict):
                 walk(s[k], path)
@@ -98,6 +110,14 @@ def schema_paths(schema: dict, prefix: str = "") -> list[tuple[str, list]]:
         merged.setdefault(p, [])
         merged[p] += [v for v in vals if v not in merged[p]]
     return sorted(merged.items())
+
+
+def test_schema_paths_follow_refs():
+    schema = {
+        "$defs": {"expiry": {"oneOf": [{"type": "null"}, {"properties": {"from": {"enum": ["start"]}}}]}},
+        "properties": {"status": {"properties": {"expiry": {"$ref": "#/$defs/expiry"}}}},
+    }
+    assert dict(schema_paths(schema))["status.expiry.from"] == ["start"]
 
 
 def _schema_cases():
@@ -175,8 +195,13 @@ def test_every_column_is_documented():
 # --------------------------------------------------------------------------- links and diagrams
 def slug(heading: str) -> str:
     """GitHub's anchor for a heading."""
-    text = re.sub(r"[`*_]{2,}|`", "", heading.strip().lower())
-    text = re.sub(r"[^\w\- ]", "", text)
+    parts = re.split(r"(`[^`]*`)", heading.strip().lower())
+    for i, part in enumerate(parts):
+        if part.startswith("`") and part.endswith("`") and len(part) > 1:
+            parts[i] = part[1:-1]  # code: kept as written, underscores included
+        else:  # emphasis markers go; underscores inside a word stay
+            parts[i] = re.sub(r"\*+|(?<!\w)_+|_+(?!\w)", "", part)
+    text = re.sub(r"[^\w\- ]", "", "".join(parts))
     return text.replace(" ", "-")
 
 
@@ -232,11 +257,15 @@ def test_a_broken_link_or_anchor_is_found(tmp_path):
 def test_a_setting_missing_from_its_section_is_found(tmp_path):
     page = tmp_path / "p.md"
     page.write_text(
-        "## `mode`\n\n| `assertions` | ... |\n\n## `other`\n\n`periods` is here, under another setting.\n"
+        "## `mode`\n\n| `assertions` | ... |\n\nThe `periods` value is in prose, not a table row.\n\n"
+        "```yaml\nmode: assertions  # `batch`\n```\n\n"
+        "## `status`\n\nIts version is described in a word, not named.\n"
     )
-    assert _covered(page, "mode", ["assertions", "periods"]) == [
-        "p.md: the value `periods` of `mode` is not explained under `mode`"
+    assert _covered(page, "mode", ["assertions", "periods", "batch"]) == [
+        "p.md: the value `periods` of `mode` has no row in a table under `mode`",
+        "p.md: the value `batch` of `mode` has no row in a table under `mode`",
     ]
+    assert _covered(page, "status.version") == ["p.md: `status.version` is not described under `status`"]
     assert _covered(page, "absent") == ["p.md: no section for `absent`"]
 
 
@@ -312,3 +341,5 @@ def test_slug_matches_github():
     assert slug("`status.end_precedence`") == "statusend_precedence"
     assert slug("The minimum record (OLAF 1, section 9)") == "the-minimum-record-olaf-1-section-9"
     assert slug("🧪 Worked example: patient p2") == "-worked-example-patient-p2"
+    assert slug("`__lds_is_open`") == "__lds_is_open"
+    assert slug("**Bold** and _emphasis_ with snake_case") == "bold-and-emphasis-with-snake_case"

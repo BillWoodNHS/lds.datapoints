@@ -23,14 +23,14 @@ release_requires_level:
   local: 1
 
 # filter_presented_by_use: when enabled, a subscriber that lists `uses` in governance/subscribers.yml
-# sees only phenotype versions with a current approval for one of them, at the level the use needs,
+# sees only phenotype versions with a recorded approval for one of them, at the level the use needs,
 # by an authority whose scope covers the subscriber (stage C3, OQ50). Off to begin with:
 # dp_use_filter is generated either way, so its effect can be reviewed before it is switched on.
 filter_presented_by_use:
   enabled: false
 
 # minimum_record: OLAF 1 section 9 fields a phenotype must fill, by its assurance level (its best
-# current approval; 1 without one). Cumulative: level 3 needs levels 1 and 2 as well. Whether level
+# recorded approval, R44; 1 without one). Cumulative: level 3 needs levels 1 and 2 as well. Whether level
 # 3 needs a citation is OQ43; add `citations` to a level to require one (docs/design/olaf-alignment.md,
 # section 7). PLACEHOLDERS (docs/placeholders.md).
 minimum_record:

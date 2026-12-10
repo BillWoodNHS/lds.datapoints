@@ -234,6 +234,8 @@ def load_subscriptions(root: Path) -> dict[str, list[str]]:
         return out
     for yml in sorted(base.glob("*.yml")):
         doc = yaml.safe_load(yml.read_text()) or {}
+        if not isinstance(doc, dict):  # validate reports it
+            continue
         out[doc.get("subscriber", yml.stem)] = list(doc.get("exclude", []) or [])
     return out
 

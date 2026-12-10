@@ -132,13 +132,20 @@ point step by step (`recursive`), because the decision depends on dates.
 ## `end_precedence`
 
 The default order of end reasons for every phenotype that follows the group: when several end
-events fall on one date, the first listed wins. Optional; default `entity_terminated`,
-`terminating_clinical_event`, `terminating_non_clinical_event`, `progression`, `regression`,
-`contested_or_countermanded`, `expiry`. A phenotype's own `status.end_precedence` (or
-`converge.end_precedence`) overrides it. Each value is an end reason, defined in the
-[definition reference](definition.md#statusend_precedence), where the effect is described: only
-the order of `entity_terminated`, `terminating_clinical_event` and `terminating_non_clinical_event`
-changes a result today.
+events fall on one date, the first listed wins. Optional; the default is the order of the table. A
+phenotype's own `status.end_precedence` (or `converge.end_precedence`) overrides it. The effect is
+described in the [definition reference](definition.md#statusend_precedence): only the order of
+the first three changes a result today.
+
+| Value | Meaning |
+| --- | --- |
+| `entity_terminated` | The patient died. |
+| `terminating_clinical_event` | A terminal value, or a clinical `ended_by` point started. |
+| `terminating_non_clinical_event` | A non-clinical `ended_by` point started. |
+| `progression` | A move up an ordered group. |
+| `regression` | A move down an ordered group. |
+| `contested_or_countermanded` | A different value in an unordered group. |
+| `expiry` | The period's time ran out. |
 
 ## 🔍 Rules checked beyond the schema
 

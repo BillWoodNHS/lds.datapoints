@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Review fixes on the docs review. `test_docs.py` follows `$ref` (the `ended_by`, `end_precedence` and
+  `expiry` values were unchecked), requires each fixed value as a row in a table under its setting
+  and each nested setting named in code (an example block no longer counts), and keeps underscores in
+  code spans when working out GitHub anchors. The gaps it found are documented (`converge.ended_by`,
+  `converge.end_precedence`, `converge.expiry` now have their own sections; status group
+  `end_precedence`; `minimum_record` levels; `amendments.decided_by`). The status resolution flowchart
+  now shows the group's rules comparing with the last applied value even after a period ends. The
+  overview no longer says GSTT sees what SEL sees: it has its own opt-outs. Fix: a subscription file
+  that is not a mapping made `validate` crash; it is now an error. "Current approval" becomes
+  "recorded approval" in comments and docstrings (R44).
 - Docs: emoji in headings, from a small key listed in `docs/README.md`; GitHub alerts (`NOTE`, `TIP`,
   `IMPORTANT`, `WARNING`, `CAUTION`), each used for its one purpose, in place of plain call-outs and
   the design documents' "superseded" banners; the root README explains each phenotype type with an
