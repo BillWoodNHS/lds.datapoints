@@ -6,7 +6,7 @@ or built, move it to "Resolved" with the outcome and the date. Placeholder *valu
 thresholds) are in [placeholders.md](placeholders.md); v0 behaviour choices awaiting confirmation
 are in [known-gaps.md](known-gaps.md).
 
-## Decisions needed
+## ❓ Decisions needed
 
 | ID | Question | Current behaviour | Source |
 | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ are in [known-gaps.md](known-gaps.md).
 | OQ55 | **Should an unexplained approval mismatch fail CI on main?** An approval whose hash differs from the version, with no amendment to explain it, counts with a warning (R44). Failing the build on main (not on pull requests) would force someone to act without hiding data from subscribers. Revisit once the six worked-example approvals are re-recorded. | Open: revisit after the re-hash | Stage E review, Dec 2026 |
 | OQ56 | **Should a resolved status period keep the author's `derivation`?** The engine writes `observed` on every period it resolves (`converged` for a pooled convergence), so an assertion marked `inferred` (a pregnancy started from gestation, status-endings.md section 3.7) loses the mark. Options: carry the derivation of the assertion that started the period; or `inferred` if any assertion behind it was. Until decided, the column says how the period was built, not how its start was known. | Open | Docs review, Dec 2026 |
 
-## Resolved
+## ✅ Resolved
 
 | ID | Decision | Date |
 | --- | --- | --- |

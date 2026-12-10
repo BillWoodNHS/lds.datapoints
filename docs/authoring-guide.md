@@ -5,7 +5,7 @@ on one date. Its definition is a dbt model plus a `meta.dp` block. Terms follow 
 Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md),
 [design/olaf-alignment.md](design/olaf-alignment.md)).
 
-## Your first phenotype, step by step
+## 🚀 Your first phenotype, step by step
 
 1. **Choose the type** (table below) and copy the closest worked example.
 2. **Scaffold it:** `dpengine new-definition --type status --owner nel --id nel.<domain>.<name>`.
@@ -19,18 +19,18 @@ Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md),
 6. **Open a pull request** with your files and a `CHANGELOG.md` entry, and nothing of another
    owner's (`make scope`). It stays `lifecycle: draft` until you move it to `uat`, then `released`.
 
-## Choose a type
+## 🧩 Choose a type
 
 | Type | Answers | Copy | Contract |
 | --- | --- | --- | --- |
-| `status` | What was true, from when to when? (smoking status, CKD stage, homeless) | `lifestyle.smoking.gp` (assertions), `renal.ckd_stage.gp` (ordered) | [status columns](reference/columns.md#status-type-status-and-status-convergences) |
-| `measurement` | A value measured at a time (body weight, HbA1c) | `clinical.body_weight` | [measurement](reference/columns.md#measurement) |
-| `relational` | A relationship from when to when (registered with a practice) | `pds.registered_practice` | [relational](reference/columns.md#relational) |
-| `accounting` | A count or sum over a window (A&E attendances in 12 months) | `urgent_care.ae_attendances_12m` | [accounting](reference/columns.md#accounting) |
-| `constellation` | A result from several different data points (diabetes and frequent A&E) | `nel.segmentation.diabetes_frequent_ae`, `gstt.diabetes.weight_recorded` | [constellation](reference/columns.md#constellation) |
+| `status` | What was true, from when to when? (smoking status, CKD stage, homeless) | `lifestyle.smoking.gp` (assertions), `renal.ckd_stage.gp` (ordered) | [status columns](reference/columns.md#-status-type-status-and-status-convergences) |
+| `measurement` | A value measured at a time (body weight, HbA1c) | `clinical.body_weight` | [measurement](reference/columns.md#-measurement) |
+| `relational` | A relationship from when to when (registered with a practice) | `pds.registered_practice` | [relational](reference/columns.md#-relational) |
+| `accounting` | A count or sum over a window (A&E attendances in 12 months) | `urgent_care.ae_attendances_12m` | [accounting](reference/columns.md#-accounting) |
+| `constellation` | A result from several different data points (diabetes and frequent A&E) | `nel.segmentation.diabetes_frequent_ae`, `gstt.diabetes.weight_recorded` | [constellation](reference/columns.md#-constellation) |
 | `convergence` | One status across sources (the diabetes register) | `qof.diabetes.register` (`any_of`), `renal.ckd_register` (`pooled`) | the status contract; the engine writes the SQL ([convergence](concepts/convergence.md)) |
 
-## Anatomy of a phenotype definition
+## 🔬 Anatomy of a phenotype definition
 
 Folder: `models/definitions/<owner>/<domain>/<id_with_underscores>/` (`lds/` for phenotypes shared
 by every subscriber, `<icb>/` for an ICB's). Folders follow the owner, not the provenance. Model
@@ -90,7 +90,7 @@ from coded
 ```
 
 Every setting, and every value it can take, is in the [definition reference](reference/definition.md).
-National specifications add `definition_authority` and `citations` ([minimum record](#minimum-record)).
+National specifications add `definition_authority` and `citations` ([minimum record](#-minimum-record)).
 
 Rules the engine enforces: the column contract for the type (names, order, types), model naming,
 owner, group and path conventions, one released version per id, valid component and input
@@ -98,21 +98,21 @@ references, inputs built where the phenotype is built (lifecycle), the provenanc
 authority implies (`governance/platform.yml` `definition_levels`), and the minimum record for its
 assurance level (below).
 
-## What CI rejects
+## ⛔ What CI rejects
 A definition is a single select that reads sources with `source()` and data points with `ref()`.
 `dpengine validate` rejects hooks, `config()`, macros, `run_query`, `env_var`, `var()` other than
 `dp_as_of_date`, DDL and DML, direct table reads, comma joins, YAML keys beyond the definition
 shape, and files other than `.sql`, `.yml`, `.md` and `fixtures/*.csv`. The full list, and why, is
 in `docs/checks.md`. SQL style is checked by sqlfluff (`sqlfluff fix <file>` fixes most of it).
 
-## Rules of thumb
+## 💡 Rules of thumb
 - Contributing datasets: `source()`. Other data points: `ref()`, listed in `meta.dp.inputs` for constellations.
 - Populate `lineage_evidence` for every row. Outer array = alternative evidence sets; inner array = items that together evidence the point. `dp_lineage_json()` builds the aggregated form.
 - `lds_first_seen` comes from source load metadata, never from build time.
 - Status `end_reason` must never be `departure_of_entity`; that is applied at presentation, per subscriber.
 - Status points: write assertions (below), not periods, unless the status really needs hand-written periods.
 
-## Status points: evidence, not periods
+## 🔁 Status points: evidence, not periods
 A status definition in `mode: assertions` emits **one row per evidencing record**: `presumed_start`
 the clinical date, `status_value` one of its group's values (or a terminal value such as
 `resolved`), `presumed_end` and `end_reason` null, `has_quality_flags` false, and the record in
@@ -146,7 +146,7 @@ status:
 - **What you get:** periods in the canonical table under your definition's id, `has_quality_flags`
   on each, and every rule that fired in `dp_quality_flags`.
 
-## Value sets
+## 📋 Value sets
 Read code lists with `{{ dp_value_set('<id>') }}` as a relation, never a table name:
 
 ```sql
@@ -163,7 +163,7 @@ CSV of `value_set_version,code` (codes only) and a YAML with the metadata, inclu
 The owner must be an organisation. LDS-owned phenotypes use LDS-owned value sets only; a partner
 organisation's use LDS-owned ones or their own. A version pinned by a released phenotype never changes: add a new version.
 
-## Convergence
+## 🔀 Convergence
 Declare per-source components (`role: component`), then a convergence definition:
 - `rule: pooled` (any source can start, change or end the status): components in `mode: assertions`
   in one group version, listed in **rank order** (on a same-day conflict the higher source wins), each
@@ -176,14 +176,14 @@ Declare per-source components (`role: component`), then a convergence definition
 
 The engine generates its SQL into `models/generated/convergence/`; you do not write it. Components stay visible unless you set `visibility: hidden`.
 
-## Lifecycle
+## 🚦 Lifecycle
 `draft` builds only on your machine and in PR checks: it is in no canonical union. `uat` builds in
 the UAT stream. `released` builds to production (and UAT). `retired` is not built, so nothing still
 built may read it: move readers first. A phenotype reads only inputs built where it is built
 (`draft` reads draft, uat or released; `uat` reads uat or released; `released` reads released).
 See `docs/governance-setup.md` for who approves what.
 
-## Changing an approved phenotype
+## 🧊 Changing an approved phenotype
 
 A version is **frozen** once it is released or has any approval (R41): its SQL (comments and spacing
 aside), its settings, the value set versions, status group version and input versions it pins
@@ -209,7 +209,7 @@ amendment in `governance/amendments.yml`: LDS decides it with every authority th
 version (R42), and it is merged, in its own pull request, before the fix. The failing
 `scope --base` message gives the new hash to record.
 
-## Assurance
+## 🏅 Assurance
 
 Lifecycle says where a version is built; assurance says how far it can be trusted, and for what
 (OLAF levels 1 to 4, docs/design/olaf-alignment.md section 5). You do not set it in your definition.
@@ -232,9 +232,11 @@ dpengine approve --authority nel_peer_review --id nel.segmentation.diabetes_freq
   authority reviews and re-records it. Changing lifecycle or the description keeps it.
 - A constellation or convergence is no higher than its weakest input for the same use and scope:
   get the inputs approved first.
-- Link the evidence pack; never put it, or any counts, in this repository.
 
-## Minimum record
+> [!CAUTION]
+> Link the evidence pack; never put it, or any counts, in this repository: it is public.
+
+## 📝 Minimum record
 
 Every definition carries a record a reader can trust without opening the SQL (OLAF 1 section 9;
 docs/design/olaf-alignment.md section 7). What it must hold grows with its assurance level, as

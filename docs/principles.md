@@ -6,7 +6,7 @@ first candidates for a new check. Add a row (and its check) when a new principle
 
 Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 
-## Data points
+## 🧩 Data points
 
 | Principle | Enforced by |
 | --- | --- |
@@ -32,14 +32,14 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 | **Approved means fixed.** Once a phenotype version is released or approved, what it computes cannot change: its SQL, settings, and the value set, status group and input versions it pins. A change is a new version, which starts unapproved; a real error is fixed only by an amendment LDS and every approving authority agree (R41, R42). | `dpengine scope --base` (`engine/dpengine/freeze.py`); `dpengine validate` (pins exist; amendments name every approving authority); `engine/tests/test_frozen_versions.py` |
 | **Portable SQL.** Everything runs on DuckDB and Snowflake. | DuckDB: `make build`. Snowflake: not verified (known-gaps.md) |
 
-## Generation
+## 🔧 Generation
 
 | Principle | Enforced by |
 | --- | --- |
 | **Never hand-edit generated files.** Change definitions, governance files or the engine and run `dpengine generate`. | `dpengine generate --check` in `make check` and pre-commit; the Claude Code hook in `.claude/hooks/` |
 | **Convergence SQL is generated,** never written. | `dpengine validate` (no SQL beside a convergence YAML; output in `models/generated/convergence/`) and `generate --check` (content) |
 
-## Untrusted SQL
+## 🔒 Untrusted SQL
 
 | Principle | Enforced by |
 | --- | --- |
@@ -49,17 +49,17 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 | **PR checks hold no secrets.** `pull_request`, never `pull_request_target`; read-only token. | `.github/workflows/pr-checks.yml`; GitHub settings in checks.md; review of `.github/` by CODEOWNERS |
 | **One owner per change.** | `dpengine scope` (`make scope`); `engine/tests/test_scope.py` |
 
-## Public repository
+## 🌍 Public repository
 
 | Principle | Enforced by |
 | --- | --- |
 | **Synthetic data only,** placeholder ids and account names. Never real patient-level data or credentials. | File allowlist (`data/synthetic/*.csv` only); large-file and private-key hooks; GitHub secret scanning with push protection; review |
 | **Pinned tools.** Every build uses the versions in `requirements*.txt`. | The pipelines install from the requirements files; Dependabot proposes upgrades |
 
-## Documentation
+## 📚 Documentation
 
 | Principle | Enforced by |
 | --- | --- |
 | **Every setting is documented, with the meaning and effect of each fixed value.** A new schema property, enum value, governance setting or contract column fails CI until its reference page explains it. | `engine/tests/test_docs.py` (schemas read from the engine; pages in `docs/reference/`) |
-| **Docs links work.** Every relative link and anchor in `docs/`, `README.md` and `CONTRIBUTING.md` resolves; every Mermaid block names a diagram type. | `engine/tests/test_docs.py` |
+| **Docs render on GitHub.** Every relative link and anchor in `docs/`, `README.md` and `CONTRIBUTING.md` resolves; every Mermaid block names a diagram type and holds no `;`; every alert is one of GitHub's five, on a line of its own, starting a block. | `engine/tests/test_docs.py`; a full Mermaid parse is by hand (review) |
 | **Plain language first, with a worked example from the seeds.** Concept pages open with a plain-English paragraph and use the synthetic patients in `seeds/expected/`. | Review only |

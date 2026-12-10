@@ -24,7 +24,7 @@ flowchart LR
   C --> C1[css.contacts c2]
 ```
 
-## Worked examples (from the seeds)
+## 🧪 Worked examples (from the seeds)
 
 A component, `qof.diabetes.sus`, p2: one set, the two spells that together evidence it.
 
@@ -56,7 +56,7 @@ In v2, which **ignores** those records, the set holds only `o-s16d` and `o-s16e`
 are never in lineage; they are in `dp_quality_flags`, with their own lineage and the rule that
 fired.
 
-## What the engine puts in lineage
+## 🔗 What the engine puts in lineage
 
 - Periods the engine resolves (`mode: assertions`, `rule: pooled`): one evidence set per assertion
   behind the period: the record that started it, the records that confirmed it, and same-day

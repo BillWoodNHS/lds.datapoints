@@ -11,9 +11,9 @@ reaches them only when their owners choose to move.
 `converge.components[].version`, `ended_by[].version` and the model a constellation `ref()`s;
 `dpengine scope --base` enforces the freeze (`engine/dpengine/freeze.py`, R41); amendments in
 `governance/amendments.yml` (R42). Settings: [definition reference](../reference/definition.md),
-[governance reference](../reference/governance.md#amendmentsyml-corrections-to-frozen-versions).
+[governance reference](../reference/governance.md#-amendmentsyml-corrections-to-frozen-versions).
 
-## Lifecycle: where a version is built
+## 🚦 Lifecycle: where a version is built
 
 ```mermaid
 stateDiagram-v2
@@ -36,7 +36,7 @@ stateDiagram-v2
 One version per id may be `released` at a time. Lifecycle is not assurance: a released version may
 be level 1, and an approved one may still be in UAT.
 
-## What is frozen, and what is not
+## 🧊 What is frozen, and what is not
 
 A version is frozen once it is `released` **or** has any approval.
 
@@ -60,7 +60,7 @@ governance/amendments.yml first (from_hash ..., to_hash ...)
 
 (Shortened; the real message names every reader and the exact part that changed.)
 
-## Changing the logic: a new version, and the cascade
+## 🔁 Changing the logic: a new version, and the cascade
 
 ```mermaid
 flowchart LR
@@ -73,7 +73,7 @@ flowchart LR
 1. `dpengine new-version --id lifestyle.smoking.gp` copies the latest version to a draft
    `lifestyle_smoking_gp_v2` and lists the phenotypes that read the old one.
 2. Edit the copy (here: pin status group `lifestyle.smoking` v2, which ignores "never smoked" after
-   smoking instead of remapping it, [status resolution](status-resolution.md#worked-example-2-an-unordered-group-with-rules-smoking-p16)).
+   smoking instead of remapping it, [status resolution](status-resolution.md#-worked-example-2-an-unordered-group-with-rules-smoking-p16)).
 3. Move it to `uat`, get it approved, release it, and set the old version to `retired` once nothing
    built reads it.
 4. Readers keep the old version until their owners make new versions that pin the new one. Nothing
@@ -82,7 +82,7 @@ flowchart LR
 The same holds for a status group or a value set: a version pinned by a released or approved
 phenotype never changes; add `v<N+1>.yml` or a new `value_set_version` instead.
 
-## A real error in a frozen version: an amendment (R42)
+## 🩹 A real error in a frozen version: an amendment (R42)
 
 For a wrong code or a data protection problem, where a new version would leave the error in what
 people already use:
@@ -93,7 +93,7 @@ sequenceDiagram
   participant A as Every authority that approved the version
   participant PR1 as Pull request 1: amendment
   participant PR2 as Pull request 2: the fix
-  L->>PR2: draft the fix; scope --base prints from_hash and to_hash
+  L->>PR2: draft the fix (scope --base prints from_hash and to_hash)
   L->>A: agree the fix
   A-->>L: agreed (decision reference)
   L->>PR1: amendments.yml entry, agreed_by lists every approving authority
@@ -102,5 +102,8 @@ sequenceDiagram
 ```
 
 After an amendment the approvals of that version no longer match its hash: they still count, with
-a warning, until each authority re-records (R44, [assurance](assurance.md#when-the-content-no-longer-matches-r44)).
-Never add an amendment to get a check to pass.
+a warning, until each authority re-records (R44, [assurance](assurance.md#-when-the-content-no-longer-matches-r44)).
+
+> [!CAUTION]
+> Never add an amendment to get a check to pass. An amendment changes what people already rely on,
+> and every approving authority must have agreed it.

@@ -4,9 +4,11 @@ Each term has a plain definition, then the technical one, where it lives, and th
 differs ([olaf-crosswalk.md](olaf-crosswalk.md) has the full mapping). Settings are described
 property by property in [reference/](reference/definition.md).
 
-## Words that mean more than one thing
+## 🔀 Words that mean more than one thing
 
-Some words are used in more than one sense in this repository and in OLAF. Read them with care.
+> [!TIP]
+> Some words are used in more than one sense in this repository and in OLAF. When a sentence reads
+> oddly, check this table first.
 
 | Word | Senses | How this repository uses it |
 | --- | --- | --- |
@@ -17,12 +19,12 @@ Some words are used in more than one sense in this repository and in OLAF. Read 
 | **owner** | (1) the organisation that maintains a definition (`owner`); (2) a CODEOWNERS team | `owner` is always an organisation id from `governance/organisations.yml`. |
 | **provenance** | (1) OLAF's label for the level of the body responsible for a definition; (2) lineage, in some other systems | Only sense (1). Where a row came from is **lineage**. |
 
-## Terms
+## 📖 Terms
 
 **Approval** (assurance record). An authority's decision that a phenotype version is fit for a
 use, at a level. *Technical:* an entry in `governance/assurance/<authority>/<phenotype id>.yml`
 with the level, use, the hash of what was approved, and the decision reference. *See*
-[concepts/assurance.md](concepts/assurance.md), [reference/governance.md](reference/governance.md#assuranceauthorityphenotype-idyml-approval-records).
+[concepts/assurance.md](concepts/assurance.md), [reference/governance.md](reference/governance.md#-assuranceauthorityphenotype-idyml-approval-records).
 
 **Approved use.** What a phenotype may be used for: `exploratory`, `planning_and_analysis` or
 `direct_care`. Each needs a minimum assurance level (`governance/platform.yml` `approved_uses`).

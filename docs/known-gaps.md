@@ -1,9 +1,14 @@
 # Known gaps and choices made in v0
 
-What has been verified, what has not, and the choices made without a decision. Open questions are
-in [open-questions.md](open-questions.md); placeholder values in [placeholders.md](placeholders.md).
+> [!NOTE]
+> What has been verified, what has not, and the choices made without a decision. Open questions are
+> in [open-questions.md](open-questions.md); placeholder values in [placeholders.md](placeholders.md).
 
-## Verified and not verified
+## 🔍 Verified and not verified
+
+> [!WARNING]
+> Nothing here has run on Snowflake. Everything below that says "verified" means verified on
+> DuckDB with synthetic data.
 
 Verified on DuckDB with synthetic data: validation, generation, full `dbt build`, expected convergence results, departure closure, opt-outs, and status resolution (the smoking, CKD, death, pregnancy and expiry examples in `seeds/expected/expected_status_resolution.csv` and `expected_quality_flags.csv`).
 
@@ -15,17 +20,17 @@ self-contained (inline data, no tables or grants) and says what result to expect
 `exists` inside an `or`) compiles on Snowflake (OQ51); `engine/tests/test_snowflake_checks.py` keeps
 it valid on DuckDB.
 
-## Not built
+## 🚧 Not built
 
 Not built: the `partner-quorum` check, the old-against-new `comparison-report`, a `lineage-check` of evidence-set structure, the least-privilege Snowflake build role, the PR sandbox on Snowflake (docs/open-questions.md OQ2).
 
-## Limits of what is built
+## 🧱 Limits of what is built
 
 Guards (`engine/dpengine/guards.py`) are lexical, not a SQL parser: they err towards rejecting, and they are defence in depth behind the build role, which does not exist yet.
 
 Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `start_date` because the PDS history has no load metadata (docs/open-questions.md OQ8).
 
-## Choices made that need a decision
+## ❓ Choices made that need a decision
 
 1. Visibility bound date per type (contracts.yml): status uses `presumed_start`, measurement `measured_at`, relational `start_date`, accounting `window_end`, constellation `valid_from`. A point is visible when that date is on or before the end of the patient's relationship to the commissioner.
 2. Departure closure uses the LAST departure (maximum end date of the relationship), for status points only.
@@ -37,7 +42,7 @@ Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `star
 8. Subscriber commissioner ids and account names are placeholders.
 9. Accounting window anchor (`dp_as_of_date`) and as-known reproducibility are open decisions.
 
-## Status resolution: choices to confirm
+## 🔁 Status resolution: choices to confirm
 
 As built in v0 ([concepts/status-resolution.md](concepts/status-resolution.md), design record
 [design/status-endings.md](design/status-endings.md)):
@@ -76,7 +81,7 @@ As built in v0 ([concepts/status-resolution.md](concepts/status-resolution.md), 
 22. `tests/test_status_event_depth.sql` still counts every event, so it is conservative for points
     that use `single_pass` (no recursion) or `collapsed` (one step per run of repeated values).
 
-## Frozen versions and approvals
+## 🧊 Frozen versions and approvals
 
 Frozen versions on a pull request that changes the definition format: `dpengine scope --base`
 reads the base with the pull request's engine. When the format changes (stage E moved status groups
@@ -106,7 +111,7 @@ pull request checks), the catalogue and the use filter would show the old approv
 until someone acted on the warning. Branch protection on main is assumed, not checked here. OQ55
 asks whether such a mismatch should fail CI on main.
 
-## Values not checked
+## 🔓 Values not checked
 
 - `derivation` and `result_kind` are free text to the build: neither `validate` nor the column
   contract checks their values against the lists in [reference/columns.md](reference/columns.md).

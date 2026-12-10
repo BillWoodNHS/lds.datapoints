@@ -1,5 +1,6 @@
 # Data Points: Repository structure and value sets (proposal v0.1)
 
+> [!WARNING]
 > **Superseded in part (2026-12-10).** Adopted and built; the text below is unchanged. Superseded:
 > section 1 (certified and local ids and folders: folders now follow the owner, `lds/` and `<org>/`,
 > R28); section 2 (certification: "certified" is now OLAF assurance level 4, separate from

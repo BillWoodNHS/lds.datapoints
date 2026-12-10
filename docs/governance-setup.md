@@ -2,7 +2,7 @@
 
 Not configured by this repo: these are settings an organisation owner applies.
 
-## GitHub
+## 🐙 GitHub
 
 Status: the repository is on a personal account, public, with `main` unprotected, and the team
 names below are placeholders not yet connected (docs/open-questions.md OQ1, OQ3). The settings the
@@ -25,7 +25,7 @@ Organisation notes (for OQ1):
 - For releases on GitHub Actions: chained deployment environments, one per partner team, each with required reviewers.
 - Untrusted SQL: use `pull_request` (not `pull_request_target`), no secrets in PR checks, least-privilege role for any sandbox, file allowlist per contributor team.
 
-## Azure DevOps (current)
+## 📦 Azure DevOps (current)
 - PR validation: `azure-pipelines/pr-checks.yml` as a required build policy.
 - UAT stream on merge to main; production release through environment `datapoints-prod` with one approval check per partner team, "All approvers must approve".
 - Secrets in variable groups `lds-datapoints-uat` and `lds-datapoints-prod`.

@@ -9,10 +9,10 @@ part in a single history where any of them can start, change or end the status.
 listing **components** (per-source status phenotypes, `role: component`) at pinned versions and a
 `rule`. The engine generates its SQL into `models/generated/convergence/`; you write none. Its rows
 land in `dp_canonical_status` with `derivation = converged`, and each row's lineage points to the
-component rows behind it. Settings: [definition reference](../reference/definition.md#convergence-settings-type-convergence).
+component rows behind it. Settings: [definition reference](../reference/definition.md#-convergence-settings-type-convergence).
 OLAF calls it a multi-source composite phenotype.
 
-## Choosing a rule
+## 🧭 Choosing a rule
 
 ```mermaid
 flowchart TD
@@ -31,12 +31,13 @@ flowchart TD
 | `all_of` | the components' periods | every source holds it | any one stops | the strictest definition |
 | `pooled` | the components' **assertions**, as one history | any source starts it | any source ends or changes it, death or expiry | multi-value statuses (smoking, CKD stage), death |
 
-`any_of`, `min_n` and `all_of` are for groups with one value: the validator rejects them for groups
-with several, because "overlap" of different values has no meaning.
+> [!NOTE]
+> `any_of`, `min_n` and `all_of` are for groups with one value: the validator rejects them for groups
+> with several, because "overlap" of different values has no meaning.
 
-## Worked example 1: the diabetes registers (p2)
+## 🧪 Worked example 1: the diabetes registers (p2)
 
-Three single-value components, three rules ([overview](../overview.md#worked-example-patient-p2-and-diabetes)):
+Three single-value components, three rules ([overview](../overview.md#-worked-example-patient-p2-and-diabetes)):
 
 | Component | p2 from |
 | --- | --- |
@@ -61,7 +62,7 @@ gantt
 p1 shows `min_n` waiting for agreement: GP from 2018-03-01 and community from 2020-06-10 give
 `any_of` from 2018-03-01 and `min_n: 2` from 2020-06-10.
 
-## Worked example 2: pooled, and a source that may not reopen (CKD register, p22)
+## 🧪 Worked example 2: pooled, and a source that may not reopen (CKD register, p22)
 
 `renal.ckd_register` is `rule: pooled` over the GP and admitted patient care (APC) components.
 Hospital coding carries chronic conditions forward from the history, so APC is listed with
@@ -84,7 +85,7 @@ start a second period. The APC component on its own (`renal.ckd_register.apc`) i
 Compare `renal.ckd_register_corroborated`, `all_of` over the same two components: 2019-06-01 (when
 APC agreed) to 2020-04-01 (when GP ended).
 
-## Ranks and same-day conflicts
+## 🥇 Ranks and same-day conflicts
 
 In a pooled convergence the components are listed in **rank order**. When two sources assert
 different values on the same day, the higher-ranked one wins. With `start_from: highest_rank`
@@ -93,13 +94,14 @@ the earliest. The death point uses it, ranking civil registration, PDS, GP, APC,
 GP and ECDS record death on 2025-01-03 and PDS on 2025-01-04; `demographics.deceased` starts on
 2025-01-04, because PDS ranks above both. With the default (`earliest`) it would start on 2025-01-03.
 
-## Settings that end a pooled convergence
+## 🔚 Settings that end a pooled convergence
 
 A pooled convergence takes `ended_by`, `end_precedence` and `expiry` in its `converge:` block, with
 the same meaning as in a status definition ([status resolution](status-resolution.md)). The
 components' own ending settings apply to the components only.
 
-## Assurance
+## 🏅 Assurance
 
-A convergence is no higher than its weakest component for the same use and scope (OLAF). Get the
-components approved first ([assurance](assurance.md)).
+> [!TIP]
+> A convergence is no higher than its weakest component for the same use and scope (OLAF). Get the
+> components approved first ([assurance](assurance.md)).

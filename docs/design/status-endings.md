@@ -1,5 +1,6 @@
 # Data Points: How statuses end (proposal v0.2)
 
+> [!WARNING]
 > **Superseded in part (2026-12-10).** Adopted and built; the text below is the proposal as adopted
 > and is unchanged. Superseded: the folders and file names in its examples
 > (`models/definitions/certified/`, `status_groups/certified/<id>.yml`; now

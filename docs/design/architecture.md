@@ -2,6 +2,7 @@
 
 Dec 3, 2026
 
+> [!WARNING]
 > **Superseded in part (2026-12-10).** This is a record of the architecture as drafted; its text is
 > unchanged. Where it differs from the repository, the repository wins ([README](README.md) lists
 > each difference). In particular: "Repository and dbt project layout" (folders by owner, R28; the

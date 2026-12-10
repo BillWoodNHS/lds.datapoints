@@ -11,9 +11,9 @@ in `governance/assurance/<authority>/<phenotype id>.yml`: phenotype version, OLA
 use, the authority's scope, and a `content_hash` of the approved content (SQL, settings and pins).
 The engine checks every approval (`dpengine validate`), builds `dp_assurance`, shows levels in the
 catalogue and, when switched on, filters presented views by use. Settings:
-[governance reference](../reference/governance.md#authoritiesyml-approving-authorities).
+[governance reference](../reference/governance.md#-authoritiesyml-approving-authorities).
 
-## The four levels
+## 🪜 The four levels
 
 | Level | OLAF name | Who records it today | Uses it allows |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ catalogue and, when switched on, filters presented views by use. Settings:
 
 Today `approved_uses` sets `exploratory: 1`, `planning_and_analysis: 3`, `direct_care: 3`.
 
-## Recording an approval
+## 📝 Recording an approval
 
 ```mermaid
 sequenceDiagram
@@ -49,12 +49,12 @@ The checks, each with its message in `dpengine validate`:
 - level 4 names `replicated_in` (two ICBs or more) and, if the authority has `recommended_by`, a
   `recommendation_ref`;
 - the record's file name is the phenotype's id;
-- the minimum record for the level is filled ([definition reference](../reference/definition.md#the-minimum-record-olaf-1-section-9));
+- the minimum record for the level is filled ([definition reference](../reference/definition.md#-the-minimum-record-olaf-1-section-9));
 - a composite (convergence or constellation) is no higher than its weakest input for the same use
   and scope;
 - an authority not yet `established` gives a warning: its approvals are placeholders.
 
-## Worked example: NEL's segmentation, and the weakest input
+## 🧪 Worked example: NEL's segmentation, and the weakest input
 
 `nel.segmentation.diabetes_frequent_ae` is a NEL constellation over `qof.diabetes.register` and
 `urgent_care.ae_attendances_12m`.
@@ -68,22 +68,23 @@ The checks, each with its message in `dpengine validate`:
 If the NEL CDG tried to record level 3 for planning and analysis, `validate` would fail: its input
 `urgent_care.ae_attendances_12m` is level 1 for that use. Get the inputs approved first.
 
-## When the content no longer matches (R44)
+## 🔍 When the content no longer matches (R44)
 
 An approved version is frozen ([change control](change-control.md)), so its hash keeps matching.
 If it does not, because what the hash covers was redefined or an amendment changed the version, the
 approval **still counts**, with a warning and `is_as_approved` false in `dp_assurance`, until the
 authority reviews and re-records it. Changing the lifecycle or the description never affects it.
 
-This is the state of the six worked-example approvals today: they were recorded before the hash
-was redefined, so `validate` warns about each. Whether an unexplained mismatch should fail CI on
-`main` is OQ55, to revisit once they are re-recorded.
+> [!WARNING]
+> This is the state of the six worked-example approvals today: they were recorded before the hash
+> was redefined, so `validate` warns about each. Whether an unexplained mismatch should fail CI on
+> `main` is OQ55, to revisit once they are re-recorded.
 
-## What assurance changes downstream
+## 👉 What assurance changes downstream
 
 - The catalogue and each phenotype page show the levels, by use and scope.
 - `minimum_record` grows with the level.
 - With `filter_presented_by_use` on, a subscriber that lists uses sees only versions approved for one
-  of them ([presentation](presentation.md#worked-example-the-use-filter-nel-if-it-were-switched-on)).
+  of them ([presentation](presentation.md#-worked-example-the-use-filter-nel-if-it-were-switched-on)).
 - With `release_requires_level` on, a version cannot be `released` below the level set for its
   provenance. Off today (OQ40).

@@ -9,7 +9,7 @@ a dbt properties YAML that holds `meta.dp`. For how to write one, see the
 rules named below. `engine/tests/test_docs.py` fails if a setting or a fixed value in the schema is
 missing from this page.
 
-## The properties file around `meta.dp`
+## 📄 The properties file around `meta.dp`
 
 ```yaml
 version: 2                       # dbt's properties-file version: always 2
@@ -28,7 +28,7 @@ Nothing else may sit in the file: no `sources:`, no hooks, no materialisation or
 and no Jinja (`docs/checks.md`, "Guards on partner SQL"). `config` may hold only `contract`, `group`,
 `meta`, `tags` and `docs`.
 
-## How to read this page
+## 🧭 How to read this page
 
 Settings are grouped by what they are for. Each has: what it is in plain words, whether it is
 required, and, where it takes a fixed set of values, a table of each value with its meaning and its
@@ -44,7 +44,7 @@ approved version is refused, so it needs a new version. Descriptive settings are
   `definition_authority`, `name`, `purpose`, `intended_users`, `coverage`, `contact_role`,
   `limitations`, `variant_of`, `effective_from`, `review_by`, `licence`, `citations`.
 
-## Identity
+## 🪪 Identity
 
 ### `id`
 
@@ -111,7 +111,7 @@ the provenance (above).
 it identifies and why. `description` (optional): any further note. All three are descriptive: not
 part of the approved content.
 
-## Where it is built and who sees it
+## 🚦 Where it is built and who sees it
 
 ### `lifecycle`
 
@@ -159,7 +159,7 @@ Only released status phenotypes are promoted.
 | `presumed_start` | When that period started. |
 | `clinically_first_dated` | The earliest clinical date of the evidence behind it. |
 
-## What it reads
+## 📥 What it reads
 
 ### `sources`
 
@@ -192,7 +192,7 @@ partner-owned phenotype. It does not retire the superseded phenotype: its owner 
 The id of the phenotype this one is a variant of (a different threshold, a narrower population).
 Optional, descriptive; validation checks the id exists.
 
-## Status settings (`type: status`)
+## 🔁 Status settings (`type: status`)
 
 ### `status`
 
@@ -273,15 +273,17 @@ resolution (`recursive`); from the last evidence it can often run in one pass
 
 ### `status.contesting_groups`, `status.expiry_days`, `status.direction`
 
-Legacy settings of `mode: periods`, kept so the QOF examples still validate. They are rejected in
-`mode: assertions`, where the group file replaces them.
+> [!WARNING]
+> Legacy settings of `mode: periods`, kept so the QOF examples still validate. They are rejected in
+> `mode: assertions`, where the group file replaces them. **They change nothing in the build**: do not
+> use them in a new definition.
 
 - `contesting_groups`: the groups whose values contest this one. Must include `status.group`.
   Otherwise not used by the build.
 - `expiry_days`: a number of days, or null. Checked for shape only; it does **not** expire anything.
 - `direction`: free text describing which way the status moves. Checked for shape only.
 
-## Convergence settings (`type: convergence`)
+## 🔀 Convergence settings (`type: convergence`)
 
 ### `converges`
 
@@ -359,7 +361,7 @@ For `rule: pooled`: the same settings as `status.ended_by`, `status.end_preceden
 | `end_precedence` | `entity_terminated`, `terminating_clinical_event`, `terminating_non_clinical_event`, `progression`, `regression`, `contested_or_countermanded`, `expiry` |
 | `expiry` `from` | `start`, `last_evidence` |
 
-## Columns that name dates
+## 📅 Columns that name dates
 
 ### `time_columns`
 
@@ -367,7 +369,7 @@ Optional: the source columns that supply `clinical_date` and `recorded_date`. Ch
 only; the build does not read them (the SQL selects the dates itself). Kept for the manifest design
 in `docs/design/requirements.md`.
 
-## The minimum record (OLAF 1, section 9)
+## 📝 The minimum record (OLAF 1, section 9)
 
 Descriptive fields: not part of the approved content, so rewording them never disturbs an approval.
 Which are required grows with the phenotype's assurance level (`governance/platform.yml`

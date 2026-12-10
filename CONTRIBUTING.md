@@ -1,6 +1,6 @@
 # Contributing
 
-## Set up once
+## 🚀 Set up once
 
 ```bash
 git clone <this repository> && cd lds.datapoints
@@ -11,7 +11,7 @@ make ci                                # everything should pass before you chang
 Everything runs locally on DuckDB with synthetic data: no Snowflake account or credentials needed.
 If you use Claude Code, it reads `CLAUDE.md` and `models/definitions/CLAUDE.md`.
 
-## Add or change a definition
+## 📝 Add or change a definition
 
 1. For a phenotype LDS will own for every subscriber (optional for an ICB's own), raise an issue
    with the "Propose a phenotype" form.
@@ -33,7 +33,7 @@ If you use Claude Code, it reads `CLAUDE.md` and `models/definitions/CLAUDE.md`.
 **One owner per pull request.** Change one ICB's folder (and, if needed, its own subscription
 file), or LDS-owned phenotypes, or platform files: never a mix. `make scope` checks this.
 
-## Review
+## 👥 Review
 
 An ICB's phenotypes need the owning ICB's team and LDS data engineering; LDS-owned phenotypes need
 every partner team (`partner-quorum`, not built yet). Team names are placeholders until the

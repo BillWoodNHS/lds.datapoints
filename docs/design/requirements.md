@@ -2,6 +2,7 @@
 
 Dec 3, 2026
 
+> [!WARNING]
 > **Superseded in part (2026-12-10).** This is a record of the requirements as drafted; its text is
 > unchanged. Where it differs from the repository, the repository wins ([README](README.md)). In
 > particular: "Release and lifecycle" (stages and certification) is replaced by `lifecycle`,

@@ -19,7 +19,7 @@ models.
 Placeholder values in these files (codes, team names, account names) are listed in
 [placeholders.md](../placeholders.md).
 
-## `organisations.yml`: partner organisations
+## 🏢 `organisations.yml`: partner organisations
 
 Who may own phenotypes and hold approving authorities (R33, R34). Receiving data is separate
 (`subscribers.yml`).
@@ -74,7 +74,7 @@ At least one external code, each `{system, code}`. Required. Nothing reads the c
 
 The GitHub team that reviews the organisation's files (CODEOWNERS). Optional.
 
-## `subscribers.yml`: who receives data
+## 📬 `subscribers.yml`: who receives data
 
 The organisations that receive presented views (R35). Each is also in `organisations.yml`.
 
@@ -112,7 +112,7 @@ one of these uses at the level the use needs; without `uses`, it is not filtered
 lists `planning_and_analysis` and would see only the four QOF diabetes phenotypes approved at level
 3 by the London CDG (`seeds/expected/expected_nel_use_filter.csv`).
 
-## `subscriptions/<subscriber>.yml`: opt-outs
+## 🙅 `subscriptions/<subscriber>.yml`: opt-outs
 
 One file per subscriber, owned by that subscriber (R37).
 
@@ -129,7 +129,7 @@ phenotypes built from it, and departure closure, are unchanged (R40). Example: S
 `qof.diabetes.gp` and still sees `qof.diabetes.register`, which reads it
 (`tests/test_optout_hides_only_its_phenotype.sql`).
 
-## `authorities.yml`: approving authorities
+## 🏅 `authorities.yml`: approving authorities
 
 The bodies whose decisions set a phenotype's assurance level (OQ38).
 
@@ -196,7 +196,7 @@ Whether the body exists and its team is real. Required.
 | `true` | Its records count with no warning. |
 | `false` | Its records still count, with a warning that the body is not yet established. All are `false` today. |
 
-## `assurance/<authority>/<phenotype id>.yml`: approval records
+## 📝 `assurance/<authority>/<phenotype id>.yml`: approval records
 
 One file per authority and phenotype, written by `dpengine approve` and merged in a pull request of
 its own (R31).
@@ -250,7 +250,7 @@ use. Optional.
 For level 4: the ICBs where the phenotype was replicated (at least two), and the recommendation it
 rests on.
 
-## `amendments.yml`: corrections to frozen versions
+## 🩹 `amendments.yml`: corrections to frozen versions
 
 The one way to change a released or approved version in place, for a real error (R41, R42). See
 [change control](../concepts/change-control.md).
@@ -281,7 +281,7 @@ Who decided. Always `lds`: LDS decides an amendment (R42).
 
 Every authority that approved the version. Validation fails if one is missing.
 
-## `platform.yml`: platform settings
+## 🔧 `platform.yml`: platform settings
 
 ### `death_point`
 
@@ -323,7 +323,7 @@ effect can be reviewed first (stage C3, OQ50).
 The fields a phenotype's record must fill at each assurance level, cumulative (level 3 needs levels 1
 and 2 as well): keys `1` to `4`, each a list of `meta.dp` field names. The level is the phenotype
 version's best approval (level 1 without one). See the
-[definition reference](definition.md#the-minimum-record-olaf-1-section-9).
+[definition reference](definition.md#-the-minimum-record-olaf-1-section-9).
 
 ### `definition_levels`
 
@@ -348,7 +348,7 @@ The values citations may use (R29; placeholders until OLAF agrees, OQ43):
 The licence a record carries when its definition names none (OQ45), and the repository named in the
 exported record (OQ1).
 
-## `quorum.yml`: consent to release
+## 👥 `quorum.yml`: consent to release
 
 Which partner teams must approve which kind of change, for the `partner-quorum` check. **The check is
 not built** (`docs/known-gaps.md`): today these settings are read by nobody, and review is manual. It

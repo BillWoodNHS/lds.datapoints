@@ -243,13 +243,72 @@ def test_a_setting_missing_from_its_section_is_found(tmp_path):
 _DIAGRAMS = ("flowchart", "graph", "sequenceDiagram", "stateDiagram-v2", "gantt", "timeline", "classDiagram")
 
 
+def mermaid_problems(md: str) -> list[str]:
+    """What GitHub's Mermaid would refuse, as far as a lexical check can tell: a block that names no
+    diagram type, or a `;` (Mermaid ends a statement there, so label text after it fails to parse)."""
+    problems = []
+    for b in re.findall(r"```mermaid\n(.*?)```", md, flags=re.S):
+        first = b.lstrip().split("\n", 1)[0]
+        if not first.startswith(_DIAGRAMS):
+            problems.append(f"no diagram type: {first}")
+        problems += [f"';' ends a Mermaid statement: {line.strip()}" for line in b.split("\n") if ";" in line]
+    return problems
+
+
 @pytest.mark.parametrize("page", DOCS, ids=lambda p: str(p.relative_to(ROOT)))
-def test_mermaid_blocks_name_a_diagram(page):
-    blocks = re.findall(r"```mermaid\n(.*?)```", page.read_text(), flags=re.S)
-    bad = [b.split("\n", 1)[0] for b in blocks if not b.lstrip().startswith(_DIAGRAMS)]
-    assert bad == []
+def test_mermaid_blocks_parse(page):
+    assert mermaid_problems(page.read_text()) == []
+
+
+def test_a_semicolon_in_a_diagram_is_found():
+    md = "```mermaid\nsequenceDiagram\n  L->>PR: draft the fix; scope --base prints the hashes\n```\n"
+    assert mermaid_problems(md) == [
+        "';' ends a Mermaid statement: L->>PR: draft the fix; scope --base prints the hashes"
+    ]
+    assert mermaid_problems("```mermaid\npie\n```\n") == ["no diagram type: pie"]
+
+
+_ADMONITIONS = ("NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION")
+
+
+def admonition_problems(md: str) -> list[str]:
+    """GitHub renders `> [!KIND]` as an alert only when KIND is one of its five, the marker is alone on
+    the first line of a blockquote that starts a block, and the blockquote has text after it."""
+    md = re.sub(r"```.*?```", "", md, flags=re.S)
+    lines = md.split("\n")
+    problems = []
+    for i, line in enumerate(lines):
+        m = re.match(r"^>\s*\[!(\w+)\](.*)$", line)
+        if not m:
+            continue
+        if m.group(1) not in _ADMONITIONS:
+            problems.append(f"unknown alert [!{m.group(1)}]")
+        if m.group(2).strip():
+            problems.append(f"text after [!{m.group(1)}] on its line")
+        if i and lines[i - 1].strip():
+            problems.append(f"[!{m.group(1)}] does not start a block: {lines[i - 1].strip()}")
+        if i + 1 >= len(lines) or not re.match(r"^>\s*\S", lines[i + 1]):
+            problems.append(f"[!{m.group(1)}] has no text")
+    return problems
+
+
+@pytest.mark.parametrize("page", DOCS, ids=lambda p: str(p.relative_to(ROOT)))
+def test_admonitions_render(page):
+    assert admonition_problems(page.read_text()) == []
+
+
+def test_a_malformed_admonition_is_found():
+    md = "- a list\n> [!WARNING]\n> text\n\n> [!INFO]\n> text\n\n> [!NOTE] inline\n\n> [!TIP]\n"
+    assert admonition_problems(md) == [
+        "[!WARNING] does not start a block: - a list",
+        "unknown alert [!INFO]",
+        "text after [!NOTE] on its line",
+        "[!NOTE] has no text",
+        "[!TIP] has no text",
+    ]
 
 
 def test_slug_matches_github():
     assert slug("`status.end_precedence`") == "statusend_precedence"
     assert slug("The minimum record (OLAF 1, section 9)") == "the-minimum-record-olaf-1-section-9"
+    assert slug("🧪 Worked example: patient p2") == "-worked-example-patient-p2"

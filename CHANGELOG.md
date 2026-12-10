@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Docs: emoji in headings, from a small key listed in `docs/README.md`; GitHub alerts (`NOTE`, `TIP`,
+  `IMPORTANT`, `WARNING`, `CAUTION`), each used for its one purpose, in place of plain call-outs and
+  the design documents' "superseded" banners; the root README explains each phenotype type with an
+  example. Fix: the amendment diagram in `docs/concepts/change-control.md` did not render (a `;` ends
+  a Mermaid statement). `engine/tests/test_docs.py` now rejects `;` in Mermaid blocks and alerts that
+  GitHub would not render.
 - Documentation review. New: `docs/README.md` (reading map by role), `docs/overview.md` (the system
   in plain English, patient p2 end to end), `docs/glossary.md` (with the words that mean more than
   one thing), concept pages in `docs/concepts/` (status resolution, convergence, presentation,

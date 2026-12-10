@@ -11,11 +11,11 @@ flags them, as the status group's rules say.
 **assertion**). The generated model `<point>__steps` walks each patient's assertions as a finite
 state machine whose states are the group's values, and `<point>__periods` turns the steps into
 periods with `presumed_start`, `presumed_end` and `end_reason`. Rules that fired are written to
-`dp_quality_flags`. Settings: [definition reference](../reference/definition.md#status-settings-type-status)
+`dp_quality_flags`. Settings: [definition reference](../reference/definition.md#-status-settings-type-status)
 and [status group reference](../reference/status-group.md). The design record is
 [design/status-endings.md](../design/status-endings.md).
 
-## What decides each step
+## 🔁 What decides each step
 
 ```mermaid
 flowchart TD
@@ -52,7 +52,7 @@ Separately, **end events** end the open period **on** their date:
 When several end events fall on one date, `end_precedence` picks the reason. A status of a
 `terminal: true` group (death) never ends.
 
-## Worked example 1: an ordered group (CKD stage, p21, p22, p24)
+## 🧪 Worked example 1: an ordered group (CKD stage, p21, p22, p24)
 
 `renal.ckd_stage` v1 is `ordered: true` (stage 1 up to stage 5), has the terminal value
 `resolved`, and `max_regression: {steps: 2, within_days: 30}`.
@@ -71,7 +71,7 @@ stateDiagram-v2
   stage_3b --> stage_4: 2023-09-01 progression
 ```
 
-## Worked example 2: an unordered group with rules (smoking, p16)
+## 🧪 Worked example 2: an unordered group with rules (smoking, p16)
 
 `lifestyle.smoking` is unordered: any change of value is `contested_or_countermanded`. Its rules
 differ between group versions 1 and 2 in one place.
@@ -98,7 +98,7 @@ The periods are identical; what differs is the evidence behind the ex-smoker per
 rules is a new group version, followed by a new phenotype version that pins it
 ([change control](change-control.md)).
 
-## Worked example 3: expiry
+## 🧪 Worked example 3: expiry
 
 Two clocks, set per phenotype (`status.expiry`):
 
@@ -107,14 +107,16 @@ Two clocks, set per phenotype (`status.expiry`):
 - **From the last evidence** (homelessness, 365 days): records on 10 Jan 2024 and 1 Jan 2025
   keep it open until 1 Jan 2026.
 
-## How the engine runs it
+## 🔧 How the engine runs it
 
-The engine chooses the cheapest of three strategies that gives the same answer (`single_pass`,
-`collapsed`, `recursive`; [design/status-endings.md section 8.1](../design/status-endings.md#81-status-groups-as-state-machines-and-three-ways-to-run-them)),
-and a generated test checks each shortcut against `recursive`. Authors do not choose it.
+> [!NOTE]
+> The engine chooses the cheapest of three strategies that gives the same answer (`single_pass`,
+> `collapsed`, `recursive`; [design/status-endings.md section 8.1](../design/status-endings.md#81-status-groups-as-state-machines-and-three-ways-to-run-them)),
+> and a generated test checks each shortcut against `recursive`. Authors do not choose it.
 
-## What `mode: periods` does instead
+## 🔀 What `mode: periods` does instead
 
-In `mode: periods` the SQL writes the periods itself and the engine applies **nothing**: no
-transition rules, no expiry, no death. Use it only where the periods really cannot be derived from
-records (the QOF diabetes examples do, for history).
+> [!WARNING]
+> In `mode: periods` the SQL writes the periods itself and the engine applies **nothing**: no
+> transition rules, no expiry, no death. Use it only where the periods really cannot be derived from
+> records (the QOF diabetes examples do, for history).

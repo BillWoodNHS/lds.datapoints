@@ -5,7 +5,7 @@ Every phenotype produces exactly the columns of its type, in this order, with th
 the list into the YAML for you; never change it. A convergence produces the status columns.
 `engine/tests/test_docs.py` fails if a contract column or a fixed value is missing from this page.
 
-## The envelope: every type
+## 📨 The envelope: every type
 
 | Column | Type | What it holds |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ the list into the YAML for you; never change it. A convergence produces the stat
 
 The build does not check these values yet (`docs/known-gaps.md`).
 
-## Status (`type: status`, and status convergences)
+## 🔁 Status (`type: status`, and status convergences)
 
 | Column | Type | What it holds |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ periods.
 presented views add it per subscriber ([what a subscriber sees](../concepts/presentation.md)). A dbt
 test on every canonical status table rejects any other value.
 
-## Measurement
+## 📏 Measurement
 
 | Column | Type | What it holds |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ test on every canonical status table rejects any other value.
 | `measuring_clinician` | varchar | Optional: who measured it. |
 | `measuring_organisation` | varchar | Optional: the organisation responsible. |
 
-## Relational
+## 🔗 Relational
 
 | Column | Type | What it holds |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ test on every canonical status table rejects any other value.
 | `start_date` | date | When it started. |
 | `end_date` | date | When it ended. Null while it continues. |
 
-## Accounting
+## 🧮 Accounting
 
 | Column | Type | What it holds |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ test on every canonical status table rejects any other value.
 | `tally_value` | double | The count or sum. |
 | `tally_unit` | varchar | Its unit (`attendances`). |
 
-## Constellation
+## ✨ Constellation
 
 | Column | Type | What it holds |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ test on every canonical status table rejects any other value.
 
 The build does not check these values yet (`docs/known-gaps.md`).
 
-## Columns the engine adds
+## 🔧 Columns the engine adds
 
 Canonical tables add, from the definition: `definition_provenance`, `definition_owner`,
 `definition_lifecycle`, `definition_role` and `definition_visibility`. Presented views add

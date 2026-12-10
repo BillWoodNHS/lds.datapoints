@@ -12,7 +12,7 @@ patient keys of its own key set.
 `CURRENT_ACCOUNT()` matched against `accounts` in `governance/subscribers.yml`; on DuckDB from
 `var('dp_subscriber')`. `lineage_evidence` and the canonical `entity_key` are not presented.
 
-## The steps, in order
+## 🔁 The steps, in order
 
 ```mermaid
 flowchart TD
@@ -36,10 +36,11 @@ flowchart TD
 | Departure closure | none: always applied | A status period still open, or ending later than the patient's departure, ends on the departure date with `end_reason` `departure_of_entity` and `departure_closed` true. |
 | Key set | `subscribers.key_set` | Subscribers in one key set receive the same pseudonymised keys (R39); one moved to its own set receives its own. |
 
-Departure closure is why canonical data never contains `departure_of_entity` (rule 7 in
-`CLAUDE.md`): the same patient leaves different subscribers on different dates.
+> [!IMPORTANT]
+> Departure closure is why canonical data never contains `departure_of_entity` (rule 7 in
+> `CLAUDE.md`): the same patient leaves different subscribers on different dates.
 
-## Worked example: the diabetes register for NEL
+## 🧪 Worked example: the diabetes register for NEL
 
 Entitlement in the seeds:
 
@@ -72,7 +73,7 @@ What NEL's `dp_status` shows for `qof.diabetes.register` (expected results:
 | p3 | from 2022-09-09, open | 2022-09-09 to 2023-06-30, `departure_of_entity` | p3 left NEL on 2023-06-30. |
 | p7 | from 2021-05-01, open | nothing | p7 was never in NEL's sphere. |
 
-## Worked example: opt-outs (SEL)
+## 🧪 Worked example: opt-outs (SEL)
 
 `governance/subscriptions/sel.yml` excludes `nel.segmentation.diabetes_frequent_ae` (another ICB's
 local phenotype) and `qof.diabetes.gp` (a shared component). SEL sees no rows of either. It still
@@ -80,18 +81,24 @@ sees `qof.diabetes.register`, which is built from `qof.diabetes.gp`: an opt-out 
 own rows, not what is built from it. GSTT receives SEL's cut (`commissioner_id: SEL`) but has its own
 subscription file, so SEL's opt-outs do not apply to it.
 
-A subscription file speaks only for its own subscriber: `subscriber:` must match the file name,
-which is what CODEOWNERS protects.
+> [!CAUTION]
+> A subscription file speaks only for its own subscriber: `subscriber:` must match the file name,
+> which is what CODEOWNERS protects. `validate` fails a file that names another subscriber.
 
-## Worked example: the use filter (NEL, if it were switched on)
+## 🧪 Worked example: the use filter (NEL, if it were switched on)
+
+> [!NOTE]
+> The use filter is **off** today (`filter_presented_by_use.enabled: false`). `dp_use_filter` is built
+> anyway, so its effect can be reviewed before it is switched on (OQ50).
 
 NEL lists `uses: [planning_and_analysis]`, which needs level 3. Today only the London CDG's
 level 3 approvals qualify, so with the filter on NEL would see only `qof.diabetes.css`,
 `qof.diabetes.gp`, `qof.diabetes.register` and `qof.diabetes.sus`. Subscribers that list no uses are
 not filtered.
 
-## Key sets
+## 🔑 Key sets
 
-All subscribers are in the key set `london` today, so p2 has the same key in every view. The key in
-the seeds is a placeholder (`md5` of the key, the key set and a salt); production uses the LDS
-mapping table (`dp_remap_key`, [placeholders.md](../placeholders.md)).
+> [!WARNING]
+> All subscribers are in the key set `london` today, so p2 has the same key in every view. The key in
+> the seeds is a placeholder (`md5` of the key, the key set and a salt), not a pseudonymisation fit for
+> production, which uses the LDS mapping table (`dp_remap_key`, [placeholders.md](../placeholders.md)).

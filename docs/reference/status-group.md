@@ -140,7 +140,7 @@ events fall on one date, the first listed wins. Optional; default `entity_termin
 the order of `entity_terminated`, `terminating_clinical_event` and `terminating_non_clinical_event`
 changes a result today.
 
-## Rules checked beyond the schema
+## 🔍 Rules checked beyond the schema
 
 - The file sits at `status_groups/<owner>/<id>/v<version>.yml`.
 - Every value a rule names is in `values` or `terminal_values`.

@@ -11,13 +11,13 @@ make ci               # lint, test, check, build (nel), build-sel: the definitio
 make scope            # one owner per change, with a CHANGELOG entry (BASE=origin/main)
 ```
 
-## Pull request checks
+## ✅ Pull request checks
 
 | Job (GitHub) / step (ADO) | Make target | What it does | Design doc check |
 | --- | --- | --- | --- |
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
-| `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up). Includes `engine/tests/test_docs.py`: every setting and fixed value documented in `docs/reference/`, every relative link and anchor in the docs resolves, every Mermaid block names a diagram type | |
-| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate` ([what it checks](#what-dpengine-validate-checks)) | `manifest-schema`, `generated-fresh`, `file-allowlist` |
+| `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up). Includes `engine/tests/test_docs.py`: every setting and fixed value documented in `docs/reference/`, every relative link and anchor in the docs resolves, every Mermaid block names a diagram type and holds no `;`, every alert (`> [!NOTE]` and the rest) will render | |
+| | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate` ([what it checks](#-what-dpengine-validate-checks)) | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
@@ -28,7 +28,7 @@ Not built yet: `partner-quorum` (needs the GitHub teams), `comparison-report` (o
 a changed rule), and a `lineage-check` that inspects evidence-set structure (today the canonical
 tables test that lineage is not null, and that `end_reason` never holds `departure_of_entity`). See `docs/known-gaps.md`.
 
-## What `dpengine validate` checks
+## 🔍 What `dpengine validate` checks
 
 `make check` runs it; so does the pre-commit hook. Errors fail the build; warnings are printed.
 
@@ -56,7 +56,7 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
   `review_by`, an approval whose hash no longer matches (R44), an authority not yet established.
 - **Guards** on partner SQL and YAML (below).
 
-## Lint (pre-commit)
+## 🧹 Lint (pre-commit)
 
 `.pre-commit-config.yaml`. Every hook runs a tool pinned in `requirements-dev.txt`, from your
 virtualenv, so local runs and CI agree. Generated files are excluded from fixers and linters:
@@ -73,13 +73,14 @@ virtualenv, so local runs and CI agree. Generated files are excluded from fixers
 
 `sqlfluff fix <file>` fixes most layout findings for you.
 
-## Guards on partner SQL (`dpengine validate`)
+## 🔒 Guards on partner SQL (`dpengine validate`)
 
-Partner SQL runs in LDS's Snowflake account against sensitive data, so a pull request is untrusted
-code. `engine/dpengine/guards.py` rejects anything a definition does not need. These checks are
-lexical and deliberately strict; **they are defence in depth, not the boundary**. The boundary is
-the least-privilege build role, which can read only the declared source schemas and create objects
-only in `dp_*` (and `pr_<number>`) schemas.
+> [!IMPORTANT]
+> Partner SQL runs in LDS's Snowflake account against sensitive data, so a pull request is untrusted
+> code. `engine/dpengine/guards.py` rejects anything a definition does not need. These checks are
+> lexical and deliberately strict: **they are defence in depth, not the boundary**. The boundary is
+> the least-privilege build role, which can read only the declared source schemas and create objects
+> only in `dp_*` (and `pr_<number>`) schemas. That role is not built yet ([known gaps](known-gaps.md)).
 
 | Guard | Rejects |
 | --- | --- |
@@ -93,7 +94,7 @@ only in `dp_*` (and `pr_<number>`) schemas.
 A false positive (valid SQL rejected) is a bug in the guard: raise an issue with the snippet, and
 the fix comes with a test in `engine/tests/test_guards.py`.
 
-## One owner per change (`dpengine scope`)
+## 👤 One owner per change (`dpengine scope`)
 
 `engine/dpengine/scope.py` classifies each changed path and fails when a pull request mixes owners.
 It needs no GitHub teams, so it works before the teams are connected.
@@ -120,7 +121,7 @@ ruleset's bypass list, given to the engineering team for pull requests only, so 
 visible in the audit log. Do not add a label or branch-name escape: partners with write access
 could use either.
 
-## Frozen versions (`dpengine scope --base`)
+## 🧊 Frozen versions (`dpengine scope --base`)
 
 With `--base`, `dpengine scope` checks that frozen versions are unchanged
 (`engine/dpengine/freeze.py`, R41): every phenotype version that is released or has an approval at the
@@ -138,7 +139,7 @@ pull request's changes to frozen versions by hand.
 
 What a pull request should do instead: [change control](concepts/change-control.md).
 
-## GitHub settings these checks rely on
+## 🔧 GitHub settings these checks rely on
 
 These are settings, not files. Apply them once the repository is in its organisation
 (`docs/governance-setup.md`):

@@ -4,7 +4,7 @@ This page explains the whole system in plain English, then follows one synthetic
 through it. Technical terms are in **bold** the first time they appear and are defined in the
 [glossary](glossary.md). For a reading list by role, see [docs/README.md](README.md).
 
-## In one paragraph
+## 💡 In one paragraph
 
 Analysts across London write rules that answer questions about patients, such as "does this
 person have diabetes, and since when?". Each answer for one person is a **data point**. The rule
@@ -15,7 +15,7 @@ London. Each organisation that receives data (a **subscriber**) then reads **pre
 that show only its own patients, only up to the date they left its care, with its own
 pseudonymised keys.
 
-## The build, step by step
+## 🔁 The build, step by step
 
 ```mermaid
 flowchart LR
@@ -73,7 +73,7 @@ for what use. Once a version is released or approved it is **frozen**: changing 
 making a new version. See [concepts/assurance.md](concepts/assurance.md) and
 [concepts/change-control.md](concepts/change-control.md).
 
-## Worked example: patient p2 and diabetes
+## 🧪 Worked example: patient p2 and diabetes
 
 p2 is synthetic. Three sources each hold a diabetes record for p2.
 
@@ -106,7 +106,8 @@ gantt
   all_of (register_all)         :2021-05-05, 2025-12-31
 ```
 
-(The bars are open: none of these periods has ended. The chart stops at 2025 only to draw them.)
+> [!NOTE]
+> The bars are open: none of these periods has ended. The chart stops at 2025 only to draw them.
 
 The canonical row for `qof.diabetes.register` records which component periods lie behind it, as
 three alternative **evidence sets**, any one of which is enough:
@@ -134,7 +135,7 @@ records (`s1`, `s3`; `o2`; `c2`). See [lineage.md](lineage.md).
   so those rows are missing from its views; the register, which uses the GP component, stays.
 - All subscribers share the key set `london`, so p2 has the same pseudonymised key in each view.
 
-## Where to go next
+## 👉 Where to go next
 
 - Writing a phenotype: [authoring-guide.md](authoring-guide.md), then the
   [definition reference](reference/definition.md).
