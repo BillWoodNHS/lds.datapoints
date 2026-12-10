@@ -1,5 +1,13 @@
 # Data Points: Repository structure and value sets (proposal v0.1)
 
+> [!WARNING]
+> **Superseded in part (2026-12-10).** Adopted and built; the text below is unchanged. Superseded:
+> section 1 (certified and local ids and folders: folders now follow the owner, `lds/` and `<org>/`,
+> R28); section 2 (certification: "certified" is now OLAF assurance level 4, separate from
+> adoption, which is a new LDS-owned phenotype that `supersedes`); section 4.1 (value set metadata
+> carries `provenance`, not `class`, R30). Current behaviour: [value set reference](../reference/value-set.md),
+> [glossary](../glossary.md).
+
 Dec 4, 2026. Status: **adopted** (R19, 2026-12-04). Sections 1 to 4 are built; the value set files sit in `seeds/value_sets/` (see design/README.md). Folds in the owner's answers:
 
 - A definition does **not** keep its id when it is certified.

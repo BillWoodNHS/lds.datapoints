@@ -1,6 +1,49 @@
 # Changelog
 
 ## Unreleased
+- Second review fixes on the docs review. The `can_reopen: false` reference now matches the engine:
+  such a source may not start a period once the patient has history in the point, whoever ended it
+  or if it expired. The README no longer says a convergence has its own canonical table. Fix: a
+  subscription file whose `exclude` is a single id was split into characters, and one that is not
+  valid YAML made `validate` crash; both are now named errors (`docs/checks.md` lists them).
+  `test_docs.py` walks a recursive schema `$ref` once, and a stray backtick no longer hides the
+  links after it from the link check.
+- Review fixes on the docs review. `test_docs.py` follows `$ref` (the `ended_by`, `end_precedence` and
+  `expiry` values were unchecked), requires each fixed value as a row in a table under its setting
+  and each nested setting named in code (an example block no longer counts), and keeps underscores in
+  code spans when working out GitHub anchors. The gaps it found are documented (`converge.ended_by`,
+  `converge.end_precedence`, `converge.expiry` now have their own sections; status group
+  `end_precedence`; `minimum_record` levels; `amendments.decided_by`). The status resolution flowchart
+  now shows the group's rules comparing with the last applied value even after a period ends. The
+  overview no longer says GSTT sees what SEL sees: it has its own opt-outs. Fix: a subscription file
+  that is not a mapping made `validate` crash; it is now an error. "Current approval" becomes
+  "recorded approval" in comments and docstrings (R44).
+- Docs: emoji in headings, from a small key listed in `docs/README.md`; GitHub alerts (`NOTE`, `TIP`,
+  `IMPORTANT`, `WARNING`, `CAUTION`), each used for its one purpose, in place of plain call-outs and
+  the design documents' "superseded" banners; the root README explains each phenotype type with an
+  example. Fix: the amendment diagram in `docs/concepts/change-control.md` did not render (a `;` ends
+  a Mermaid statement). `engine/tests/test_docs.py` now rejects `;` in Mermaid blocks and alerts that
+  GitHub would not render.
+- Documentation review. New: `docs/README.md` (reading map by role), `docs/overview.md` (the system
+  in plain English, patient p2 end to end), `docs/glossary.md` (with the words that mean more than
+  one thing), concept pages in `docs/concepts/` (status resolution, convergence, presentation,
+  assurance, change control) with Mermaid diagrams and worked examples from the seeds, an expanded
+  `docs/lineage.md`, and a reference for every YAML setting and fixed value in `docs/reference/`
+  (definition, status group, value set, governance files, columns). `engine/tests/test_docs.py`
+  fails when a schema property, enum value, governance setting or contract column is undocumented,
+  when a relative link or anchor in the docs is broken, or when a Mermaid block names no diagram type.
+  The briefing is rewritten as v0.2 to match the decisions in force (R1 to R44; it said opt-outs were
+  local only, and used `certified/` folders, `stage` and `--class`); requirements, architecture,
+  status-endings and structure-and-value-sets carry dated "superseded in part" banners, their text
+  unchanged. The authoring guide is task-led, with a type chooser and an assertion-mode example (its
+  example used legacy status keys). `checks.md` splits out what `validate` checks and the freeze.
+  Generated wording: the catalogue says "recorded approvals" (not "current", which R44 made wrong);
+  a draft's phenotype page says its OLAF provenance is "draft" while a draft and gives the level of
+  the body responsible. New OQ56 (resolved periods lose an author's `inferred` derivation); known
+  gap: `derivation` and `result_kind` values are not checked.
+- Fix: a subscription file could opt out on behalf of another subscriber (`subscriber:` naming
+  another), bypassing the CODEOWNERS protection on that subscriber's own file. `validate` now
+  requires `subscriber` to equal the file's name.
 - Decision R44: an approval with a mismatched hash keeps counting, with a warning; OQ55 (should an
   unexplained mismatch fail CI on main?) to revisit after the re-hash. Documentation only.
 - Stage E review fixes. The frozen-version check reads amendments at the base and requires

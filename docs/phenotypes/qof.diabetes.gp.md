@@ -8,7 +8,7 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | Field | Value |
 | --- | --- |
 | Type (OLAF layer) | status (phenotype) |
-| Provenance (OLAF): level of the body responsible for the definition | national |
+| Provenance (OLAF) | national: the level of the body responsible for the definition |
 | Definition authority | `nhs_england` (NHS England) |
 | Owner (maintains the code) | `lds` |
 | Lifecycle, role, visibility | released, component, visible |

@@ -8,7 +8,7 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | Field | Value |
 | --- | --- |
 | Type (OLAF layer) | status (phenotype) |
-| Provenance (OLAF): level of the body responsible for the definition | draft |
+| Provenance (OLAF) | draft, while the version is a draft (R24); the body responsible is at level london |
 | Definition authority | `lds` (London Data Service) |
 | Owner (maintains the code) | `lds` |
 | Lifecycle, role, visibility | draft, component, visible |
@@ -38,7 +38,7 @@ No approvals.
 | Field | Value |
 | --- | --- |
 | Type (OLAF layer) | status (phenotype) |
-| Provenance (OLAF): level of the body responsible for the definition | london |
+| Provenance (OLAF) | london: the level of the body responsible for the definition |
 | Definition authority | `lds` (London Data Service) |
 | Owner (maintains the code) | `lds` |
 | Lifecycle, role, visibility | released, component, visible |

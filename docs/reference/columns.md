@@ -1,0 +1,131 @@
+# Reference: columns
+
+Every phenotype produces exactly the columns of its type, in this order, with these types
+(`engine/dpengine/contracts.yml`, enforced by dbt model contracts). `dpengine new-definition` writes
+the list into the YAML for you; never change it. A convergence produces the status columns.
+`engine/tests/test_docs.py` fails if a contract column or a fixed value is missing from this page.
+
+## 📨 The envelope: every type
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `data_point_key` | varchar | A stable key for the row: a hash of the phenotype id, the patient and the type's natural key (`dp_key()`), so it survives a rebuild. |
+| `data_point_id` | varchar | The phenotype id (`meta.dp.id`). |
+| `definition_version` | integer | The version that produced the row (`meta.dp.version`). |
+| `entity_type` | varchar | What the row is about: `patient` today. |
+| `entity_key` | varchar | The patient's core pseudonym. Remapped per key set when presented. |
+| `derivation` | varchar | How the value was arrived at (below). |
+| `confidence` | double | Optional, 0 to 1. Null when not used. |
+| `lineage_evidence` | varchar | The source records behind the row, as JSON evidence sets ([lineage](../lineage.md)). Never null. |
+| `lds_first_seen` | timestamp | When LDS first loaded the record(s) behind the row, from the source's load metadata. Never the build time, which would change on every rebuild. |
+
+### `derivation`
+
+| Value | Meaning | Who sets it |
+| --- | --- | --- |
+| `observed` | Recorded directly in the source: a diagnosis code, a measured weight. | The author, for most rows. The engine writes it on every period it resolves from assertions. |
+| `inferred` | Implied by other evidence: a pregnancy implied by a birth record, backdated from gestation. | The author. (Assertions marked `inferred` lose the mark when the engine resolves them: OQ56.) |
+| `induced` | Calculated from other measures: BMI from height and weight. | The author. |
+| `converged` | Combined across sources by a convergence. | The engine, on every convergence row. |
+
+The build does not check these values yet (`docs/known-gaps.md`).
+
+## 🔁 Status (`type: status`, and status convergences)
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `status_group` | varchar | The status group (`meta.dp.status.group`). |
+| `status_value` | varchar | The value, one of the group's values. |
+| `clinically_first_dated` | date | The earliest clinical date of the evidence for the period. |
+| `recorded_date` | date | When the source system recorded the evidence. |
+| `presumed_start` | date | When the status is presumed to have started. |
+| `presumed_end` | date | When it is presumed to have ended. Null while it is still true (an *open* period). |
+| `end_reason` | varchar | Why it ended (below). Null while open. |
+| `has_quality_flags` | boolean | True when evidence behind the period was remapped, or an ignored assertion is dated inside it ([status groups](status-group.md#transitions)). |
+
+In `mode: assertions` each row is one piece of evidence: `presumed_start` is the clinical date,
+`presumed_end` and `end_reason` are null and `has_quality_flags` is false; the engine writes the
+periods.
+
+### `end_reason`
+
+| Value | Meaning | Set by |
+| --- | --- | --- |
+| `progression` | In an ordered group, a higher value replaced it (CKD stage 2 to 3). Ends the day before. | The engine. |
+| `regression` | In an ordered group, a lower value replaced it. Ends the day before. | The engine. |
+| `contested_or_countermanded` | In an unordered group, a different value replaced it (current smoker to ex-smoker). Ends the day before. | The engine. |
+| `entity_terminated` | The patient died: ends on the date of death (`platform.yml` `death_point`). | The engine. |
+| `expiry` | Its time ran out with no ending evidence (`expiry`). | The engine. |
+| `terminating_clinical_event` | A terminal value ("resolved") or a clinical `ended_by` point. Ends on that date. | The engine, or a `mode: periods` author. |
+| `terminating_non_clinical_event` | A non-clinical `ended_by` point: a life event. | The engine, or a `mode: periods` author. |
+
+`departure_of_entity` (the patient left the subscriber's area) is **never** in canonical data: the
+presented views add it per subscriber ([what a subscriber sees](../concepts/presentation.md)). A dbt
+test on every canonical status table rejects any other value.
+
+## 📏 Measurement
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `measurement_type` | varchar | What was measured (`body_weight`). |
+| `original_value` | double | The value as recorded. Always kept. |
+| `original_unit` | varchar | The unit as recorded (`lb`). |
+| `std_value` | double | The value converted to UCUM or SI. |
+| `std_unit` | varchar | The UCUM or SI unit of `std_value` (`kg`). |
+| `numerator` | double | For a ratio: the numerator. Null otherwise. |
+| `denominator` | double | For a ratio: the denominator. Null otherwise. |
+| `multiplier` | double | A multiplier, where relevant. |
+| `measured_at` | timestamp | When it was measured. |
+| `recorded_at` | timestamp | When it was recorded. |
+| `measuring_clinician` | varchar | Optional: who measured it. |
+| `measuring_organisation` | varchar | Optional: the organisation responsible. |
+
+## 🔗 Relational
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `target_entity_type` | varchar | What the patient is related to (`practice`). |
+| `target_entity_key` | varchar | Its key. The patient is `entity_key`: the relationship runs from the patient to the target. |
+| `relationship_type` | varchar | The relationship (`registered_with`). |
+| `start_date` | date | When it started. |
+| `end_date` | date | When it ended. Null while it continues. |
+
+## 🧮 Accounting
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `measure` | varchar | What is tallied (`ae_attendances_12m`). |
+| `window_start` | date | The start of the window. |
+| `window_end` | date | The end of the window: for a rolling window, the as-of date (`dp_as_of_date`). |
+| `tally_value` | double | The count or sum. |
+| `tally_unit` | varchar | Its unit (`attendances`). |
+
+## ✨ Constellation
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `result_kind` | varchar | What kind of result it is (below). |
+| `result_value` | varchar | The flag name or segment label. |
+| `result_score` | double | The score, when `result_kind` is `score`. |
+| `valid_from` | date | When the result became true. |
+| `valid_to` | date | When it stopped. Null while it holds. |
+
+### `result_kind`
+
+| Value | Meaning | Example |
+| --- | --- | --- |
+| `flag` | A yes: the patient meets the criteria. `result_value` names the flag. | `diabetes_with_frequent_ae`. |
+| `segment` | The patient's segment in a segmentation. `result_value` is the label. | "Long-term condition, high use". |
+| `score` | A number: `result_score` holds it. | A risk score. |
+
+The build does not check these values yet (`docs/known-gaps.md`).
+
+## 🔧 Columns the engine adds
+
+Canonical tables add, from the definition: `definition_provenance`, `definition_owner`,
+`definition_lifecycle`, `definition_role` and `definition_visibility`. Presented views add
+`departure_closed`: true when the subscriber's view closed the period because the patient left its
+area. The date each type is tested against that departure (its *visibility bound*) is `presumed_start`
+(status), `measured_at` (measurement), `start_date` (relational), `window_end` (accounting) and
+`valid_from` (constellation): a point is shown when that date is on or before the end of the
+patient's relationship with the subscriber.

@@ -1,5 +1,15 @@
 # Known gaps and choices made in v0
 
+> [!NOTE]
+> What has been verified, what has not, and the choices made without a decision. Open questions are
+> in [open-questions.md](open-questions.md); placeholder values in [placeholders.md](placeholders.md).
+
+## 🔍 Verified and not verified
+
+> [!WARNING]
+> Nothing here has run on Snowflake. Everything below that says "verified" means verified on
+> DuckDB with synthetic data.
+
 Verified on DuckDB with synthetic data: validation, generation, full `dbt build`, expected convergence results, departure closure, opt-outs, and status resolution (the smoking, CKD, death, pregnancy and expiry examples in `seeds/expected/expected_status_resolution.csv` and `expected_quality_flags.csv`).
 
 NOT verified: anything on Snowflake (the recursive CTE in `dp_resolve_status_steps`, used only by points that need it, and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
@@ -10,13 +20,18 @@ self-contained (inline data, no tables or grants) and says what result to expect
 `exists` inside an `or`) compiles on Snowflake (OQ51); `engine/tests/test_snowflake_checks.py` keeps
 it valid on DuckDB.
 
+## 🚧 Not built
+
 Not built: the `partner-quorum` check, the old-against-new `comparison-report`, a `lineage-check` of evidence-set structure, the least-privilege Snowflake build role, the PR sandbox on Snowflake (docs/open-questions.md OQ2).
+
+## 🧱 Limits of what is built
 
 Guards (`engine/dpengine/guards.py`) are lexical, not a SQL parser: they err towards rejecting, and they are defence in depth behind the build role, which does not exist yet.
 
 Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `start_date` because the PDS history has no load metadata (docs/open-questions.md OQ8).
 
-Choices made that need a decision:
+## ❓ Choices made that need a decision
+
 1. Visibility bound date per type (contracts.yml): status uses `presumed_start`, measurement `measured_at`, relational `start_date`, accounting `window_end`, constellation `valid_from`. A point is visible when that date is on or before the end of the patient's relationship to the commissioner.
 2. Departure closure uses the LAST departure (maximum end date of the relationship), for status points only.
 3. `lineage_evidence` is not exposed in presented views.
@@ -27,7 +42,11 @@ Choices made that need a decision:
 8. Subscriber commissioner ids and account names are placeholders.
 9. Accounting window anchor (`dp_as_of_date`) and as-known reproducibility are open decisions.
 
-Status resolution (docs/design/status-endings.md), as built in v0. Choices that need confirming:
+## 🔁 Status resolution: choices to confirm
+
+As built in v0 ([concepts/status-resolution.md](concepts/status-resolution.md), design record
+[design/status-endings.md](design/status-endings.md)):
+
 10. An `ended_by` point ends a status on the date the ender *starts* (each of its periods), not the
     day before. Contesting, progression and regression end the day before the new value (R12); death
     ends on the date of death. An ender that is an event (a pregnancy outcome) needs its own short
@@ -62,6 +81,8 @@ Status resolution (docs/design/status-endings.md), as built in v0. Choices that 
 22. `tests/test_status_event_depth.sql` still counts every event, so it is conservative for points
     that use `single_pass` (no recursion) or `collapsed` (one step per run of repeated values).
 
+## 🧊 Frozen versions and approvals
+
 Frozen versions on a pull request that changes the definition format: `dpengine scope --base`
 reads the base with the pull request's engine. When the format changes (stage E moved status groups
 to one file per version; `DEFINITION_FORMAT` in `engine/dpengine/freeze.py` is raised), it cannot
@@ -89,3 +110,11 @@ freeze (on a pull request that changes the definition format, which only warns, 
 pull request checks), the catalogue and the use filter would show the old approval for the new logic
 until someone acted on the warning. Branch protection on main is assumed, not checked here. OQ55
 asks whether such a mismatch should fail CI on main.
+
+## 🔓 Values not checked
+
+- `derivation` and `result_kind` are free text to the build: neither `validate` nor the column
+  contract checks their values against the lists in [reference/columns.md](reference/columns.md).
+- Resolved status periods (`mode: assertions`, pooled convergences) get `derivation` from the engine
+  (`observed`, or `converged` for a convergence), so an author's `inferred` on an assertion is lost
+  (OQ56).

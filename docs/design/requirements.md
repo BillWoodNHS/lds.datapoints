@@ -2,6 +2,16 @@
 
 Dec 3, 2026
 
+> [!WARNING]
+> **Superseded in part (2026-12-10).** This is a record of the requirements as drafted; its text is
+> unchanged. Where it differs from the repository, the repository wins ([README](README.md)). In
+> particular: "Release and lifecycle" (stages and certification) is replaced by `lifecycle`,
+> assurance levels and frozen versions ([change control](../concepts/change-control.md),
+> [assurance](../concepts/assurance.md)); "Status data points" by the evidence model
+> ([status resolution](../concepts/status-resolution.md)); "Entitlement and allocation" opt-outs by
+> R37 and R40 ([presentation](../concepts/presentation.md)); "Authoring framework" certified and
+> local definitions by owners and provenance (R28). Current behaviour: [overview](../overview.md).
+
 ## Purpose and scope
 
 Data Points is a service on the London Data Service that lets partner analysts publish standardised facets of information about an entity, typically a patient, built from OLIDS and commissioning datasets, so that cohorts can be identified, counted and enriched with far less effort.

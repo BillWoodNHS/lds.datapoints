@@ -5,7 +5,7 @@ OLAF 1.2, "Assurance"). The repository is moving to OLAF's vocabulary in stages
 ([design/olaf-alignment.md](design/olaf-alignment.md)). This page says what each term means
 **today** and what it becomes.
 
-## Phenotypes and data points
+## 🧩 Phenotypes and data points
 
 OLAF has five layers: concept, cluster (a value set), phenotype (the rule), composite phenotype
 (a rule over other phenotypes) and product. Its **data point** is the value of a phenotype for one
@@ -24,7 +24,7 @@ In this repository:
 - a **value set** (`seeds/value_sets/`, `dp_value_set()`) is OLAF's **cluster**. The Terminology
   Server will hold them in time (OQ29).
 
-## Types and layers
+## 🧱 Types and layers
 
 | Type here | OLAF layer | Notes |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ In this repository:
 OLAF has no layer for the relational and accounting shapes, or for reusable building blocks. These
 are proposals to take back to OLAF, not gaps to close here.
 
-## Labels on every phenotype
+## 🔖 Labels on every phenotype
 
 OLAF gives every asset four labels: layer, provenance, assurance level and approved use. It keeps
 them apart: where an asset is held does not set its level.
@@ -56,7 +56,7 @@ The lifecycle of a phenotype version is separate again:
 | `local`, `certified` | `released` | production |
 | `deprecated` | `retired` | nowhere, still listed in the registry; nothing built may read it |
 
-## Three words about origin
+## 🔀 Three words about origin
 
 | Field | What it records |
 | --- | --- |
@@ -71,14 +71,14 @@ phenotype of national provenance. OLAF defines provenance as "where the definiti
 read it as the level of the body responsible for the definition, and OQ43 asks Jack to confirm that
 reading and the other points that follow from it.
 
-## "Certified" in older records
+## 📜 "Certified" in older records
 
 Before stage B, **certified** in this repository meant owned and maintained by LDS for every
 subscriber (`class: certified`, now `owner: lds`). It is not OLAF's level 4, OneLondon Certified.
 Resolved decisions R4, R5, R16 and R19 use the word in that older sense: read it as "LDS-owned". The quorum in `governance/quorum.yml` is consent to
 release a phenotype on the shared platform. It is not clinical assurance (OQ41).
 
-## Minimum record
+## 📝 Minimum record
 
 OLAF 1 section 9 lists what every reusable asset records, at any level. Where each item lives,
 and which fields each assurance level requires (`governance/platform.yml` `minimum_record`), is in

@@ -212,3 +212,32 @@ def test_only_a_subscriber_opts_out(project):
         "subscriber: lds\nexclude:\n  - qof.diabetes.gp\n"
     )
     errors_with(project, "unknown subscriber 'lds'")
+
+
+def test_a_subscription_file_speaks_only_for_its_own_subscriber(project):
+    """CODEOWNERS protects subscriptions/<subscriber>.yml by its path, so the file may opt out only the
+    subscriber it is named for: NEL's file may not change SEL's opt-outs."""
+    (project / "governance/subscriptions/nel.yml").write_text(
+        "subscriber: sel\nexclude:\n  - qof.diabetes.register\n"
+    )
+    errors_with(project, "governance/subscriptions/nel.yml: subscriber 'sel' must be 'nel'")
+
+
+def test_a_subscription_file_that_is_not_a_mapping_is_an_error_not_a_crash(project):
+    (project / "governance/subscriptions/nel.yml").write_text("- qof.diabetes.gp\n")
+    errors_with(
+        project, "governance/subscriptions/nel.yml: must be a mapping with `subscriber` and `exclude`"
+    )
+
+
+def test_an_exclude_that_is_not_a_list_is_named_not_split_into_characters(project):
+    (project / "governance/subscriptions/nel.yml").write_text("subscriber: nel\nexclude: qof.diabetes.gp\n")
+    errors = errors_with(
+        project, "governance/subscriptions/nel.yml: `exclude` must be a list of phenotype ids"
+    )
+    assert not any("'q' is not a defined data point" in e for e in errors), errors
+
+
+def test_a_subscription_file_that_is_not_valid_yaml_is_an_error_not_a_crash(project):
+    (project / "governance/subscriptions/nel.yml").write_text("subscriber: nel\nexclude: [qof.diabetes.gp\n")
+    errors_with(project, "governance/subscriptions/nel.yml: not valid YAML")

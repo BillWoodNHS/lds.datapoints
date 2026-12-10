@@ -5,60 +5,119 @@ on one date. Its definition is a dbt model plus a `meta.dp` block. Terms follow 
 Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md),
 [design/olaf-alignment.md](design/olaf-alignment.md)).
 
-## Anatomy of a phenotype definition
-Folder: `models/definitions/<owner>/<domain>/<id_with_underscores>/` (`lds/` for phenotypes shared by every subscriber, `<icb>/` for an ICB's). Folders follow the owner, not the provenance. Model name = id with dots as underscores (`_vN` for version above 1).
+## 🚀 Your first phenotype, step by step
+
+1. **Choose the type** (table below) and copy the closest worked example.
+2. **Scaffold it:** `dpengine new-definition --type status --owner nel --id nel.<domain>.<name>`.
+   It writes a draft model and YAML under `models/definitions/<owner>/<domain>/`.
+3. **Write the select** in the type's column contract ([columns](reference/columns.md)). Read sources
+   with `source()`, code lists with `dp_value_set()`, other data points with `ref()`.
+4. **Fill `meta.dp`** ([definition reference](reference/definition.md)): pins for every value set and
+   input, `name` and `purpose`.
+5. **Run** `make generate`, then `make ci`. Fix what it reports; `sqlfluff fix <file>` fixes most
+   style findings.
+6. **Open a pull request** with your files and a `CHANGELOG.md` entry, and nothing of another
+   owner's (`make scope`). It stays `lifecycle: draft` until you move it to `uat`, then `released`.
+
+## 🧩 Choose a type
+
+| Type | Answers | Copy | Contract |
+| --- | --- | --- | --- |
+| `status` | What was true, from when to when? (smoking status, CKD stage, homeless) | `lifestyle.smoking.gp` (assertions), `renal.ckd_stage.gp` (ordered) | [status columns](reference/columns.md#-status-type-status-and-status-convergences) |
+| `measurement` | A value measured at a time (body weight, HbA1c) | `clinical.body_weight` | [measurement](reference/columns.md#-measurement) |
+| `relational` | A relationship from when to when (registered with a practice) | `pds.registered_practice` | [relational](reference/columns.md#-relational) |
+| `accounting` | A count or sum over a window (A&E attendances in 12 months) | `urgent_care.ae_attendances_12m` | [accounting](reference/columns.md#-accounting) |
+| `constellation` | A result from several different data points (diabetes and frequent A&E) | `nel.segmentation.diabetes_frequent_ae`, `gstt.diabetes.weight_recorded` | [constellation](reference/columns.md#-constellation) |
+| `convergence` | One status across sources (the diabetes register) | `qof.diabetes.register` (`any_of`), `renal.ckd_register` (`pooled`) | the status contract; the engine writes the SQL ([convergence](concepts/convergence.md)) |
+
+## 🔬 Anatomy of a phenotype definition
+
+Folder: `models/definitions/<owner>/<domain>/<id_with_underscores>/` (`lds/` for phenotypes shared
+by every subscriber, `<icb>/` for an ICB's). Folders follow the owner, not the provenance. Model
+name = id with dots as underscores (`_vN` for a version above 1). The example is
+`lifestyle.smoking.gp`, a status in assertion mode.
 
 ```yaml
 models:
-  - name: qof_diabetes_gp
+  - name: lifestyle_smoking_gp
     config:
       contract: {enforced: true}
       meta:
         dp:
-          id: qof.diabetes.gp
+          id: lifestyle.smoking.gp
           type: status
-          provenance: national      # OLAF: level of the body responsible for the definition (national | london | local)
+          provenance: london        # OLAF: level of the body responsible for the definition (national | london | local)
           owner: lds                # the organisation that maintains this implementation
-          definition_authority: nhs_england   # the body responsible for the definition; default: the owner
-          name: "Diabetes (QOF rule, GP records)"
-          purpose: "Identifies patients with diabetes as the QOF diabetes register does, from GP records."
-          citations:
-            - publisher: nhs_england
-              citation: "QOF business rules: diabetes register (version)"
-              fidelity: equivalent  # as_published | equivalent | adapted | inspired_by
-              modifications: "Translated to OLIDS, as a status over time."
+          name: "Smoking status (GP records)"
+          purpose: "Smoking status as GP records (OLIDS) record it, as a component of Smoking status."
           version: 1
           lifecycle: released       # draft | uat | released | retired
           role: component           # component | standalone
           visibility: visible       # hidden is allowed for components only
           sources: [olids.observation]
           terminology:              # value sets the SQL reads, each at a pinned version
-            - {value_set: qof.diabetes_dx, version: "1"}
-          status: {group: diabetes, contesting_groups: [diabetes], expiry_days: null}
+            - {value_set: lifestyle.smoking_current, version: "1"}
+            - {value_set: lifestyle.smoking_ex, version: "1"}
+            - {value_set: lifestyle.smoking_never, version: "1"}
+          status:
+            group: lifestyle.smoking   # the status group: values and rules
+            group_version: 1
+            mode: assertions           # one row per record; the engine builds the periods
 ```
 
-Rules the engine enforces: the column contract for the type (names, order, types), model naming, owner/group/path conventions, one released version per id, valid component and input references, inputs built where the phenotype is built (lifecycle), the provenance its definition authority implies (`governance/platform.yml` `definition_levels`), and the minimum record for its assurance level (below).
+And the heart of its SQL: one row per coded record, with the value it asserts.
 
-## What CI rejects
+```sql
+select
+  {{ dp_key("'lifestyle.smoking.gp'", 'id') }} as data_point_key,
+  'lifestyle.smoking.gp' as data_point_id,
+  1 as definition_version,
+  'patient' as entity_type,
+  patient_id as entity_key,
+  'observed' as derivation,
+  cast(null as double) as confidence,
+  '[[{"ref":"olids.observation","keys":["' || id || '"]}]]' as lineage_evidence,
+  loaded_at as lds_first_seen,               -- from load metadata, never build time
+  'lifestyle.smoking' as status_group,
+  status_value,                              -- current_smoker, ex_smoker or never_smoked
+  d as clinically_first_dated,
+  rec_date as recorded_date,
+  d as presumed_start,                       -- the record's date
+  cast(null as date) as presumed_end,        -- null: the engine ends periods
+  cast(null as varchar) as end_reason,
+  false as has_quality_flags
+from coded
+```
+
+Every setting, and every value it can take, is in the [definition reference](reference/definition.md).
+National specifications add `definition_authority` and `citations` ([minimum record](#-minimum-record)).
+
+Rules the engine enforces: the column contract for the type (names, order, types), model naming,
+owner, group and path conventions, one released version per id, valid component and input
+references, inputs built where the phenotype is built (lifecycle), the provenance its definition
+authority implies (`governance/platform.yml` `definition_levels`), and the minimum record for its
+assurance level (below).
+
+## ⛔ What CI rejects
 A definition is a single select that reads sources with `source()` and data points with `ref()`.
 `dpengine validate` rejects hooks, `config()`, macros, `run_query`, `env_var`, `var()` other than
 `dp_as_of_date`, DDL and DML, direct table reads, comma joins, YAML keys beyond the definition
 shape, and files other than `.sql`, `.yml`, `.md` and `fixtures/*.csv`. The full list, and why, is
 in `docs/checks.md`. SQL style is checked by sqlfluff (`sqlfluff fix <file>` fixes most of it).
 
-## Rules of thumb
+## 💡 Rules of thumb
 - Contributing datasets: `source()`. Other data points: `ref()`, listed in `meta.dp.inputs` for constellations.
 - Populate `lineage_evidence` for every row. Outer array = alternative evidence sets; inner array = items that together evidence the point. `dp_lineage_json()` builds the aggregated form.
 - `lds_first_seen` comes from source load metadata, never from build time.
 - Status `end_reason` must never be `departure_of_entity`; that is applied at presentation, per subscriber.
 - Status points: write assertions (below), not periods, unless the status really needs hand-written periods.
 
-## Status points: evidence, not periods
+## 🔁 Status points: evidence, not periods
 A status definition in `mode: assertions` emits **one row per evidencing record**: `presumed_start`
 the clinical date, `status_value` one of its group's values (or a terminal value such as
 `resolved`), `presumed_end` and `end_reason` null, `has_quality_flags` false, and the record in
 `lineage_evidence`. The engine builds the periods and applies every ending
-(`docs/design/status-endings.md`). Copy `lifestyle.smoking.gp` or `renal.ckd_stage.gp`.
+([status resolution](concepts/status-resolution.md)). Copy `lifestyle.smoking.gp` or `renal.ckd_stage.gp`.
 
 ```yaml
 status:
@@ -87,7 +146,7 @@ status:
 - **What you get:** periods in the canonical table under your definition's id, `has_quality_flags`
   on each, and every rule that fired in `dp_quality_flags`.
 
-## Value sets
+## 📋 Value sets
 Read code lists with `{{ dp_value_set('<id>') }}` as a relation, never a table name:
 
 ```sql
@@ -104,7 +163,7 @@ CSV of `value_set_version,code` (codes only) and a YAML with the metadata, inclu
 The owner must be an organisation. LDS-owned phenotypes use LDS-owned value sets only; a partner
 organisation's use LDS-owned ones or their own. A version pinned by a released phenotype never changes: add a new version.
 
-## Convergence
+## 🔀 Convergence
 Declare per-source components (`role: component`), then a convergence definition:
 - `rule: pooled` (any source can start, change or end the status): components in `mode: assertions`
   in one group version, listed in **rank order** (on a same-day conflict the higher source wins), each
@@ -115,16 +174,16 @@ Declare per-source components (`role: component`), then a convergence definition
 - `rule: any_of | all_of | min_n` (plus `n`): periods per source, then their union or overlap. For
   groups with one value only; the validator rejects them for groups with several.
 
- The engine generates its SQL into `models/generated/convergence/`; you do not write it. Components stay visible unless you set `visibility: hidden`.
+The engine generates its SQL into `models/generated/convergence/`; you do not write it. Components stay visible unless you set `visibility: hidden`.
 
-## Lifecycle
+## 🚦 Lifecycle
 `draft` builds only on your machine and in PR checks: it is in no canonical union. `uat` builds in
 the UAT stream. `released` builds to production (and UAT). `retired` is not built, so nothing still
 built may read it: move readers first. A phenotype reads only inputs built where it is built
 (`draft` reads draft, uat or released; `uat` reads uat or released; `released` reads released).
 See `docs/governance-setup.md` for who approves what.
 
-## Changing an approved phenotype
+## 🧊 Changing an approved phenotype
 
 A version is **frozen** once it is released or has any approval (R41): its SQL (comments and spacing
 aside), its settings, the value set versions, status group version and input versions it pins
@@ -150,7 +209,7 @@ amendment in `governance/amendments.yml`: LDS decides it with every authority th
 version (R42), and it is merged, in its own pull request, before the fix. The failing
 `scope --base` message gives the new hash to record.
 
-## Assurance
+## 🏅 Assurance
 
 Lifecycle says where a version is built; assurance says how far it can be trusted, and for what
 (OLAF levels 1 to 4, docs/design/olaf-alignment.md section 5). You do not set it in your definition.
@@ -163,17 +222,21 @@ dpengine approve --authority nel_peer_review --id nel.segmentation.diabetes_freq
   --level 2 --use exploratory --decided-on 2026-12-01 --decision-ref "<minute>" --recorded-by <you>
 ```
 
-- Level 2 is peer review within your own group; level 3 is your ICB's CDG (for your ICB) or the
-  London CDG (across London). Levels 1 and 2 are for exploratory use only.
+- Level 2 is peer review by your own organisation's peer review authority (`nel_peer_review` for
+  NEL's phenotypes, `lds_peer_review` for LDS's); level 3 is your ICB's clinical definitions group
+  (for your ICB) or the London CDG (across London). Levels 1 and 2 are for exploratory use only.
+  See [assurance](concepts/assurance.md).
 - The record holds a hash of what it approved: the SQL, settings and pins. An approved version is
   frozen, so the hash keeps matching; if it does not (a record made before the version changed on a
   branch, or an amendment since), `validate` warns and the approval still counts until the
   authority reviews and re-records it. Changing lifecycle or the description keeps it.
 - A constellation or convergence is no higher than its weakest input for the same use and scope:
   get the inputs approved first.
-- Link the evidence pack; never put it, or any counts, in this repository.
 
-## Minimum record
+> [!CAUTION]
+> Link the evidence pack; never put it, or any counts, in this repository: it is public.
+
+## 📝 Minimum record
 
 Every definition carries a record a reader can trust without opening the SQL (OLAF 1 section 9;
 docs/design/olaf-alignment.md section 7). What it must hold grows with its assurance level, as
