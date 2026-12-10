@@ -1,17 +1,21 @@
-data_point_id,entity_key,asserted_date,rule,action
-lifestyle.smoking,p11,2022-02-10,transition ex_smoker->current_smoker,accept
-lifestyle.smoking,p12,2021-07-01,transition current_smoker->never_smoked,remap
-lifestyle.smoking,p14,2026-08-01,dated_after_load,ignore
-lifestyle.smoking.gp,p14,2026-08-01,dated_after_load,ignore
-renal.ckd_stage,p24,2023-03-08,max_regression,ignore
-renal.ckd_stage.gp,p24,2023-03-08,max_regression,ignore
-renal.ckd_stage,p25,2024-02-20,after_death,ignore
-renal.ckd_stage.gp,p25,2024-02-20,after_death,ignore
-renal.ckd_register,p25,2024-02-20,after_death,ignore
-renal.ckd_register.gp,p25,2024-02-20,after_death,ignore
-lifestyle.smoking,p16,2015-01-01,transition ex_smoker->never_smoked,remap
-lifestyle.smoking,p16,2015-06-01,transition ex_smoker->never_smoked,remap
-lifestyle.smoking,p16,2016-01-01,transition ex_smoker->current_smoker,accept
-lifestyle.smoking.gp,p16,2015-01-01,transition ex_smoker->never_smoked,remap
-lifestyle.smoking.gp,p16,2015-06-01,transition ex_smoker->never_smoked,remap
-lifestyle.smoking.gp,p16,2016-01-01,transition ex_smoker->current_smoker,accept
+data_point_id,definition_version,entity_key,asserted_date,rule,action
+lifestyle.smoking,1,p11,2022-02-10,transition ex_smoker->current_smoker,accept
+lifestyle.smoking,1,p12,2021-07-01,transition current_smoker->never_smoked,remap
+lifestyle.smoking,1,p14,2026-08-01,dated_after_load,ignore
+lifestyle.smoking.gp,1,p14,2026-08-01,dated_after_load,ignore
+renal.ckd_stage,1,p24,2023-03-08,max_regression,ignore
+renal.ckd_stage.gp,1,p24,2023-03-08,max_regression,ignore
+renal.ckd_stage,1,p25,2024-02-20,after_death,ignore
+renal.ckd_stage.gp,1,p25,2024-02-20,after_death,ignore
+renal.ckd_register,1,p25,2024-02-20,after_death,ignore
+renal.ckd_register.gp,1,p25,2024-02-20,after_death,ignore
+lifestyle.smoking,1,p16,2015-01-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking,1,p16,2015-06-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking,1,p16,2016-01-01,transition ex_smoker->current_smoker,accept
+lifestyle.smoking.gp,1,p16,2015-01-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking.gp,1,p16,2015-06-01,transition ex_smoker->never_smoked,remap
+lifestyle.smoking.gp,1,p16,2016-01-01,transition ex_smoker->current_smoker,accept
+lifestyle.smoking.gp,2,p14,2026-08-01,dated_after_load,ignore
+lifestyle.smoking.gp,2,p16,2015-01-01,transition ex_smoker->never_smoked,ignore
+lifestyle.smoking.gp,2,p16,2015-06-01,transition ex_smoker->never_smoked,ignore
+lifestyle.smoking.gp,2,p16,2016-01-01,transition ex_smoker->current_smoker,accept

@@ -20,11 +20,12 @@ models:
           converges: status
           converge:
             group: renal.ckd_register
+            group_version: 1
             rule: pooled
             components:
-              - {id: renal.ckd_register.gp}
+              - {id: renal.ckd_register.gp, version: 1}
               # hospital coding carries chronic conditions forward: it may start or confirm, not reopen
-              - {id: renal.ckd_register.apc, can_reopen: false}
+              - {id: renal.ckd_register.apc, version: 1, can_reopen: false}
     columns:
       - name: data_point_key
         data_type: varchar

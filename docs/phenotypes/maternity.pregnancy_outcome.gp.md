@@ -29,6 +29,6 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 
 None: original work of its definition authority.
 
-**Assurance:** level 1 (its best current approval; level 1 without one)
+**Assurance:** level 1 (its best approval; level 1 without one)
 
 No approvals.

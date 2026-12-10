@@ -15,3 +15,6 @@
   identifiers while the repository is public.
 - After any change here, run `make generate` (opt-outs and subscribers are generated into
   `models/generated/`), then `make check` and `make build-sel`.
+- `amendments.yml` (platform, LDS) is the one way to change a frozen phenotype version in place (R41,
+  R42): `agreed_by` must name every authority that approved the version, and the amendment is merged
+  in its own pull request before the change it allows. Never add one to get a check to pass.

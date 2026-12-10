@@ -9,13 +9,13 @@ from pathlib import Path
 
 from . import __version__
 from .assurance import record_approval
+from .freeze import check_frozen
 from .generate import check_all, write_all
 from .record import export_record
 from .registry import ALL_TYPES, load_definitions, pick_version
-from .scaffold import new_definition
+from .scaffold import new_definition, new_version
 from .scope import changed_files, check_scope, new_domains
 from .validate import check_project
-from .value_sets import check_pinned_unchanged
 
 
 def _root(arg: str | None) -> Path:
@@ -53,6 +53,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     n.add_argument("--domain", help="optional check: the domain the id must start with (lds)")
     n.add_argument("--version", type=int, default=1)
+
+    nv = sub.add_parser(
+        "new-version",
+        help="copy a phenotype's latest version to a draft of the next one (a released or approved version is frozen)",
+    )
+    nv.add_argument("--project-dir", default=".")
+    nv.add_argument("--id", required=True)
 
     sc = sub.add_parser("scope", help="which owners' files a change touches; fail if it mixes them")
     sc.add_argument("--project-dir", default=".")
@@ -138,6 +145,23 @@ def main(argv: list[str] | None = None) -> int:
             print("Edit the YAML, then run `dpengine generate` to create the model SQL.")
         return 0
 
+    if args.cmd == "new-version":
+        try:
+            written, readers = new_version(root, args.id)
+        except ValueError as exc:
+            print(f"ERROR {exc}")
+            return 1
+        for w in written:
+            print(f"created {w.relative_to(root)} (lifecycle: draft)")
+        if readers:
+            print(
+                "These read the version copied and pin it: to move them on, give each a new version that "
+                "pins the new one (`dpengine new-version --id <id>`), approved before release:"
+            )
+            for r in readers:
+                print(f"  {r}")
+        return 0
+
     if args.cmd == "scope":
         paths = args.files if args.files else changed_files(root, args.base)
         scopes, errors = check_scope(paths, require_changelog=args.require_changelog)
@@ -148,7 +172,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(
                     f"NOTE new domain '{name}' ({folder}): check that no existing domain fits (docs/catalogue.md)"
                 )
-            errors += check_pinned_unchanged(root, args.base)
+            frozen_errors, frozen_warnings = check_frozen(root, args.base)
+            errors += frozen_errors
+            for w in frozen_warnings:
+                print(f"WARN {w}")
         for e in errors:
             print(f"ERROR {e}")
         return 1 if errors else 0

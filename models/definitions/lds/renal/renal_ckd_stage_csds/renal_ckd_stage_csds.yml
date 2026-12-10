@@ -27,6 +27,7 @@ models:
             - {value_set: renal.ckd_resolved, version: "1"}
           status:
             group: renal.ckd_stage
+            group_version: 1
             mode: assertions
     columns:
       - name: data_point_key

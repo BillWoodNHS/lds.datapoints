@@ -121,10 +121,12 @@ def test_level_2_does_not_admit_a_use_that_needs_3(project):
     assert "urgent_care.ae_attendances_12m" not in _shown(render_use_filter(project), "nel")
 
 
-def test_a_changed_phenotype_drops_out(project):
+def test_a_changed_phenotype_stays_shown(project):
+    """Stage E: the approval keeps counting (with a warning); `scope --base` stops a frozen version
+    changing on main, so subscribers never lose a phenotype to an unreviewed edit."""
     sql = project / GP
-    sql.write_text(sql.read_text() + "\n-- a change to the logic\n")
-    assert "qof.diabetes.gp" not in _shown(render_use_filter(project), "nel")
+    sql.write_text(sql.read_text().replace("where", "where 1 = 1 and", 1))
+    assert "qof.diabetes.gp" in _shown(render_use_filter(project), "nel")
 
 
 def test_an_organisations_approval_covers_only_its_own_subscription(project):

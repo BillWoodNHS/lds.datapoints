@@ -27,6 +27,7 @@ from (values
   ('lifestyle.smoking', 1, 'lifestyle_smoking', 'convergence', 'status', 'composite_phenotype', 'london', 'london', 'lds', 'Smoking status', 'lds', 'released', 'standalone', 'visible', true),
   ('lifestyle.smoking.csds', 1, 'lifestyle_smoking_csds', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Smoking status (community services)', 'lds', 'released', 'component', 'visible', true),
   ('lifestyle.smoking.gp', 1, 'lifestyle_smoking_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Smoking status (GP records)', 'lds', 'released', 'component', 'visible', true),
+  ('lifestyle.smoking.gp', 2, 'lifestyle_smoking_gp_v2', 'status', 'status', 'phenotype', 'london', 'draft', 'lds', 'Smoking status (GP records)', 'lds', 'draft', 'component', 'visible', false),
   ('lifestyle.smoking.mhsds', 1, 'lifestyle_smoking_mhsds', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Smoking status (mental health services)', 'lds', 'released', 'component', 'visible', true),
   ('maternity.pregnancy.gp', 1, 'maternity_pregnancy_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Pregnant (GP records)', 'lds', 'released', 'standalone', 'visible', true),
   ('maternity.pregnancy_outcome.gp', 1, 'maternity_pregnancy_outcome_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Pregnancy outcome (GP records)', 'lds', 'released', 'standalone', 'visible', true),

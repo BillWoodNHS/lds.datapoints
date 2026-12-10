@@ -22,9 +22,8 @@ from __future__ import annotations
 import csv
 import io
 import re
-import subprocess
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 import yaml
 
@@ -278,57 +277,4 @@ def check_definitions(root: Path, defs: list[Definition], sets: list[ValueSet]) 
                 f"{where}: terminology declares {sorted(declared)} but the SQL reads {sorted(used)} "
                 "with dp_value_set()"
             )
-    return errs
-
-
-# --------------------------------------------------------------------------- immutability vs a base ref
-def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True)
-
-
-def _base_pins(root: Path, base: str) -> set[tuple[str, str]]:
-    """(value set id, version) pinned by a released phenotype at the base ref."""
-    out = _git(root, "ls-tree", "-r", "--name-only", base, "models/definitions").stdout.split()
-    pins = set()
-    for path in out:
-        if not path.endswith(".yml"):
-            continue
-        try:
-            doc = yaml.safe_load(_git(root, "show", f"{base}:{path}").stdout) or {}
-        except yaml.YAMLError:  # pragma: no cover - a broken base file pins nothing
-            continue
-        for model in (doc.get("models") or []) if isinstance(doc, dict) else []:
-            dp = ((model.get("config") or {}).get("meta") or {}).get("dp") or {}
-            if dp.get("lifecycle") == "released":
-                for t in dp.get("terminology") or []:
-                    pins.add((str(t.get("value_set")), str(t.get("version"))))
-    return pins
-
-
-def check_pinned_unchanged(root: Path, base: str) -> list[str]:
-    """A version pinned by a released phenotype at the base may not change: add a new version. The
-    current rows are found by value set id, so moving a value set's files is not a change."""
-    pins = _base_pins(root, base)
-    if not pins:
-        return []
-    errs = []
-    current = {s.id: s for s in load_value_sets(root)[0]}
-    paths = _git(root, "ls-tree", "-r", "--name-only", base, VALUE_SETS_DIR).stdout.split()
-    for path in (p for p in paths if p.endswith(".yml")):
-        try:
-            doc = yaml.safe_load(_git(root, "show", f"{base}:{path}").stdout)
-            vid = str(doc["seeds"][0]["config"]["meta"]["value_set"]["id"])
-        except (yaml.YAMLError, KeyError, IndexError, TypeError):
-            continue
-        csv_path = str(PurePosixPath(path).with_suffix(".csv"))
-        _, before = _read_rows(_git(root, "show", f"{base}:{csv_path}").stdout)
-        now = current.get(vid)
-        after = now.rows if now else []
-        where = _rel(root, now.csv_path) if now else csv_path
-        for _, ver in sorted(p for p in pins if p[0] == vid):
-            if {r for r in before if r[0] == ver} != {r for r in after if r[0] == ver}:
-                errs.append(
-                    f"{where}: version '{ver}' of '{vid}' is pinned by a released phenotype and may not "
-                    "change: add a new version and move the pin"
-                )
     return errs

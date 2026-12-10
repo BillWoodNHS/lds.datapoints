@@ -30,7 +30,10 @@ models:
           visibility: visible   # visible | hidden (hidden: building block only)
           converges: status
           converge:
-            components: [qof.diabetes.gp, qof.diabetes.sus, qof.diabetes.css]
+            components:
+              - {id: qof.diabetes.gp, version: 1}
+              - {id: qof.diabetes.sus, version: 1}
+              - {id: qof.diabetes.css, version: 1}
             rule: any_of          # any_of | all_of | min_n (add n: for min_n)
             output: {status_group: diabetes, status_value: register}
     columns:

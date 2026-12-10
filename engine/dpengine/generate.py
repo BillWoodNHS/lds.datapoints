@@ -240,7 +240,16 @@ def render_canonical(defs: list[Definition], type_: str, stream: str) -> str:
 # --------------------------------------------------------------------------- #
 # convergence models (SQL beside the author's YAML)
 # --------------------------------------------------------------------------- #
-def resolve_component(defs: list[Definition], comp_id: str, convergence: Definition) -> Definition:
+def resolve_component(
+    defs: list[Definition], comp_id: str, convergence: Definition, version: int | None = None
+) -> Definition:
+    """The version a convergence or ending reads: the one it pins (stage E); without a pin, the latest
+    version built where the reader is built."""
+    if version is not None:
+        pinned = next((d for d in defs if d.id == comp_id and d.version == version), None)
+        if pinned is None:
+            raise ValueError(f"{convergence.id} v{convergence.version}: '{comp_id}' has no version {version}")
+        return pinned
     versions = sorted((d for d in defs if d.id == comp_id), key=lambda d: d.version)
     allowed = MAY_READ.get(convergence.lifecycle, ())
     candidates = [d for d in versions if d.lifecycle in allowed]
@@ -254,7 +263,7 @@ def resolve_component(defs: list[Definition], comp_id: str, convergence: Definit
 
 def render_convergence(defs: list[Definition], d: Definition) -> str:
     c = d.dp["converge"]
-    comps = [resolve_component(defs, cid, d) for cid in d.component_ids]
+    comps = [resolve_component(defs, c["id"], d, c["version"]) for c in d.components]
     comp_lit = ", ".join(f"{{'id': {_q(x.id)}, 'model': {_q(x.output_model)}}}" for x in comps)
     n = c.get("n")
     return (
@@ -309,21 +318,21 @@ def choose_strategy(group: StatusGroup, inputs: list[dict], expiry: dict | None)
 
 def _steps_args(
     defs: list[Definition],
-    groups: dict[str, StatusGroup],
+    groups: dict[tuple[str, int], StatusGroup],
     death: tuple[Definition | None, set[str]],
     d: Definition,
 ) -> tuple[str, str]:
     """The dp_resolve_status_steps() arguments for a definition, and the strategy it may use."""
-    group = groups[d.status_group]
+    group = groups[d.status_group, d.status_group_version]
     if d.is_pooled:
-        comps = [(resolve_component(defs, c["id"], d), c["can_reopen"]) for c in d.components]
+        comps = [(resolve_component(defs, c["id"], d, c["version"]), c["can_reopen"]) for c in d.components]
         inputs = [{"id": x.id, "model": x.name, "can_reopen": reopen} for x, reopen in comps]
     else:
         inputs = [{"id": d.id, "model": d.name, "can_reopen": True}]
     endings = d.endings
     enders = []
     for e in endings["ended_by"] or []:
-        x = resolve_component(defs, e["id"], d)
+        x = resolve_component(defs, e["id"], d, e.get("version"))
         enders.append({"id": x.id, "model": x.output_model, "reason": e["reason"]})
     point, exempt = death
     death_model = point.output_model if point is not None and d.id not in exempt else None
@@ -342,7 +351,7 @@ def _steps_args(
 
 def render_steps(
     defs: list[Definition],
-    groups: dict[str, StatusGroup],
+    groups: dict[tuple[str, int], StatusGroup],
     death: tuple[Definition | None, set[str]],
     d: Definition,
 ) -> str:
@@ -363,7 +372,7 @@ def render_steps(
 
 def render_strategy_test(
     defs: list[Definition],
-    groups: dict[str, StatusGroup],
+    groups: dict[tuple[str, int], StatusGroup],
     death: tuple[Definition | None, set[str]],
     d: Definition,
 ) -> str | None:
@@ -388,7 +397,7 @@ def render_strategy_test(
     )
 
 
-def render_periods(d: Definition, groups: dict[str, StatusGroup]) -> str:
+def render_periods(d: Definition, groups: dict[tuple[str, int], StatusGroup]) -> str:
     start_from = d.converge.get("start_from", "earliest") if d.is_pooled else "earliest"
     return (
         HEADER_SQL
@@ -494,7 +503,7 @@ def render_catalogue(defs: list[Definition], root: Path | None = None, state=Non
             {
                 (a.level, a.use, a.scope)
                 for a in state.approvals
-                if (a.phenotype, a.version) == (d.id, d.version) and a.is_current
+                if (a.phenotype, a.version) == (d.id, d.version)
             },
             key=lambda x: (-x[0], x[1], x[2]),
         )
@@ -544,15 +553,16 @@ ASSURANCE_COLUMNS = [
     ("decision_ref", "varchar"),
     ("recorded_by", "varchar"),
     ("content_hash", "varchar"),
-    ("is_current", "boolean"),
+    ("is_as_approved", "boolean"),
     ("is_established", "boolean"),
 ]
 
 
 def render_assurance(root: Path, defs: list[Definition] | None = None, state=None) -> str:
-    """Every recorded approval (governance/assurance/), with whether it still matches the logic it
-    approved (is_current) and whether its authority exists yet (is_established). A phenotype with no
-    current approval for a use is at level 1 for it."""
+    """Every recorded approval (governance/assurance/), with whether the phenotype still computes
+    what was approved (is_as_approved: false only after an amendment, or on a branch that changes a
+    frozen version) and whether its authority exists yet (is_established). A phenotype with no
+    approval for a use is at level 1 for it."""
     state = state or assurance.check(root, defs)
     rows = [
         (
@@ -566,7 +576,7 @@ def render_assurance(root: Path, defs: list[Definition] | None = None, state=Non
             a.decision_ref,
             a.recorded_by,
             a.content_hash,
-            a.is_current,
+            a.is_as_approved,
             state.authorities[a.authority].established,
         )
         for a in sorted(

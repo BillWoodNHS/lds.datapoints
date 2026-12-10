@@ -499,11 +499,15 @@ Why the shortcuts hold: in `single_pass` no assertion can be ignored, remapped o
 value after an assertion is that assertion's value, and an end event clears it; expiry from the last
 evidence depends only on the previous event's date. In `collapsed`, a repeat of the value just
 applied is always `accept` (the transition rules compare different values), and a repeat of an
-ignored or blocked value meets the same state as its first and is treated the same; nothing in the
-state depends on dates, because there is no expiry or `max_regression`.
+ignored or blocked value meets the same state as its first and is treated the same; no decision
+depends on dates, because there is no expiry or `max_regression`. The one date the state carries is
+the open period's last evidence (`cur_last`, reported on every step): after an accepted run it is the
+run's last date, so the state machine carries that forward (`run_last`), not the first's. Draft
+`lifestyle.smoking.gp` v2 found this: its group ignores the "never smoked" records that follow p16's
+run of ex-smoker records, and those steps report the run's last date.
 
 Each non-recursive point has a generated dbt test, `tests/generated/test_<steps model>__agrees.sql`,
 that builds the steps again with `strategy='recursive'` and requires every row to match (turn off
 with `--vars '{dp_check_strategies: false}'`). Worked examples that exercise the shortcuts: smoking
-`p16` (runs of repeated values, repeated remaps) and the CKD register `p22` (a run of APC spells that
+`p16` (runs of repeated values, repeated remaps, and in v2 ignored records after a run) and the CKD register `p22` (a run of APC spells that
 may not reopen).

@@ -294,7 +294,8 @@ def test_a_pinned_version_may_not_change(project, capsys):
     csv.write_text(csv.read_text() + "1,999999\n")
     git("commit", "-qam", "edit pinned version")
     assert main(["scope", "--project-dir", str(project), "--base", "main"]) == 1
-    assert "version '1' of 'qof.diabetes_dx' is pinned" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "qof.diabetes.gp v1" in out and "value set" in out, out
 
 
 def test_a_new_version_may_be_added(project, capsys):

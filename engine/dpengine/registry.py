@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -96,11 +97,12 @@ class Definition:
 
     @property
     def components(self) -> list[dict]:
-        """Convergence components in rank order, as {id, can_reopen}."""
+        """Convergence components in rank order, as {id, version, can_reopen} (version as pinned)."""
         out = []
         for c in self.converge.get("components", []):
             spec = {"id": c} if isinstance(c, str) else dict(c)
             spec.setdefault("can_reopen", True)
+            spec.setdefault("version", None)
             out.append(spec)
         return out
 
@@ -132,6 +134,12 @@ class Definition:
         if self.type == "status":
             return (self.dp.get("status") or {}).get("group")
         return self.converge.get("group") or (self.converge.get("output") or {}).get("status_group")
+
+    @property
+    def status_group_version(self) -> int | None:
+        """The status group version a resolved point pins (stage E)."""
+        block = self.dp.get("status") if self.type == "status" else self.converge
+        return (block or {}).get("group_version")
 
     @property
     def endings(self) -> dict:
@@ -243,3 +251,39 @@ def pick_version(defs: list[Definition], phenotype_id: str, version: int | None 
         raise ValueError(f"'{phenotype_id}' has no version {version}")
     released = [d for d in versions if d.is_released]
     return (released or versions)[-1]
+
+
+_REF_RE = re.compile(r"\bref\(\s*['\"]([A-Za-z0-9_]+)['\"]\s*\)")
+
+
+def ref_names(d: Definition) -> list[str]:
+    """The model names a hand-written definition's SQL reads with ref()."""
+    if not d.sql_path.exists():
+        return []
+    return _REF_RE.findall(d.sql_path.read_text())
+
+
+def input_pins(d: Definition, defs: list[Definition]) -> dict[str, int | None]:
+    """The version of each input a phenotype version is built from (stage E): a convergence's
+    components as pinned; a constellation's inputs from the models its SQL refs (the model name
+    carries the version). None where a component pins no version."""
+    if d.type == "convergence":
+        return {c["id"]: c["version"] for c in d.components}
+    if d.type != "constellation":
+        return {}
+    by_name = {x.name: x for x in defs}
+    out: dict[str, int | None] = {}
+    for name in ref_names(d):
+        x = by_name.get(name)
+        if x is not None:
+            out[x.id] = x.version
+    return out
+
+
+def ender_pins(d: Definition) -> dict[str, int | None]:
+    """The version of each point a resolved status point is ended by (stage E)."""
+    return {e["id"]: e.get("version") for e in d.endings["ended_by"] or []}
+
+
+def find(defs: list[Definition], id_: str, version: int | None) -> Definition | None:
+    return next((x for x in defs if x.id == id_ and x.version == version), None)

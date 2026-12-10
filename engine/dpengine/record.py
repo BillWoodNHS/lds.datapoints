@@ -129,7 +129,8 @@ def _assurance(state: assurance.AssuranceState, d: Definition) -> list[dict]:
             "scope": a.scope,
             "authority": a.authority,
             "decided_on": a.decided_on,
-            "is_current": a.is_current,
+            "is_as_approved": a.is_as_approved,
+            "is_amended": a.amendment is not None,
             "is_established": state.authorities[a.authority].established,
         }
         for a in state.approvals
@@ -182,6 +183,12 @@ def _cell(value) -> str:
 def page_path(d: Definition) -> str:
     """One page per phenotype id; versions share it."""
     return f"{PAGES_DIR}/{d.id}.md"
+
+
+def _as_approved(a: dict) -> str:
+    if a["is_as_approved"]:
+        return "yes"
+    return "no: amended since, to review" if a.get("is_amended") else "no: differs, to review"
 
 
 def render_page(root: Path, defs: list[Definition], d: Definition, state=None) -> str:
@@ -239,15 +246,15 @@ def render_page(root: Path, defs: list[Definition], d: Definition, state=None) -
         else:
             lines.append("None: original work of its definition authority.")
         level = state.best_level(v.id, v.version)
-        lines += ["", f"**Assurance:** level {level} (its best current approval; level 1 without one)", ""]
+        lines += ["", f"**Assurance:** level {level} (its best approval; level 1 without one)", ""]
         if rec["olaf"]["assurance"]:
             lines += [
-                "| Level | Use | Scope | Authority | Decided on | Current | Authority established |",
+                "| Level | Use | Scope | Authority | Decided on | As approved | Authority established |",
                 "| --- | --- | --- | --- | --- | --- | --- |",
             ]
             lines += [
                 f"| {a['level']} | {a['use']} | {a['scope']} | `{a['authority']}` | {a['decided_on']} | "
-                f"{'yes' if a['is_current'] else 'no: content changed'} | {'yes' if a['is_established'] else 'no'} |"
+                f"{_as_approved(a)} | {'yes' if a['is_established'] else 'no'} |"
                 for a in rec["olaf"]["assurance"]
             ]
         else:

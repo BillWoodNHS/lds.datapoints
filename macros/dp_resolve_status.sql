@@ -353,8 +353,17 @@ runs as (
   from runs0
 ),
 
+-- run_last: the last evidence of the run. When its head is accepted the rest are too, so the state
+-- after the run carries that date, as the recursive machine would
 steps_in as (
-  select runs.*, run_no as step_no from runs where is_head = 1
+  select * from (
+    select
+      runs.*,
+      run_no as step_no,
+      max(ev_date) over (partition by entity_type, entity_key, run_no) as run_last
+    from runs
+  ) as r
+  where is_head = 1
 ),
 {%- else %}
 steps_in as (
@@ -408,7 +417,7 @@ st as (
     e.lineage_evidence,
     case when {{ opens }} then {{ eff }} when e.kind_order = 1 then null when {{ open }} then s.cur_value end,
     case when {{ opens }} then e.ev_date when e.kind_order = 1 then null when {{ open }} then s.cur_start end,
-    case when {{ applied }} then e.ev_date when e.kind_order = 1 then null when {{ open }} then s.cur_last end,
+    case when {{ applied }} then {{ 'e.run_last' if strategy == 'collapsed' else 'e.ev_date' }} when e.kind_order = 1 then null when {{ open }} then s.cur_last end,
     s.period_no + case when {{ opens }} then 1 else 0 end,
     case when {{ applied }} then 1 else s.has_history end,
     case when {{ applied }} then {{ eff }} else s.prev_value end,
@@ -445,7 +454,8 @@ res as (
   select
     entity_type, entity_key, seq, ev_date, kind_order, source_id, source_rank, raw_value, eff_value, action, rule,
     recorded_date, lds_first_seen, lineage_evidence,
-    supports_no, opened_no, closed_no, closed_end, closed_reason, cur_value, cur_start, cur_last
+    supports_no, opened_no, closed_no, closed_end, closed_reason, cur_value, cur_start,
+    case when supports_no is not null then ev_date else cur_last end as cur_last
   from st
   where step_no > 0
   union all

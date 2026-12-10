@@ -1,10 +1,11 @@
 """Status groups (docs/design/status-endings.md, section 3.2).
 
-A status group is declared once, in its own file, and every assertion-mode definition in the group
-refers to it:
+A status group is a rule book for one kind of status. Each version is its own file, and every
+assertion-mode definition (and pooled convergence) pins the version it follows (stage E: a version
+pinned by an approved or released phenotype never changes; a change is a new version):
 
-    status_groups/lds/<group id>.yml        owned by lds
-    status_groups/<org>/<group id>.yml      id starts with '<org>.'
+    status_groups/lds/<group id>/v<N>.yml        owned by lds
+    status_groups/<org>/<group id>/v<N>.yml      id starts with '<org>.'
 
 Folders follow the owner (R28). A status group is engine configuration, not an OLAF asset, so it
 carries no provenance.
@@ -46,10 +47,11 @@ _ID = "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
 _VALUE = "^[a-z][a-z0-9_]*$"
 GROUP_SCHEMA = {
     "type": "object",
-    "required": ["id", "owner", "values"],
+    "required": ["id", "version", "owner", "values"],
     "additionalProperties": False,
     "properties": {
         "id": {"type": "string", "pattern": _ID},
+        "version": {"type": "integer", "minimum": 1},
         "owner": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
         "description": {"type": "string"},
         "values": {
@@ -103,6 +105,7 @@ _VALIDATOR = Draft202012Validator(GROUP_SCHEMA)
 @dataclass
 class StatusGroup:
     id: str
+    version: int
     owner: str
     values: list[str]
     ordered: bool
@@ -116,13 +119,18 @@ class StatusGroup:
     description: str = ""
 
     @property
+    def label(self) -> str:
+        return f"{self.id} v{self.version}"
+
+    @property
     def has_rules(self) -> bool:
         return bool(self.transitions) or self.max_regression is not None
 
 
-def load_status_groups(root: Path) -> tuple[dict[str, StatusGroup], list[str]]:
+def load_status_groups(root: Path) -> tuple[dict[tuple[str, int], StatusGroup], list[str]]:
+    """Every version of every status group, by (id, version)."""
     base = root / STATUS_GROUPS_DIR
-    groups: dict[str, StatusGroup] = {}
+    groups: dict[tuple[str, int], StatusGroup] = {}
     errs: list[str] = []
     if not base.exists():
         return groups, errs
@@ -149,6 +157,7 @@ def load_status_groups(root: Path) -> tuple[dict[str, StatusGroup], list[str]]:
             continue
         g = StatusGroup(
             id=doc["id"],
+            version=doc["version"],
             owner=doc["owner"],
             values=list(doc["values"]),
             ordered=bool(doc.get("ordered", False)),
@@ -162,9 +171,9 @@ def load_status_groups(root: Path) -> tuple[dict[str, StatusGroup], list[str]]:
             description=doc.get("description", ""),
         )
         errs += _check_group(rel, g, path.relative_to(base).parts)
-        if g.id in groups:
-            errs.append(f"{rel}: status group '{g.id}' is already defined")
-        groups[g.id] = g
+        if (g.id, g.version) in groups:
+            errs.append(f"{rel}: status group '{g.label}' is already defined")
+        groups[g.id, g.version] = g
     return groups, errs
 
 
@@ -172,8 +181,16 @@ def _check_group(rel: str, g: StatusGroup, parts: tuple[str, ...]) -> list[str]:
     errs = []
     if g.owner != SHARED_OWNER and not g.id.startswith(g.owner + "."):
         errs.append(f"{rel}: status group id '{g.id}' (owner {g.owner}) must start with '{g.owner}.'")
-    elif parts != (g.owner, f"{g.id}.yml"):
-        errs.append(f"{rel}: status group '{g.id}' must be {STATUS_GROUPS_DIR}/{g.owner}/{g.id}.yml")
+    elif len(parts) == 2:
+        errs.append(
+            f"{rel}: each version of a status group is its own file, "
+            f"{STATUS_GROUPS_DIR}/<owner>/<group id>/v<N>.yml: move it to "
+            f"{STATUS_GROUPS_DIR}/{g.owner}/{g.id}/v{g.version}.yml"
+        )
+    elif parts != (g.owner, g.id, f"v{g.version}.yml"):
+        errs.append(
+            f"{rel}: status group '{g.label}' must be {STATUS_GROUPS_DIR}/{g.owner}/{g.id}/v{g.version}.yml"
+        )
     overlap = set(g.values) & set(g.terminal_values)
     if overlap:
         errs.append(f"{rel}: {sorted(overlap)} cannot be both a value and a terminal value")
@@ -246,7 +263,7 @@ def transition_table(g: StatusGroup) -> dict[tuple[str, str], tuple[str, str | N
     return out
 
 
-def group_warnings(groups: dict[str, StatusGroup]) -> list[str]:
+def group_warnings(groups: dict[tuple[str, int], StatusGroup]) -> list[str]:
     """Things a reviewer should see: a value that, once current, no later assertion can change."""
     out = []
     for g in groups.values():
@@ -257,13 +274,13 @@ def group_warnings(groups: dict[str, StatusGroup]) -> list[str]:
             exits = [to for (f, to), (_, applied, _) in table.items() if f == v and applied not in (None, v)]
             if not exits:
                 out.append(
-                    f"status group {g.id}: once '{v}' is current, no other value can follow it"
+                    f"status group {g.label}: once '{v}' is current, no other value can follow it"
                     " (only an end event, expiry or death ends it); is that intended?"
                 )
     return out
 
 
-def render_group_doc(groups: dict[str, StatusGroup]) -> str:
+def render_group_doc(groups: dict[tuple[str, int], StatusGroup]) -> str:
     """docs/status-groups.md: each group as a state diagram, with its rules."""
     lines = [
         "<!-- GENERATED by dpengine. Do not edit: change status_groups/ and re-run `dpengine generate`. -->",
@@ -278,9 +295,9 @@ def render_group_doc(groups: dict[str, StatusGroup]) -> str:
         "`max_regression` is listed but not drawn, because it depends on dates.",
         "",
     ]
-    for g in sorted(groups.values(), key=lambda g: g.id):
+    for g in sorted(groups.values(), key=lambda g: (g.id, g.version)):
         table = transition_table(g)
-        lines += [f"## {g.id}", ""] + ([g.description, ""] if g.description else [])
+        lines += [f"## {g.id}, version {g.version}", ""] + ([g.description, ""] if g.description else [])
         facts = [f"owner {g.owner}", "ordered" if g.ordered else "unordered"]
         if g.terminal:
             facts.append("terminal: once started, never ends")

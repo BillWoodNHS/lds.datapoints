@@ -22,6 +22,7 @@ models:
             - {value_set: demographics.death_gp, version: "1"}
           status:
             group: demographics.deceased
+            group_version: 1
             mode: assertions
     columns:
       - name: data_point_key

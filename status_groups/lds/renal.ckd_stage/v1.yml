@@ -1,4 +1,5 @@
 id: renal.ckd_stage
+version: 1
 owner: lds
 description: Chronic kidney disease stage. Up the list is progression, down is regression.
 values: [stage_1, stage_2, stage_3a, stage_3b, stage_4, stage_5]

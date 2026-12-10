@@ -20,6 +20,7 @@ models:
           sources: [pds.person]
           status:
             group: demographics.deceased
+            group_version: 1
             mode: assertions
     columns:
       - name: data_point_key

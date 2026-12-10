@@ -1,6 +1,37 @@
 # Changelog
 
 ## Unreleased
+- Decision R44: an approval with a mismatched hash keeps counting, with a warning; OQ55 (should an
+  unexplained mismatch fail CI on main?) to revisit after the re-hash. Documentation only.
+- Stage E review fixes. The frozen-version check reads amendments at the base and requires
+  `from_hash` to be the version's hash there, so an amendment must be merged before the change it
+  allows. It fails closed: a base it cannot read is an error, unless the base is in an older
+  definition format (`DEFINITION_FORMAT` in `engine/dpengine/freeze.py`, now 2), when it warns. The
+  SQL hash keeps a comment that holds Jinja code (dbt still runs it), keeps spacing inside strings
+  and reads a backslash-escaped quote. `dpengine new-version` sets the version on `meta.dp` only
+  (not a citation's), keeps trailing comments, sets `definition_version` in any expression and
+  checks the copy, deleting it if wrong. `validate` checks a per-value convergence's components and
+  the death point at the versions used (pinned; released), and rejects `group_version` where no
+  group file is followed. No expected result changed.
+- **Breaking:** OLAF alignment, stage E: frozen versions (R41 to R43). A phenotype version that is
+  released or has any approval is frozen: `dpengine scope --base` fails a change to its SQL (comments
+  and spacing aside), settings, or the value set, status group or input versions it pins, names the
+  readers, and replaces the pinned-value-set check. `dpengine new-version --id X` makes the draft
+  next version. Status groups move to one file per version, `status_groups/<owner>/<id>/v<N>.yml`
+  with `version:`; definitions pin `status.group_version` or `converge.group_version`; convergence
+  components and `ended_by` entries are `{id, version, ...}`; a constellation's input versions come
+  from its `ref()` names. The approval hash covers the pins. A hash mismatch now warns and the
+  approval keeps counting (fixes the deadlock in code review issue 1); `dp_assurance.is_current` is
+  renamed `is_as_approved` and `export-record` adds `is_amended`. New `governance/amendments.yml`
+  (empty): an in-place fix to a frozen version, decided by LDS and agreed by every approving
+  authority. Worked example: status group `lifestyle.smoking` v2 and draft `lifestyle.smoking.gp` v2.
+  The six worked-example approvals warn until their authorities re-record them.
+  `expected_quality_flags` gains `definition_version` and v2's flags; v1's results are unchanged.
+  Fix: the `collapsed` status strategy reported the first date of a run of repeats as the open
+  period's last evidence on the steps after it (`dp_status_steps.cur_last`); no period was affected.
+- Plan for OLAF alignment stage E, frozen versions (`docs/design/olaf-alignment.md`): once approved
+  or released, a version cannot change; status groups versioned and pinned like value sets (decided:
+  option A); open questions OQ52 to OQ54. Plan only; no behaviour change.
 - Code review fixes and simplifications. `governance/platform.yml` `provenance_owners` removed: the
   provenance of a phenotype or value set is checked only against its definition authority's kind
   (`definition_levels`), so any organisation may maintain a national or London definition by naming

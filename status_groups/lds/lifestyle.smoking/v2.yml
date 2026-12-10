@@ -1,0 +1,18 @@
+id: lifestyle.smoking
+version: 2
+owner: lds
+description: >-
+  Smoking status, version 2 (worked example for stage E, draft use only). As version 1, except that
+  "never smoked" after any smoking record is ignored rather than read as ex-smoker. Version 1 stays
+  as it is: phenotypes that pin it keep their answers until a new version of each pins this one.
+values: [never_smoked, current_smoker, ex_smoker]
+ordered: false
+transitions:
+  # "never smoked" after any smoking record: ignored (version 1 reads it as ex-smoker)
+  - {from: [current_smoker, ex_smoker], to: never_smoked, action: ignore}
+  # the earlier "never smoked" was wrong
+  - {from: never_smoked, to: ex_smoker, action: accept}
+  # a relapse
+  - {from: ex_smoker, to: current_smoker, action: accept}
+unlisted: accept
+end_precedence: [entity_terminated, terminating_clinical_event, contested_or_countermanded, expiry]

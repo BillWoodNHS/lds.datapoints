@@ -1,4 +1,5 @@
 id: maternity.pregnancy_outcome
+version: 1
 owner: lds
 description: A pregnancy outcome (delivery or loss) in the postnatal period.
 values: [outcome]

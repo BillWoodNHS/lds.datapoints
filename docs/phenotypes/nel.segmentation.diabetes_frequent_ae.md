@@ -29,8 +29,8 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 
 None: original work of its definition authority.
 
-**Assurance:** level 2 (its best current approval; level 1 without one)
+**Assurance:** level 2 (its best approval; level 1 without one)
 
-| Level | Use | Scope | Authority | Decided on | Current | Authority established |
+| Level | Use | Scope | Authority | Decided on | As approved | Authority established |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2 | exploratory | nel | `nel_peer_review` | 2026-12-01 | yes | no |
+| 2 | exploratory | nel | `nel_peer_review` | 2026-12-01 | no: differs, to review | no |

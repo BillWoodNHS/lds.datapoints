@@ -27,4 +27,4 @@ seeds:
         has_quality_flags: boolean
   - name: expected_quality_flags
     config:
-      column_types: {data_point_id: varchar, entity_key: varchar, asserted_date: date, rule: varchar, action: varchar}
+      column_types: {data_point_id: varchar, definition_version: integer, entity_key: varchar, asserted_date: date, rule: varchar, action: varchar}

@@ -20,11 +20,12 @@ models:
           converges: status
           converge:
             group: lifestyle.smoking
+            group_version: 1
             rule: pooled
             components:   # rank order: on a same-day tie the higher wins
-              - {id: lifestyle.smoking.gp}
-              - {id: lifestyle.smoking.csds}
-              - {id: lifestyle.smoking.mhsds}
+              - {id: lifestyle.smoking.gp, version: 1}
+              - {id: lifestyle.smoking.csds, version: 1}
+              - {id: lifestyle.smoking.mhsds, version: 1}
     columns:
       - name: data_point_key
         data_type: varchar

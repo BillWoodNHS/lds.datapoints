@@ -1,4 +1,5 @@
 id: renal.ckd_register
+version: 1
 owner: lds
 description: On the CKD register (stage 3 to 5). Ended by a resolved code.
 values: [ckd]
