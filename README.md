@@ -11,8 +11,9 @@ The repository is moving to the vocabulary of the OneLondon Shared Analytics Fra
 ## 🧩 Six phenotype types
 
 A phenotype is the rule; each row it produces is a data point, the answer for one patient. Every
-type has a fixed column contract ([docs/reference/columns.md](docs/reference/columns.md)) and lands
-in its own canonical table, `dp_canonical_<type>`. Constellations and convergences combine other
+type has a fixed column contract ([docs/reference/columns.md](docs/reference/columns.md)). Each of
+the five base types lands in its own canonical table, `dp_canonical_<type>`; a convergence produces
+the status contract and lands in `dp_canonical_status`. Constellations and convergences combine other
 phenotypes: OLAF calls them composite phenotypes; the other four are phenotypes.
 
 ### 🔁 Status: what was true, from when to when

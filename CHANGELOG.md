@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Second review fixes on the docs review. The `can_reopen: false` reference now matches the engine:
+  such a source may not start a period once the patient has history in the point, whoever ended it
+  or if it expired. The README no longer says a convergence has its own canonical table. Fix: a
+  subscription file whose `exclude` is a single id was split into characters, and one that is not
+  valid YAML made `validate` crash; both are now named errors (`docs/checks.md` lists them).
+  `test_docs.py` walks a recursive schema `$ref` once, and a stray backtick no longer hides the
+  links after it from the link check.
 - Review fixes on the docs review. `test_docs.py` follows `$ref` (the `ended_by`, `end_precedence` and
   `expiry` values were unchecked), requires each fixed value as a row in a table under its setting
   and each nested setting named in code (an example block no longer counts), and keeps underscores in

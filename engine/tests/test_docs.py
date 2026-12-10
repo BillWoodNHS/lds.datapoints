@@ -83,26 +83,27 @@ def schema_paths(schema: dict, prefix: str = "") -> list[tuple[str, list]]:
             node = node[part]
         return node
 
-    def walk(s, path):
+    def walk(s, path, seen=frozenset()):
         if not isinstance(s, dict):
             return
-        if "$ref" in s:
-            walk(resolve(s["$ref"]), path)
+        if "$ref" in s and s["$ref"] not in seen:  # a recursive ref is walked once
+            seen = seen | {s["$ref"]}
+            walk(resolve(s["$ref"]), path, seen)
         values = list(s.get("enum") or []) + ([s["const"]] if "const" in s else [])
         if values and path:
             out.append((path, values))
         for k, v in (s.get("properties") or {}).items():
             p = f"{path}.{k}" if path else k
             out.append((p, []))
-            walk(v, p)
+            walk(v, p, seen)
         for v in (s.get("patternProperties") or {}).values():
-            walk(v, path)
+            walk(v, path, seen)
         for k in ("items", "additionalProperties", "then", "else"):
             if isinstance(s.get(k), dict):
-                walk(s[k], path)
+                walk(s[k], path, seen)
         for k in ("oneOf", "anyOf", "allOf"):
             for x in s.get(k, []):
-                walk(x, path)
+                walk(x, path, seen)
 
     walk(schema, prefix)
     merged: dict[str, list] = {}
@@ -118,6 +119,17 @@ def test_schema_paths_follow_refs():
         "properties": {"status": {"properties": {"expiry": {"$ref": "#/$defs/expiry"}}}},
     }
     assert dict(schema_paths(schema))["status.expiry.from"] == ["start"]
+
+
+def test_schema_paths_stop_at_a_recursive_ref():
+    schema = {
+        "$defs": {
+            "cond": {"properties": {"op": {"enum": ["and"]}, "all": {"items": {"$ref": "#/$defs/cond"}}}}
+        },
+        "properties": {"when": {"$ref": "#/$defs/cond"}},
+    }
+    paths = dict(schema_paths(schema))
+    assert paths["when.op"] == ["and"] and "when.all" in paths
 
 
 def _schema_cases():
@@ -221,7 +233,7 @@ _LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 
 def _links(md: str) -> list[str]:
     md = re.sub(r"```.*?```", "", md, flags=re.S)
-    md = re.sub(r"`[^`]*`", "", md)
+    md = re.sub(r"`[^`\n]*`", "", md)  # within a line: a stray backtick hides nothing
     return [m.group(1) for m in _LINK.finditer(md)]
 
 
@@ -242,6 +254,11 @@ def link_problems(page: Path) -> list[str]:
 @pytest.mark.parametrize("page", DOCS, ids=lambda p: str(p.relative_to(ROOT)))
 def test_relative_links_resolve(page):
     assert link_problems(page) == []
+
+
+def test_a_stray_backtick_does_not_hide_the_links_after_it():
+    md = "A stray ` backtick.\n\nSee [x](missing.md).\n\nThen `code`.\n"
+    assert _links(md) == ["missing.md"]
 
 
 def test_a_broken_link_or_anchor_is_found(tmp_path):

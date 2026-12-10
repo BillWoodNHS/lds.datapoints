@@ -233,11 +233,24 @@ def load_subscriptions(root: Path) -> dict[str, list[str]]:
     if not base.exists():
         return out
     for yml in sorted(base.glob("*.yml")):
-        doc = yaml.safe_load(yml.read_text()) or {}
-        if not isinstance(doc, dict):  # validate reports it
+        doc, problem = read_subscription(yml)
+        if problem:  # validate reports it
             continue
-        out[doc.get("subscriber", yml.stem)] = list(doc.get("exclude", []) or [])
+        out[doc.get("subscriber", yml.stem)] = list(doc.get("exclude") or [])
     return out
+
+
+def read_subscription(yml: Path) -> tuple[dict, str | None]:
+    """A subscription file and what is wrong with its shape, if anything (validate reports it)."""
+    try:
+        doc = yaml.safe_load(yml.read_text()) or {}
+    except yaml.YAMLError as e:
+        return {}, f"not valid YAML ({str(e).splitlines()[0]})"
+    if not isinstance(doc, dict):
+        return {}, "must be a mapping with `subscriber` and `exclude`"
+    if not isinstance(doc.get("exclude") or [], list):
+        return doc, "`exclude` must be a list of phenotype ids"
+    return doc, None
 
 
 def pick_version(defs: list[Definition], phenotype_id: str, version: int | None = None) -> Definition:

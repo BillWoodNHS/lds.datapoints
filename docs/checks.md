@@ -45,8 +45,9 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
 - **References and lifecycle:** convergence and constellation references; a phenotype reads only
   inputs built where it is built; nothing built reads a retired one.
 - **Governance files:** organisations; subscribers (each an organisation, with a cut and a key
-  set); owners (each an organisation); opt-outs (the subscriber and phenotype exist, and a
-  subscription file names only its own subscriber, the one its file name and CODEOWNERS protect).
+  set); owners (each an organisation); opt-outs (each subscription file is valid YAML, a mapping, with `exclude`
+  a list; the subscriber and phenotype exist, and a subscription file names only its own subscriber,
+  the one its file name and CODEOWNERS protect).
 - **Assurance:** approval records (authority, level, use, scope, content hash; the weakest input);
   the minimum record each version's assurance level needs (`minimum_record`); amendments name every
   approving authority (R42).

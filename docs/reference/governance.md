@@ -124,7 +124,7 @@ protects the file by its name, so `nel.yml` may speak only for NEL (validation f
 
 ### `exclude`
 
-Phenotype ids the subscriber opts out of. Optional. Any phenotype visible to it may be excluded,
+Phenotype ids the subscriber opts out of: a list, even for one id. Optional. Any phenotype visible to it may be excluded,
 LDS-owned ones included. An opt-out hides only that phenotype's own rows for this subscriber:
 phenotypes built from it, and departure closure, are unchanged (R40). Example: SEL excludes
 `qof.diabetes.gp` and still sees `qof.diabetes.register`, which reads it

@@ -6,7 +6,6 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-import yaml
 from jsonschema import Draft202012Validator
 
 from . import assurance, contracts, guards, record
@@ -23,6 +22,7 @@ from .registry import (
     load_platform,
     load_subscribers,
     load_subscriptions,
+    read_subscription,
 )
 from .status_groups import group_warnings, load_status_groups
 from .value_sets import check_definitions as check_value_set_use
@@ -470,11 +470,9 @@ def _check_governance(root: Path, by_id: dict[str, list[Definition]]) -> list[st
     errs: list[str] = []
     subs = {s["id"] for s in load_subscribers(root)}
     for yml in sorted((root / "governance" / "subscriptions").glob("*.yml")):
-        doc = yaml.safe_load(yml.read_text()) or {}
-        if not isinstance(doc, dict):
-            errs.append(
-                f"governance/subscriptions/{yml.name}: must be a mapping with `subscriber` and `exclude`"
-            )
+        doc, problem = read_subscription(yml)
+        if problem:
+            errs.append(f"governance/subscriptions/{yml.name}: {problem}")
             continue
         # CODEOWNERS protects the file by its name, so it speaks only for that subscriber
         named = doc.get("subscriber", yml.stem)

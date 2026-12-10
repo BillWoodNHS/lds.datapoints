@@ -309,7 +309,7 @@ matters for `pooled`:** the list is the rank, so on the same day the first-liste
 | Value | Meaning | Effect |
 | --- | --- | --- |
 | `true` | This source's evidence may start, confirm or reopen the status. | Its assertions are applied like any other. |
-| `false` | This source may start the status for a patient with no history in it, and confirm an open one, but not reopen it once another source has ended it. | A later record from it, after an ending, is refused (`not_reopened` in the steps; not flagged). Example: hospital records carry chronic conditions forward, so an APC CKD code after a GP "resolved" does not reopen CKD (`renal.ckd_register`, patient p22). |
+| `false` | This source may start the status for a patient with no history in the point, and may confirm or change an open period, but may not start one once the patient has history there: after an ending by any source, its own included, or an expiry. | A record from it while no period is open, for a patient with history, is refused (`not_reopened` in the steps; not flagged). Example: hospital records carry chronic conditions forward, so an APC CKD code after a GP "resolved" does not reopen CKD (`renal.ckd_register`, patient p22). |
 
 ### `converge.rule`
 
