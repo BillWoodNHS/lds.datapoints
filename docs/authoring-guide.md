@@ -43,9 +43,11 @@ select them after the contract columns, and list them under `columns:` after the
 ```
 
 The canonical table packs them into its `attributes` column; analysts read them with
-`dp_attr(attributes, 'is_converted_from_imperial', 'boolean')`, and later (stage F2) in your
-phenotype's own view as ordinary columns. Worked example: `clinical.body_weight` v2,
-checked by `tests/test_attributes_round_trip.sql`.
+`dp_attr(attributes, 'is_converted_from_imperial', 'boolean')`, and in your phenotype's own view
+(`dp_phenotypes.dp_<id>`) as ordinary columns. Worked example: `clinical.body_weight` v2,
+checked by `tests/test_attributes_round_trip.sql` and `tests/test_phenotype_view_body_weight.sql`.
+A phenotype without attributes can have its own view too: set `present.own_view: true`
+([reference](reference/definition.md#present)).
 
 > [!TIP]
 > Before adding an attribute, ask whether it is really another phenotype (a diabetes type, an age, a

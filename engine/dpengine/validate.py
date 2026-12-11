@@ -9,6 +9,12 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from . import assurance, contracts, guards, record
+from .generate import (
+    PHENOTYPES_DIR,
+    hand_written_view_files,
+    planned_views,
+    removed_production_views,
+)
 from .organisations import check_subscribers, load_organisations
 from .registry import (
     CONVERGENCE_DIR,
@@ -68,6 +74,7 @@ def check_project(root: Path, manifest_path: Path | None = None) -> tuple[list[s
     errors += _check_constellation(defs, by_id)
     errors += _check_governance(root, by_id)
     errors += _check_superseded_ids(by_id)
+    errors += _check_views(root, defs)
     errors += guards.check_definition_files(root, {d.name for d in defs})
     groups, group_errors = load_status_groups(root)
     errors += group_errors
@@ -138,6 +145,10 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
                     f"{where}: column '{h['name']}' type '{h['data_type']}' != {kind} '{w['data_type']}'"
                 )
     errs += _check_attributes(d, where)
+    if d.own_view and d.visibility != "visible":
+        errs.append(
+            f"{where}: present.own_view has no effect on a hidden phenotype, which is never presented"
+        )
 
     # Status extras
     if d.type == "status":
@@ -349,6 +360,32 @@ def _check_versions(defs: list[Definition]) -> list[str]:
         if len(names) != len(set(names)):
             errs.append(f"{id_}: duplicate model names")
         errs += _check_attributes_only_added(id_, group)
+    return errs
+
+
+def _check_views(root: Path, defs: list[Definition]) -> list[str]:
+    """Stage F2. The views generate will write have unique names that clash with no other model; a
+    released id never loses its committed production view; models/phenotypes holds only generated
+    views."""
+    errs: list[str] = []
+    planned = planned_views(defs)
+    seen: dict[str, str] = {}
+    for _, name, d in planned:
+        if name in seen and seen[name] != d.id:
+            errs.append(f"two views would be named '{name}' ({seen[name]} and {d.id}); rename an id")
+        seen.setdefault(name, d.id)
+    others = {d.name for d in defs} | {d.output_model for d in defs} | {d.steps_model for d in defs}
+    others |= {
+        p.stem for p in (root / "models").rglob("*.sql") if not p.is_relative_to(root / PHENOTYPES_DIR)
+    }
+    for name, id_ in sorted(seen.items()):
+        if name in others:
+            errs.append(f"view '{name}' of {id_} clashes with another model; rename the id")
+    errs += removed_production_views(root, defs)
+    for p in hand_written_view_files(root):
+        errs.append(
+            f"{p.relative_to(root)} is not generated: models/phenotypes holds only the views dpengine writes"
+        )
     return errs
 
 

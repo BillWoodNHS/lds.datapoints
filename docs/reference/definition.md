@@ -144,6 +144,38 @@ approval, but it changes what is presented.
 | `visible` | Subscribers see it. | Its rows are in the presented views. |
 | `hidden` | A building block only. Allowed for `role: component` only. | Its rows stay in the canonical table (so the convergence can read them) but are left out of every presented view. |
 
+### `present`
+
+How the phenotype is presented. Optional. One setting so far:
+
+- `present.own_view`: give the phenotype a secure view of its own in `dp_phenotypes`
+  (`dp_phenotypes_uat` in the UAT stream), even though it declares no attributes. `true` or
+  `false`, default `false`. A phenotype that declares attributes always gets one. Stage F2
+  ([presentation](../concepts/presentation.md#-a-view-per-phenotype)).
+
+```yaml
+present:
+  own_view: true
+```
+
+Each stream decides by the version it builds (R58): the production view follows the released
+version, the UAT view the latest UAT or released version. A hidden phenotype gets no view. It is
+presentation, not logic: changing it on a released version needs no new version and changes no
+approval hash.
+
+`validate` checks that:
+
+- a released id keeps its committed production view: a change that would remove it (switching
+  `own_view` off, releasing a version without a view, hiding it) is refused while a version of the
+  id is released, by `generate` (which will not delete the file) as well as `validate`. Versions built nowhere (drafts) do not count; retiring the id removes the view;
+- `own_view` is not set on a hidden phenotype, where it would have no effect;
+- the names of the views generate will write (`dp_<id>` in production, `dp_<id>_uat` in UAT) are
+  unique and clash with no other model (`a.b_c` and `a_b.c`, or `x.y`'s UAT view and `x.y_uat`'s
+  production view, are refused);
+- `models/phenotypes/` holds only the views dpengine writes: any other file there (of any kind) is
+  reported, and
+  `generate` neither removes nor overwrites it.
+
 ### `pmi`
 
 Promote a status phenotype into the PMI, the one-row-per-patient summary table (`dp_canonical_pmi_current`). Optional.

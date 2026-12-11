@@ -18,6 +18,11 @@
   filter on or off) are for tests: the models use the defaults.
   lineage_evidence is not presented (decision pending, docs/known-gaps.md). `attributes`, the
   declared attributes packed by the canonical tables (stage F1), is presented as it is.
+
+  `phenotype` (stage F2, generated views in models/phenotypes/): {id, version, attributes: [[name,
+  type], ...]}. The view keeps that one phenotype version, filtered inside its own definition (a
+  secure view may not push an outer filter down), and gives each attribute as a typed column, after
+  the registry columns, in declared order, in place of the packed `attributes`.
 #}
 
 {% macro dp_current_subscriber() %}
@@ -35,7 +40,7 @@
   md5(cast({{ expr }} as varchar) || '|' || {{ key_set_expr }} || '|' || '{{ var("dp_key_salt") }}')
 {% endmacro %}
 
-{% macro dp_present(type, stream, subscriber=none, apply_optouts=true, use_filter=none) %}
+{% macro dp_present(type, stream, subscriber=none, apply_optouts=true, use_filter=none, phenotype=none) %}
 {%- set who = subscriber if subscriber is not none else dp_current_subscriber() -%}
 {%- set filtered = 'sub.is_filtered_by_use' if use_filter is none else ('true' if use_filter else 'false') -%}
 {%- set suffix = '' if stream == 'prod' else '_uat' -%}
@@ -70,15 +75,26 @@ select
   case when e.last_end < {{ dp_far() }} and (c.presumed_end is null or c.presumed_end > e.last_end)
        then true else false end as departure_closed,
   {%- endif %}
+  {%- if phenotype is none %}
   c.attributes,
+  {%- endif %}
   c.definition_provenance,
   c.definition_owner,
   c.definition_lifecycle,
   c.definition_role
+  {%- if phenotype is not none %}
+  {%- for a in phenotype.attributes %},
+  {{ dp_attr('c.attributes', a[0], a[1]) }} as {{ a[0] }}
+  {%- endfor %}
+  {%- endif %}
 from {{ ref('dp_canonical_' ~ type ~ suffix) }} c
 join ent e on e.entity_key = c.entity_key
 cross join sub
 where c.definition_visibility = 'visible'
+  {%- if phenotype is not none %}
+  and c.data_point_id = '{{ phenotype.id }}'
+  and c.definition_version = {{ phenotype.version }}
+  {%- endif %}
   and {{ bound | replace('measured_at', 'c.measured_at') | replace('presumed_start', 'c.presumed_start') | replace('start_date', 'c.start_date') | replace('window_end', 'c.window_end') | replace('valid_from', 'c.valid_from') }} <= e.last_end
   and c.data_point_id not in (select data_point_id from optouts)
   and (

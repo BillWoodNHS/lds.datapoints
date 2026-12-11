@@ -92,6 +92,22 @@ class Definition:
         return self.dp.get("visibility", "visible")
 
     @property
+    def own_view(self) -> bool:
+        """`present.own_view`: a view of its own in dp_phenotypes even without attributes (stage F2)."""
+        present = self.dp.get("present")
+        return isinstance(present, dict) and present.get("own_view") is True
+
+    @property
+    def has_view(self) -> bool:
+        """A view of its own in dp_phenotypes (stage F2): visible, and declares attributes or opts in."""
+        return self.visibility == "visible" and bool(self.attributes or self.own_view)
+
+    @property
+    def view_name(self) -> str:
+        """The view's name in the production stream; the UAT stream adds `_uat`. No version (R48)."""
+        return "dp_" + self.id.replace(".", "_")
+
+    @property
     def converge(self) -> dict:
         return self.dp.get("converge") or {}
 

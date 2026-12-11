@@ -1,6 +1,38 @@
 # Changelog
 
 ## Unreleased
+- Stage F2: a view per phenotype (R48, R58; docs/design/phenotype-views.md). `dpengine generate`
+  writes a secure view in `dp_phenotypes` (`dp_phenotypes_uat`, names ending `_uat`) for each
+  visible phenotype whose version in that stream declares attributes or sets the new
+  `present.own_view: true`. Each stream decides by the version it builds (R58): production follows
+  the released version, UAT the latest UAT or released one, only that version. The views go through
+  `dp_present` (new `phenotype` argument): entitlement, visibility bound, opt-outs, use filter and key
+  remap as in the per-type views, the phenotype filter inside the view, and each attribute unpacked
+  as a typed column at the end. `present` is presentation, not logic: it is not in the approval hash.
+  Generated views no longer due are removed. Worked example: `dp_clinical_body_weight_uat` for NEL and
+  SEL (`tests/test_phenotype_view_body_weight.sql`, `seeds/expected/expected_body_weight_view.csv`);
+  two synthetic weights for p3, who moves from NEL to SEL, also add p3 to
+  `gstt.diabetes.weight_recorded` (its expected results updated). New Snowflake check
+  `scripts/snowflake-checks/phenotype_view_pushdown.sql` (OQ61), written, not run.
+  Review fixes: the check script writes `create secure temporary view` (Snowflake's order);
+  `validate` refuses a view name that clashes with another model or another id's view, a later
+  version that drops an earlier version's view (no `own_view`, no attributes, or hidden), and
+  `own_view` on a hidden phenotype; `generate` removes only files it wrote in `models/phenotypes/`
+  and `validate` reports any other file there; the worked-example test finds its subscriber as the
+  view does (`dp_current_subscriber()`); the whitespace hooks skip `models/phenotypes/`.
+  Second review: the view checks now work from the views generate will write and the views
+  committed. Names are unique across both streams (one id's production view cannot take another's
+  UAT view name) and only written views are checked; a change that would remove a released id's
+  committed production view is refused, also when `own_view` is switched off in place (drafts do
+  not count, retiring the id is allowed); any hand-written file under `models/phenotypes/` is
+  reported and `generate` will not overwrite it; the worked-example test drops a check that could
+  not fail.
+  Third review: `generate` itself refuses to delete a released id's production view, so running it
+  before `validate` no longer gets round the rule; the Snowflake check compares the secure view with
+  a plain view over the same table, reads bytes and partitions scanned from the session's query
+  history, and says what to do if Snowflake hides them; a binary file under `models/phenotypes/` is
+  reported rather than crashing; `models/definitions/CLAUDE.md` covers `attributes` and
+  `present.own_view`.
 - Stage F1: declared attributes (R45, R46, R48; docs/design/phenotype-views.md). A phenotype may
   declare extra columns in `meta.dp.attributes` (name, portable type, description, optional permitted
   `values`) and select them after its contract columns; `validate` checks names, types, the column

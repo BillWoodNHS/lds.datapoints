@@ -47,3 +47,11 @@ models:
         +schema: dp_presented
       uat:
         +schema: dp_presented_uat
+    # Stage F2: one secure view per phenotype with attributes or present.own_view (generated)
+    phenotypes:
+      +materialized: view
+      +secure: true        # Snowflake secure views; ignored by DuckDB
+      prod:
+        +schema: dp_phenotypes
+      uat:
+        +schema: dp_phenotypes_uat
