@@ -3,8 +3,11 @@
 {{ dp_status_periods(
     definition_id='social.homeless.gp',
     definition_version=1,
-    derivation='observed',
+    derivation='from_start',
     status_group='social.homeless',
     steps_model='social_homeless_gp__steps',
     expiry={"days": 365, "from": "last_evidence"},
+    inputs=[{'id': 'social.homeless.gp', 'model': 'social_homeless_gp'}],
+    attributes=[],
+    terminal_values=[],
     start_from='earliest') }}

@@ -12,7 +12,7 @@
 
 Verified on DuckDB with synthetic data: validation, generation, full `dbt build`, expected convergence results, departure closure, opt-outs, and status resolution (the smoking, CKD, death, pregnancy and expiry examples in `seeds/expected/expected_status_resolution.csv` and `expected_quality_flags.csv`).
 
-NOT verified: anything on Snowflake (the declared attributes' `object_construct_keep_null` packing (null attributes kept as keys, as on DuckDB), `get(...)` reading and VARIANT sub-columns in canonical tables sorted by `data_point_id`, stage F1, assumed until F2's check script runs; the recursive CTE in `dp_resolve_status_steps`, used only by points that need it, and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
+NOT verified: anything on Snowflake (the declared attributes' `object_construct_keep_null` packing (null attributes kept as keys, as on DuckDB), `get(...)` reading and VARIANT sub-columns in canonical tables sorted by `data_point_id`, stage F1, assumed until F2's check script runs; `dp_present` rebuilding a status row's `attributes` at departure with `object_construct_keep_null` over `get(...)` values (`dp_pack_values`, stage F3); the recursive CTE in `dp_resolve_status_steps`, used only by points that need it, and its depth limit, MAX_RECURSIONS, which `tests/test_status_event_depth.sql` guards at 90 events per entity and point; profiles, secure views, `CURRENT_ACCOUNT()` lookup, `listagg`, date functions, contract type mapping, `dbt-snowflake` pin), the Azure DevOps pipelines and the GitHub workflows (written, not yet run on a hosted runner), the GitHub action versions.
 
 Snowflake checks to run by hand, once an environment is named: `scripts/snowflake-checks/`. Each is
 self-contained (inline data, no tables or grants) and says what result to expect.
@@ -119,6 +119,5 @@ asks whether such a mismatch should fail CI on main.
 
 - `derivation` and `result_kind` are free text to the build: neither `validate` nor the column
   contract checks their values against the lists in [reference/columns.md](reference/columns.md).
-- Resolved status periods (`mode: assertions`, pooled convergences) get `derivation` from the engine
-  (`observed`, or `converged` for a convergence), so an author's `inferred` on an assertion is lost.
-  Decided (R52): a period takes the derivation of the assertion that started it; built in stage F3.
+- A pooled convergence's periods are `converged`, whatever the derivation of the assertion that
+  started them (R52 is built for assertion-mode points; OQ62).

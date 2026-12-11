@@ -3,6 +3,42 @@
 
 The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue of phenotypes](../catalogue.md).
 
+## Version 2: CKD stage (GP records)
+
+| Field | Value |
+| --- | --- |
+| Type (OLAF layer) | status (phenotype) |
+| Provenance (OLAF) | london: the level of the body responsible for the definition |
+| Definition authority | `lds` (London Data Service) |
+| Owner (maintains the code) | `lds` |
+| Lifecycle, role, visibility | uat, component, visible |
+| Purpose | CKD stage recorded in GP records (OLIDS), as a component of CKD stage. |
+| Intended users | not recorded |
+| Coverage | not recorded |
+| Limitations | not recorded |
+| Contact | not recorded |
+| Variant of | not recorded |
+| Effective from, review by | not recorded, not recorded |
+| Licence | AGPL-3.0 |
+| Inputs | not recorded |
+| Sources | `olids.observation` |
+| Value sets | `renal.ckd_stage_1` v1, `renal.ckd_stage_3a` v1, `renal.ckd_stage_3b` v1, `renal.ckd_stage_4` v1, `renal.ckd_stage_5` v1, `renal.ckd_resolved` v1 |
+| Model | `renal_ckd_stage_gp_v2` |
+
+**Citations**
+
+None: original work of its definition authority.
+
+**Attributes** (columns after the type's contract, packed in canonical `attributes`; read one with `dp_attr()`)
+
+| Attribute | Type | Take | Meaning | Values |
+| --- | --- | --- | --- | --- |
+| `ending_code` | varchar | end | The SNOMED code of the record that ended the stage period: the next stage's, or a resolution's. Null if the engine ended it or it is open. |  |
+
+**Assurance:** level 1 (its best approval; level 1 without one)
+
+No approvals.
+
 ## Version 1: CKD stage (GP records)
 
 | Field | Value |

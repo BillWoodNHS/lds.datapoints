@@ -73,10 +73,12 @@ until its authority re-records it (R44; the phenotype's page says which).
 | [`renal.ckd_register`](phenotypes/renal.ckd_register.md) | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
 | [`renal.ckd_register.apc`](phenotypes/renal.ckd_register.apc.md) | 1 | status | phenotype | london | lds | released | component | 1 |
 | [`renal.ckd_register.gp`](phenotypes/renal.ckd_register.gp.md) | 1 | status | phenotype | london | lds | released | component | 1 |
+| [`renal.ckd_register.gp`](phenotypes/renal.ckd_register.gp.md) | 2 | status | phenotype | london | lds | uat | component | 1 |
 | [`renal.ckd_register_corroborated`](phenotypes/renal.ckd_register_corroborated.md) | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
 | [`renal.ckd_stage`](phenotypes/renal.ckd_stage.md) | 1 | convergence (status) | composite_phenotype | london | lds | released | standalone | 1 |
 | [`renal.ckd_stage.csds`](phenotypes/renal.ckd_stage.csds.md) | 1 | status | phenotype | london | lds | released | component | 1 |
 | [`renal.ckd_stage.gp`](phenotypes/renal.ckd_stage.gp.md) | 1 | status | phenotype | london | lds | released | component | 1 |
+| [`renal.ckd_stage.gp`](phenotypes/renal.ckd_stage.gp.md) | 2 | status | phenotype | london | lds | uat | component | 1 |
 
 ## segmentation
 

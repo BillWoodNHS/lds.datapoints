@@ -109,9 +109,11 @@ def test_attribute_names_are_unique(project):
     assert "attribute 'is_converted_from_imperial' is declared twice" in _errors(project)
 
 
-def test_status_attributes_wait_for_stage_f3(project):
+def test_status_attributes_declare_take(project):
+    # stage F3 allows status attributes; each says which assertion it comes from
+    # (engine/tests/test_status_attributes.py)
     _edit(project, SMOKING_GP, [{"name": "is_vaping", "data_type": "boolean", "description": "x"}])
-    assert "attributes on status phenotypes arrive in stage F3" in _errors(project)
+    assert "status attribute 'is_vaping' must declare take: start or end" in _errors(project)
 
 
 def test_within_an_id_attributes_are_only_added(project):

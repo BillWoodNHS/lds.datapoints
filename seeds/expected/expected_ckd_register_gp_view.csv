@@ -1,0 +1,5 @@
+subscriber_id,entity_key,derivation,presumed_start,presumed_end,end_reason,departure_closed,ckd_stage,recorded_on,resolution_code
+nel,p1,inferred,2022-02-02,,,false,4,2022-02-02,
+nel,p3,observed,2021-03-03,2023-06-30,departure_of_entity,true,3a,,
+nel,p25,observed,2022-03-01,2024-02-02,entity_terminated,false,5,2022-03-01,
+sel,p3,observed,2021-03-03,2024-05-05,terminating_clinical_event,false,3a,2023-09-15,SYN-CKD-RESOLVED

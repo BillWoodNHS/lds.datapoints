@@ -430,8 +430,8 @@ them under `columns:` after the contract columns, with the same types. The canon
 them into its one `attributes` column (VARIANT on Snowflake, JSON on DuckDB), so the table's shape
 never changes (R46); macro `dp_attr()` reads one back.
 
-Not for status phenotypes yet: they arrive in stage F3, with the rule for which assertion a period
-takes each attribute from. Never on a convergence, which the engine generates.
+Never on a convergence, which the engine generates. On a status phenotype each attribute also
+declares `take` (stage F3, R47), because the engine builds periods from assertions.
 
 Each attribute has:
 
@@ -449,6 +449,20 @@ Each attribute has:
   generated test (`tests/generated/test_<model>__attribute_values.sql`) fails any row holding another
   value. Each value must be text: quote any YAML would read as a boolean or a number (`"yes"`,
   `"no"`, `"on"`, `"1"`).
+- `attributes.take` (required on status phenotypes, refused on others): which assertion a period
+  takes the value from. Within an id a later version may not change it: the column would change
+  meaning.
+
+| `take` value | Value from | In a period a subscriber's departure closed |
+| --- | --- | --- |
+| `start` | The assertion that started the period. | As it is. |
+| `end` | The assertion that ended it: the next value's (progression, regression, contested) or the terminal value's. Null when the engine ended it (expiry, death, `ended_by`) or it is open. | Null: the assertion that ended it came after the departure. |
+
+Whatever `take` says, a date or timestamp attribute later than the subscriber's closure date is
+shown as null to that subscriber. A status phenotype in `mode: periods` writes each attribute
+itself, and still declares `take`, so presentation knows which to close. A third value, `latest`, is
+a [future opportunity](../future-opportunities.md). `derivation` follows the same rule as `start`:
+a resolved period takes that of the assertion that started it (R52).
 
 | `data_type` value | Meaning |
 | --- | --- |
@@ -471,6 +485,31 @@ attributes:
     data_type: boolean
     description: "True when the weight was recorded in pounds and converted to kilograms."
 ```
+
+A status example (`renal.ckd_register.gp` v2, the stage F3 worked example; tests
+`tests/test_status_attributes_ckd_register.sql` and `tests/test_phenotype_view_ckd_register.sql`):
+
+```yaml
+attributes:
+  - name: ckd_stage
+    data_type: varchar
+    take: start
+    description: "The CKD stage coded by the record that started the period."
+    values: {"3a": "Stage 3a", "3b": "Stage 3b", "4": "Stage 4", "5": "Stage 5"}
+  - name: recorded_on
+    data_type: date
+    take: start
+    description: "When the record that started the period was entered in the GP system."
+  - name: resolution_code
+    data_type: varchar
+    take: end
+    description: "The SNOMED code of the resolved record that ended the period."
+```
+
+Patient p3 had stage 3a from 2021-03-03, entered on 2023-09-15, and a resolution on 2024-05-05; they
+left NEL for SEL on 2023-06-30. SEL sees the period to 2024-05-05 with all three values. NEL sees it
+closed at 2023-06-30 (`departure_of_entity`), `ckd_stage` 3a, `recorded_on` null (after the
+departure) and `resolution_code` null (`take: end`).
 
 ## 📅 Columns that name dates
 

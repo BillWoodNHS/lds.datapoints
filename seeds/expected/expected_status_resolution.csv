@@ -44,3 +44,8 @@ maternity.pregnancy_outcome.gp,p32,outcome,2025-03-01,2025-04-12,expiry,false
 maternity.pregnancy_outcome.gp,p32,outcome,2026-01-30,2026-03-13,expiry,false
 social.homeless.gp,p34,homeless,2024-01-10,2026-01-01,expiry,false
 social.homeless.gp,p34,homeless,2026-03-01,,,false
+renal.ckd_stage,p3,stage_3a,2021-03-03,2024-05-05,terminating_clinical_event,false
+renal.ckd_stage.gp,p3,stage_3a,2021-03-03,2024-05-05,terminating_clinical_event,false
+renal.ckd_register,p3,ckd,2021-03-03,2024-05-05,terminating_clinical_event,false
+renal.ckd_register.gp,p3,ckd,2021-03-03,2024-05-05,terminating_clinical_event,false
+renal.ckd_register.gp,p1,ckd,2022-02-02,,,false

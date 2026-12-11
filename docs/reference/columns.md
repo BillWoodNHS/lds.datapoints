@@ -25,10 +25,10 @@ columns.
 
 | Value | Meaning | Who sets it |
 | --- | --- | --- |
-| `observed` | Recorded directly in the source: a diagnosis code, a measured weight. | The author, for most rows. The engine writes it on every period it resolves from assertions. |
-| `inferred` | Implied by other evidence: a pregnancy implied by a birth record, backdated from gestation. | The author. (Assertions marked `inferred` lose the mark when the engine resolves them, until stage F3 carries the starting assertion's derivation: R52.) |
+| `observed` | Recorded directly in the source: a diagnosis code, a measured weight. | The author, for most rows. A period resolved from assertions takes the derivation of the assertion that started it (R52). |
+| `inferred` | Implied by other evidence: a pregnancy implied by a birth record, backdated from gestation; a record dated by its entry date because it has no clinical date. | The author. A period whose starting assertion is `inferred` is `inferred` (R52; `renal.ckd_register.gp` v2, p1). |
 | `induced` | Calculated from other measures: BMI from height and weight. | The author. |
-| `converged` | Combined across sources by a convergence. | The engine, on every convergence row. |
+| `converged` | Combined across sources by a convergence. | The engine, on every convergence row, a pooled one's periods included: a pooled period's sources may differ in derivation, so R52 is read as applying to assertion-mode points only (to confirm: OQ62). |
 
 The build does not check these values yet (`docs/known-gaps.md`).
 

@@ -32,6 +32,21 @@
 {%- endmacro %}
 
 
+{# pairs: [[name, sql expression], ...]: pack values that are not columns (dp_present rebuilds a
+   status row's attributes at departure, stage F3). Keeps nulls, as dp_pack_attributes does. #}
+{% macro dp_pack_values(pairs) %}
+  {{ return(adapter.dispatch('dp_pack_values', 'lds_datapoints')(pairs)) }}
+{% endmacro %}
+
+{% macro default__dp_pack_values(pairs) -%}
+  json_object({% for p in pairs %}'{{ p[0] }}', {{ p[1] }}{% if not loop.last %}, {% endif %}{% endfor %})
+{%- endmacro %}
+
+{% macro snowflake__dp_pack_values(pairs) -%}
+  object_construct_keep_null({% for p in pairs %}'{{ p[0] }}', {{ p[1] }}{% if not loop.last %}, {% endif %}{% endfor %})
+{%- endmacro %}
+
+
 {# expr: the attributes column; name: an attribute; data_type: its declared type. #}
 {% macro dp_attr(expr, name, data_type) %}
   {{ return(adapter.dispatch('dp_attr', 'lds_datapoints')(expr, name, data_type)) }}

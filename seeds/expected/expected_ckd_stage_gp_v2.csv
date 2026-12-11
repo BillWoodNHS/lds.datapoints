@@ -1,0 +1,10 @@
+entity_key,status_value,presumed_start,presumed_end,end_reason,ending_code
+p21,stage_3a,2018-05-01,2022-01-31,progression,700379002
+p21,stage_3b,2022-02-01,2023-08-31,progression,431857002
+p21,stage_4,2023-09-01,,,
+p22,stage_3a,2017-01-10,2020-04-01,terminating_clinical_event,SYN-CKD-RESOLVED
+p23,stage_3a,2017-01-10,2020-04-01,terminating_clinical_event,SYN-CKD-RESOLVED
+p24,stage_5,2023-03-01,2023-05-31,regression,431857002
+p24,stage_4,2023-06-01,,,
+p25,stage_5,2022-03-01,2024-02-02,entity_terminated,
+p3,stage_3a,2021-03-03,2024-05-05,terminating_clinical_event,SYN-CKD-RESOLVED

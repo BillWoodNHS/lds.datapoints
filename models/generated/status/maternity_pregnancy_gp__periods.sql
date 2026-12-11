@@ -3,8 +3,11 @@
 {{ dp_status_periods(
     definition_id='maternity.pregnancy.gp',
     definition_version=1,
-    derivation='observed',
+    derivation='from_start',
     status_group='maternity.pregnancy',
     steps_model='maternity_pregnancy_gp__steps',
     expiry={"days": 300, "from": "start"},
+    inputs=[{'id': 'maternity.pregnancy.gp', 'model': 'maternity_pregnancy_gp'}],
+    attributes=[],
+    terminal_values=[],
     start_from='earliest') }}

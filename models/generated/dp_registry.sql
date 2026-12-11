@@ -43,10 +43,12 @@ from (values
   ('renal.ckd_register', 1, 'renal_ckd_register', 'convergence', 'status', 'composite_phenotype', 'london', 'london', 'lds', 'CKD register', 'lds', 'released', 'standalone', 'visible', true),
   ('renal.ckd_register.apc', 1, 'renal_ckd_register_apc', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD register evidence (admitted care)', 'lds', 'released', 'component', 'visible', true),
   ('renal.ckd_register.gp', 1, 'renal_ckd_register_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD register evidence (GP records)', 'lds', 'released', 'component', 'visible', true),
+  ('renal.ckd_register.gp', 2, 'renal_ckd_register_gp_v2', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD register evidence (GP records)', 'lds', 'uat', 'component', 'visible', false),
   ('renal.ckd_register_corroborated', 1, 'renal_ckd_register_corroborated', 'convergence', 'status', 'composite_phenotype', 'london', 'london', 'lds', 'CKD register (corroborated)', 'lds', 'released', 'standalone', 'visible', true),
   ('renal.ckd_stage', 1, 'renal_ckd_stage', 'convergence', 'status', 'composite_phenotype', 'london', 'london', 'lds', 'CKD stage', 'lds', 'released', 'standalone', 'visible', true),
   ('renal.ckd_stage.csds', 1, 'renal_ckd_stage_csds', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD stage (community services)', 'lds', 'released', 'component', 'visible', true),
   ('renal.ckd_stage.gp', 1, 'renal_ckd_stage_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD stage (GP records)', 'lds', 'released', 'component', 'visible', true),
+  ('renal.ckd_stage.gp', 2, 'renal_ckd_stage_gp_v2', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD stage (GP records)', 'lds', 'uat', 'component', 'visible', false),
   ('social.homeless.gp', 1, 'social_homeless_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Homeless (GP records)', 'lds', 'released', 'standalone', 'visible', true),
   ('urgent_care.ae_attendances_12m', 1, 'urgent_care_ae_attendances_12m', 'accounting', 'accounting', 'phenotype', 'london', 'london', 'lds', 'A&E attendances in the last 12 months', 'lds', 'released', 'standalone', 'visible', true)
 ) as t(data_point_id, definition_version, model_name, type, output_type, olaf_layer, provenance, olaf_provenance, definition_authority, definition_name, owner, lifecycle, role, visibility, is_released)

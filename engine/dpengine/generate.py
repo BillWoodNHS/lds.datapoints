@@ -265,7 +265,7 @@ def render_phenotype_views(defs: list[Definition]) -> dict[str, str]:
     visible. Named by the id without a version, so a release changes the rows, never the name."""
     out: dict[str, str] = {}
     for stream, name, d in planned_views(defs):
-        attrs = ", ".join(f"[{_q(a['name'])}, {_q(a['data_type'])}]" for a in d.attributes)
+        attrs = ", ".join("[" + ", ".join(_q(x) for x in t) + "]" for t in _attribute_triples(d))
         out[f"{PHENOTYPES_DIR}/{stream}/{name}.sql"] = (
             HEADER_SQL
             + f"-- {d.id} v{d.version} ({d.lifecycle}), as the subscriber sees it.\n"
@@ -323,8 +323,8 @@ def render_attribute_tests(defs: list[Definition]) -> dict[str, str]:
     that lists its permitted `values`: rows holding any other value fail."""
     out: dict[str, str] = {}
     for d in defs:
-        if d.type == "convergence" or d.output_type == "status":
-            continue  # validate refuses their attributes (status until stage F3)
+        if d.type == "convergence":
+            continue  # validate refuses their attributes
         # only varchar attributes list values; validate refuses the rest, so write no test for them
         checks = [a for a in d.attributes if a.get("values") and a["data_type"] == "varchar"]
         if not checks:
@@ -507,18 +507,57 @@ def render_strategy_test(
 
 
 def render_periods(d: Definition, groups: dict[tuple[str, int], StatusGroup]) -> str:
+    """The periods model. An assertion-mode point takes each period's derivation from the assertion
+    that started it (R52), and its attributes from the assertion that started or ended it (stage F3,
+    R47). A pooled convergence's periods are the engine's: derivation 'converged', no attributes."""
     start_from = d.converge.get("start_from", "earliest") if d.is_pooled else "earliest"
+    args = (
+        f"    definition_id={_q(d.id)},\n"
+        + f"    definition_version={d.version},\n"
+        + f"    derivation={_q('converged' if d.is_pooled else 'from_start')},\n"
+        + f"    status_group={_q(d.status_group)},\n"
+        + f"    steps_model={_q(d.steps_model)},\n"
+        + f"    expiry={jinja_literal(d.endings['expiry'])},\n"
+    )
+    if not d.is_pooled:
+        group = groups[d.status_group, d.status_group_version]
+        args += (
+            f"    inputs={[{'id': d.id, 'model': d.name}]!r},\n"
+            + f"    attributes={_attribute_triples(d)!r},\n"
+            + f"    terminal_values={list(group.terminal_values)!r},\n"
+        )
     return (
         HEADER_SQL
         + f"-- Status periods of {d.id} v{d.version}, built from {d.steps_model}.\n"
         + "{{ dp_status_periods(\n"
-        + f"    definition_id={_q(d.id)},\n"
-        + f"    definition_version={d.version},\n"
-        + f"    derivation={_q('converged' if d.is_pooled else 'observed')},\n"
-        + f"    status_group={_q(d.status_group)},\n"
-        + f"    steps_model={_q(d.steps_model)},\n"
-        + f"    expiry={jinja_literal(d.endings['expiry'])},\n"
+        + args
         + f"    start_from={_q(start_from)}) }}}}\n"
+    )
+
+
+def _attribute_triples(d: Definition) -> list[list[str]]:
+    """[name, data_type, take] of each attribute; take only for status phenotypes. Written into Jinja
+    with repr(): names and types are pattern-checked by the schema, so they hold no quotes."""
+    if d.output_type == "status":
+        return [[a["name"], a["data_type"], a["take"]] for a in d.attributes]
+    return [[a["name"], a["data_type"]] for a in d.attributes]
+
+
+def render_attribute_rules(defs: list[Definition]) -> str:
+    """macros/generated/dp_attribute_rules.sql: each built status version with attributes, and
+    each attribute's take, so dp_present can close them at a subscriber's departure (stage F3)."""
+    rules = [
+        {"id": d.id, "version": d.version, "attributes": _attribute_triples(d)}
+        for d in _stream_defs(defs, "uat")
+        if d.output_type == "status" and d.type != "convergence" and d.attributes
+    ]
+    return (
+        HEADER_JINJA
+        + "{# Status attributes and their take (stage F3): an `end` attribute is null in a period a\n"
+        + "   subscriber's departure closed; a date or timestamp later than the closure is null. #}\n"
+        + "{% macro dp_status_attribute_rules() %}\n"
+        + f"  {{{{ return({rules!r}) }}}}\n"
+        + "{% endmacro %}\n"
     )
 
 
@@ -763,6 +802,7 @@ def render_all(root: Path) -> dict[Path, str]:
         raise ValueError("Cannot generate: " + "; ".join(errors))
     out: dict[Path, str] = {}
     out[root / "macros/generated/dp_contracts.sql"] = render_contract_macros()
+    out[root / "macros/generated/dp_attribute_rules.sql"] = render_attribute_rules(defs)
     out[root / "models/generated/dp_registry.sql"] = render_registry(defs)
     out[root / "models/generated/dp_subscribers.sql"] = render_subscribers(root)
     out[root / "models/generated/dp_subscription_optouts.sql"] = render_optouts(root)

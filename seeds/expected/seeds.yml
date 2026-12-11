@@ -46,3 +46,36 @@ seeds:
   - name: expected_quality_flags
     config:
       column_types: {data_point_id: varchar, definition_version: integer, entity_key: varchar, asserted_date: date, rule: varchar, action: varchar}
+  - name: expected_ckd_register_gp_v2
+    config:
+      column_types:
+        entity_key: varchar
+        derivation: varchar
+        presumed_start: date
+        presumed_end: date
+        end_reason: varchar
+        ckd_stage: varchar
+        recorded_on: date
+        resolution_code: varchar
+  - name: expected_ckd_register_gp_view
+    config:
+      column_types:
+        subscriber_id: varchar
+        entity_key: varchar
+        derivation: varchar
+        presumed_start: date
+        presumed_end: date
+        end_reason: varchar
+        departure_closed: boolean
+        ckd_stage: varchar
+        recorded_on: date
+        resolution_code: varchar
+  - name: expected_ckd_stage_gp_v2
+    config:
+      column_types:
+        entity_key: varchar
+        status_value: varchar
+        presumed_start: date
+        presumed_end: date
+        end_reason: varchar
+        ending_code: varchar

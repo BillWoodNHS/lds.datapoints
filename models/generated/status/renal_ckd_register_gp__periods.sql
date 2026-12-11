@@ -3,8 +3,11 @@
 {{ dp_status_periods(
     definition_id='renal.ckd_register.gp',
     definition_version=1,
-    derivation='observed',
+    derivation='from_start',
     status_group='renal.ckd_register',
     steps_model='renal_ckd_register_gp__steps',
     expiry=none,
+    inputs=[{'id': 'renal.ckd_register.gp', 'model': 'renal_ckd_register_gp'}],
+    attributes=[],
+    terminal_values=['resolved'],
     start_from='earliest') }}

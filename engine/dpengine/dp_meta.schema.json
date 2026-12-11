@@ -320,6 +320,13 @@
             "type": "string",
             "minLength": 1
           },
+          "take": {
+            "enum": [
+              "start",
+              "end"
+            ],
+            "description": "Status phenotypes only (stage F3, R47): take the value from the assertion that started the period (start) or ended it (end)."
+          },
           "values": {
             "type": "object",
             "minProperties": 1,
