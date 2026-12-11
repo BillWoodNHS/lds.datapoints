@@ -139,38 +139,60 @@ def test_the_snowflake_check_puts_secure_before_temporary():
     assert all(x.startswith("create secure temporary view ") for x in views)
 
 
-def test_a_view_name_may_not_clash_with_another_model(project):
-    # id use.filter would give dp_use_filter, a model the engine already writes
+def _copy_homeless(project: Path, id_: str, folder: str, **settings) -> None:
+    """A copy of social.homeless.gp under another id (owner lds), with meta.dp settings."""
     src = project / HOMELESS
-    dst = project / "models/definitions/lds/use/use_filter/use_filter.yml"
+    model = id_.replace(".", "_")
+    dst = project / f"models/definitions/lds/{folder}/{model}/{model}.yml"
     dst.parent.mkdir(parents=True)
     for suffix in (".yml", ".sql"):
         dst.with_suffix(suffix).write_text(
             src.with_suffix(suffix)
             .read_text()
-            .replace("social_homeless_gp", "use_filter")
-            .replace("social.homeless.gp", "use.filter")
+            .replace("social_homeless_gp", model)
+            .replace("social.homeless.gp", id_)
         )
-    _set_dp(project, str(dst.relative_to(project)), present={"own_view": True})
-    assert "view 'dp_use_filter' of use.filter clashes with another model" in "\n".join(
-        validate_project(project)
-    )
+    _set_dp(project, str(dst.relative_to(project)), **settings)
 
 
-def test_a_later_version_keeps_the_view(project):
-    # v1 released with own_view; a v2 without it would delete dp_phenotypes.dp_lifestyle_smoking_gp
+def test_a_view_name_may_not_clash_with_another_model(project):
+    # id use.filter would give dp_use_filter, a model the engine already writes
+    _copy_homeless(project, "use.filter", "use", present={"own_view": True})
+    assert "view 'dp_use_filter' of use.filter clashes with another model" in _errs(project)
+
+
+def test_one_ids_prod_view_may_not_take_another_ids_uat_view_name(project):
+    # clinical.body_weight's UAT view is dp_clinical_body_weight_uat; so would be this id's prod view
+    _copy_homeless(project, "clinical.body_weight_uat", "clinical", present={"own_view": True})
+    assert "two views would be named 'dp_clinical_body_weight_uat'" in _errs(project)
+
+
+def test_only_views_that_are_written_are_checked(project):
+    # a draft is in no stream, so no view is written and nothing can clash
+    _copy_homeless(project, "use.filter", "use", present={"own_view": True}, lifecycle="draft")
+    assert "dp_use_filter" not in _errs(project)
+
+
+def test_a_released_id_keeps_its_production_view(project):
+    # v1 released with own_view: the view is committed; switching it off in place would delete it
+    _set_dp(project, SMOKING_GP, present={"own_view": True})
+    write_all(project)
+    assert (project / "models/phenotypes/prod/dp_lifestyle_smoking_gp.sql").exists()
+    assert "dp_lifestyle_smoking_gp" not in _errs(project)
+    _set_dp(project, SMOKING_GP, present={"own_view": False})
+    assert "would remove the production view 'dp_lifestyle_smoking_gp'" in _errs(project)
+    # a draft v2 without a view is built nowhere: no view is lost
     _set_dp(project, SMOKING_GP, present={"own_view": True})
     _set_dp(project, SMOKING_GP_V2, present={"own_view": False})
-    assert "lifestyle.smoking.gp v2: drops the view of v1" in "\n".join(validate_project(project))
-    _set_dp(project, SMOKING_GP_V2, present={"own_view": True}, visibility="hidden")
-    assert "lifestyle.smoking.gp v2: drops the view of v1" in "\n".join(validate_project(project))
-    _set_dp(project, SMOKING_GP_V2, present={"own_view": True}, visibility="visible")
-    assert "drops the view" not in "\n".join(validate_project(project))
+    assert "would remove" not in _errs(project)
+    # retiring the id removes the view with it: nothing released is left to query
+    _set_dp(project, SMOKING_GP, present={"own_view": False}, lifecycle="retired")
+    assert "would remove" not in _errs(project)
 
 
 def test_own_view_on_a_hidden_phenotype_is_an_error(project):
     _set_dp(project, SMOKING_GP, present={"own_view": True}, visibility="hidden")
-    assert "own_view has no effect on a hidden phenotype" in "\n".join(validate_project(project))
+    assert "own_view has no effect on a hidden phenotype" in _errs(project)
 
 
 def test_generate_removes_only_its_own_views(project):
@@ -180,4 +202,22 @@ def test_generate_removes_only_its_own_views(project):
     assert mine not in check_all(project)
     write_all(project)
     assert mine.exists()
-    assert "models/phenotypes/prod/my_view.sql is not generated" in "\n".join(validate_project(project))
+    assert "models/phenotypes/prod/my_view.sql is not generated" in _errs(project)
+
+
+def test_any_hand_written_file_under_phenotypes_is_reported(project):
+    loose = project / "models/phenotypes/dp_clinical_body_weight_uat.sql"
+    loose.write_text("select 1\n")
+    assert "models/phenotypes/dp_clinical_body_weight_uat.sql is not generated" in _errs(project)
+
+
+def test_generate_will_not_overwrite_a_hand_written_view(project):
+    view = project / UAT_VIEW
+    view.write_text("select 1\n")  # someone's own work at a generated path
+    with pytest.raises(ValueError, match="not generated"):
+        write_all(project)
+    assert view.read_text() == "select 1\n"
+
+
+def _errs(project: Path) -> str:
+    return "\n".join(validate_project(project))

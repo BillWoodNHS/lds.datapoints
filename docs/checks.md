@@ -35,8 +35,8 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
 - **Definitions:** the `meta.dp` JSON Schema ([definition reference](reference/definition.md)),
   column contracts and declared attributes (after the contract, with their types; named and typed by
   the rules in the [definition reference](reference/definition.md#attributes); only ever added within
-  an id), per-phenotype views (kept by later versions, names unique among models, `own_view` not on
-  hidden phenotypes; [reference](reference/definition.md#present)), naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
+  an id), per-phenotype views (a released id keeps its production view, names unique among models,
+  `own_view` not on hidden phenotypes; [reference](reference/definition.md#present)), naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
   follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
   hand-written convergence SQL, one released version per id.
 - **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal

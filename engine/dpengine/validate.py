@@ -9,7 +9,14 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from . import assurance, contracts, guards, record
-from .generate import is_generated, phenotype_view_files
+from .generate import (
+    PHENOTYPES_DIR,
+    hand_written_view_files,
+    is_generated,
+    phenotype_view_files,
+    planned_views,
+    view_id,
+)
 from .organisations import check_subscribers, load_organisations
 from .registry import (
     CONVERGENCE_DIR,
@@ -355,51 +362,40 @@ def _check_versions(defs: list[Definition]) -> list[str]:
         if len(names) != len(set(names)):
             errs.append(f"{id_}: duplicate model names")
         errs += _check_attributes_only_added(id_, group)
-        errs += _check_view_kept(id_, group)
-    return errs
-
-
-def _check_view_kept(id_: str, group: list[Definition]) -> list[str]:
-    """Once a version of an id has its own view, every later version keeps it (as attributes, R48):
-    otherwise releasing it would delete a view subscribers query."""
-    errs: list[str] = []
-    ordered = sorted(group, key=lambda d: d.version)
-    for prev, cur in zip(ordered, ordered[1:], strict=False):
-        if prev.has_view and not cur.has_view:
-            errs.append(
-                f"{id_} v{cur.version}: drops the view of v{prev.version} ({prev.view_name}); keep "
-                "present.own_view: true (or its attributes) and visibility: visible, or use a new id"
-            )
     return errs
 
 
 def _check_views(root: Path, defs: list[Definition]) -> list[str]:
-    """A phenotype view's name is unique among models (stage F2), and models/phenotypes holds only
-    generated views."""
+    """Stage F2. The views generate will write have unique names that clash with no other model; a
+    released id never loses its committed production view; models/phenotypes holds only generated
+    views."""
     errs: list[str] = []
-    views: dict[str, set[str]] = defaultdict(set)
-    for d in defs:
-        if d.has_view:
-            views[d.view_name].add(d.id)
+    planned = planned_views(defs)
+    seen: dict[str, str] = {}
+    for _, name, d in planned:
+        if name in seen and seen[name] != d.id:
+            errs.append(f"two views would be named '{name}' ({seen[name]} and {d.id}); rename an id")
+        seen.setdefault(name, d.id)
     others = {d.name for d in defs} | {d.output_model for d in defs} | {d.steps_model for d in defs}
-    for p in (root / "models").rglob("*.sql"):
-        if "phenotypes" not in p.relative_to(root / "models").parts[:1]:
-            others.add(p.stem)
-    for name, ids in sorted(views.items()):
-        if len(ids) > 1:
-            errs.append(f"views of {', '.join(sorted(ids))} share the name '{name}'; rename an id")
-        for suffix in ("", "_uat"):
-            if name + suffix in others:
-                errs.append(
-                    f"view '{name + suffix}' of {', '.join(sorted(ids))} clashes with another model; "
-                    "rename the id"
-                )
+    others |= {
+        p.stem for p in (root / "models").rglob("*.sql") if not p.is_relative_to(root / PHENOTYPES_DIR)
+    }
+    for name, id_ in sorted(seen.items()):
+        if name in others:
+            errs.append(f"view '{name}' of {id_} clashes with another model; rename the id")
+    prod = {name for stream, name, _ in planned if stream == "prod"}
+    released = {d.id: d.version for d in defs if d.is_released}
     for p in phenotype_view_files(root):
-        if not is_generated(p):
+        id_ = view_id(p) if is_generated(p) else None
+        if p.parent.name == "prod" and p.stem not in prod and id_ in released:
             errs.append(
-                f"{p.relative_to(root)} is not generated: models/phenotypes holds only the views "
-                "dpengine writes"
+                f"{id_} would remove the production view '{p.stem}' while v{released[id_]} is released: "
+                "keep present.own_view: true (or its attributes) and visibility: visible, or retire the id"
             )
+    for p in hand_written_view_files(root):
+        errs.append(
+            f"{p.relative_to(root)} is not generated: models/phenotypes holds only the views dpengine writes"
+        )
     return errs
 
 

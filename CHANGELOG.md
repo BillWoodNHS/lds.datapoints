@@ -20,6 +20,13 @@
   `own_view` on a hidden phenotype; `generate` removes only files it wrote in `models/phenotypes/`
   and `validate` reports any other file there; the worked-example test finds its subscriber as the
   view does (`dp_current_subscriber()`); the whitespace hooks skip `models/phenotypes/`.
+  Second review: the view checks now work from the views generate will write and the views
+  committed. Names are unique across both streams (one id's production view cannot take another's
+  UAT view name) and only written views are checked; a change that would remove a released id's
+  committed production view is refused, also when `own_view` is switched off in place (drafts do
+  not count, retiring the id is allowed); any hand-written file under `models/phenotypes/` is
+  reported and `generate` will not overwrite it; the worked-example test drops a check that could
+  not fail.
 - Stage F1: declared attributes (R45, R46, R48; docs/design/phenotype-views.md). A phenotype may
   declare extra columns in `meta.dp.attributes` (name, portable type, description, optional permitted
   `values`) and select them after its contract columns; `validate` checks names, types, the column
