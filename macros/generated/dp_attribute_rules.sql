@@ -2,5 +2,5 @@
 {# Status attributes and their take (stage F3): an `end` attribute is null in a period a
    subscriber's departure closed; a date or timestamp later than the closure is null. #}
 {% macro dp_status_attribute_rules() %}
-  {{ return([{'id': 'renal.ckd_register.gp', 'version': 2, 'attributes': [['ckd_stage', 'varchar', 'start'], ['recorded_on', 'date', 'start'], ['resolution_code', 'varchar', 'end']]}, {'id': 'renal.ckd_stage.gp', 'version': 2, 'attributes': [['ending_code', 'varchar', 'end']]}]) }}
+  {{ return([{'id': 'renal.ckd_register.gp', 'version': 2, 'attributes': [['ckd_stage', 'varchar', 'start'], ['recorded_on', 'date', 'start'], ['resolution_code', 'varchar', 'end']]}, {'id': 'renal.ckd_stage.gp', 'version': 2, 'attributes': [['ending_code', 'varchar', 'end'], ['ending_recorded_at', 'timestamp', 'end']]}]) }}
 {% endmacro %}

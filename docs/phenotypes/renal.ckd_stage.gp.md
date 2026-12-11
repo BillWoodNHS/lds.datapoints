@@ -34,6 +34,7 @@ None: original work of its definition authority.
 | Attribute | Type | Take | Meaning | Values |
 | --- | --- | --- | --- | --- |
 | `ending_code` | varchar | end | The SNOMED code of the record that ended the stage period: the next stage's, or a resolution's. Null if the engine ended it or it is open. |  |
+| `ending_recorded_at` | timestamp | end | When the record that ended the stage period was entered in the GP system. |  |
 
 **Assurance:** level 1 (its best approval; level 1 without one)
 

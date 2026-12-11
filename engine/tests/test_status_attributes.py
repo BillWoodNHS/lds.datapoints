@@ -184,3 +184,14 @@ def test_take_is_approved_logic():
     dp = _v2(_defs()).dp
     flipped = {**dp, "attributes": [{**a, "take": "start"} for a in dp["attributes"]]}
     assert _settings(dp) != _settings(flipped)
+
+
+def test_generate_reports_a_missing_take(project):
+    # generate does not validate first: it must say what is wrong, not crash with a KeyError
+    from dpengine.generate import write_all
+
+    _edit_attributes(project, GP_V2, [{"name": "ckd_stage", "data_type": "varchar", "description": "x"}])
+    with pytest.raises(
+        ValueError, match="renal.ckd_register.gp v2: status attribute 'ckd_stage' must declare take"
+    ):
+        write_all(project)

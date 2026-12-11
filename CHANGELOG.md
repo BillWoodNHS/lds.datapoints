@@ -23,6 +23,15 @@
   `tests/test_status_attributes_ckd_stage.sql`, `tests/test_phenotype_view_ckd_register.sql`;
   `expected_status_resolution` and `expected_quality_flags` gain the new records' rows. New open
   questions OQ62 (pooled derivation) and OQ63 (periods learnt after a departure).
+  Review fixes: `dpengine generate` reports a status attribute without `take` instead of failing
+  with a KeyError; canonical status tables test `derivation` not null (it now comes from a join);
+  the join back to the steps reads applied steps only; a second synthetic patient, p2, whose period
+  ended before they left NEL but whose resolution was entered after, shows the date rule on a period
+  the departure did not close, through a new timestamp attribute `ending_recorded_at` on
+  `renal.ckd_stage.gp` v2 (new test `tests/test_phenotype_view_ckd_stage.sql`, seed
+  `expected_ckd_stage_gp_view`); OQ63 now covers end evidence entered after a departure; the
+  Snowflake check script gains Q3 (rebuilding attributes at departure); `docs/checks.md` lists the
+  `take` rules.
 - Stage F2: a view per phenotype (R48, R58; docs/design/phenotype-views.md). `dpengine generate`
   writes a secure view in `dp_phenotypes` (`dp_phenotypes_uat`, names ending `_uat`) for each
   visible phenotype whose version in that stream declares attributes or sets the new

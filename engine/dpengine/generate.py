@@ -539,6 +539,11 @@ def _attribute_triples(d: Definition) -> list[list[str]]:
     """[name, data_type, take] of each attribute; take only for status phenotypes. Written into Jinja
     with repr(): names and types are pattern-checked by the schema, so they hold no quotes."""
     if d.output_type == "status":
+        missing = [a["name"] for a in d.attributes if "take" not in a]
+        if missing:  # generate does not validate first: say what is wrong (validate says the same)
+            raise ValueError(
+                f"{d.id} v{d.version}: status attribute '{missing[0]}' must declare take: start or end"
+            )
         return [[a["name"], a["data_type"], a["take"]] for a in d.attributes]
     return [[a["name"], a["data_type"]] for a in d.attributes]
 

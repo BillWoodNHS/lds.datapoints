@@ -6,3 +6,4 @@ p22,observed,2017-01-10,2020-04-01,terminating_clinical_event,3a,2017-01-10,SYN-
 p23,observed,2017-01-10,2020-04-01,terminating_clinical_event,3a,2017-01-10,SYN-CKD-RESOLVED
 p24,observed,2023-03-01,,,5,2023-03-01,
 p25,observed,2022-03-01,2024-02-02,entity_terminated,5,2022-03-01,
+p2,observed,2020-01-01,2022-06-01,terminating_clinical_event,3a,2020-01-05,SYN-CKD-RESOLVED

@@ -8,6 +8,6 @@
     steps_model='renal_ckd_stage_gp_v2__steps',
     expiry=none,
     inputs=[{'id': 'renal.ckd_stage.gp', 'model': 'renal_ckd_stage_gp_v2'}],
-    attributes=[['ending_code', 'varchar', 'end']],
+    attributes=[['ending_code', 'varchar', 'end'], ['ending_recorded_at', 'timestamp', 'end']],
     terminal_values=['resolved'],
     start_from='earliest') }}

@@ -1,7 +1,8 @@
 -- renal.ckd_stage.gp (status, assertions, v2): CKD stage recorded in GP records (OLIDS)
 -- One row per evidencing record; the engine builds the periods (docs/design/status-endings.md).
 -- v2 (stage F3 worked example, R47): ending_code, taken from the record that ended each stage
--- period: the next stage's code (progression or regression) or the resolution's.
+-- period: the next stage's code (progression or regression) or the resolution's; and
+-- ending_recorded_at, when that record was entered (a timestamp, for the closure rule on dates).
 with rows_ as (
   select
     o.id,
@@ -79,5 +80,6 @@ select
   cast(null as date) as presumed_end,
   cast(null as varchar) as end_reason,
   false as has_quality_flags,
-  code as ending_code
+  code as ending_code,
+  cast(rec_date as timestamp) as ending_recorded_at
 from coded

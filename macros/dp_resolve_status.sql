@@ -588,7 +588,7 @@ step_assertion as (
       on a.source_id = st.source_id and a.entity_type = st.entity_type and a.entity_key = st.entity_key
         and a.asserted_date = st.ev_date and a.status_value = st.raw_value
         and a.lineage_evidence = st.lineage_evidence
-    where st.source_id is not null
+    where st.seq is not null and st.source_id is not null  -- applied assertions only (not outranked or ignored)
   ) as x
   where rn = 1
 ),

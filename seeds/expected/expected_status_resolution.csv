@@ -49,3 +49,5 @@ renal.ckd_stage.gp,p3,stage_3a,2021-03-03,2024-05-05,terminating_clinical_event,
 renal.ckd_register,p3,ckd,2021-03-03,2024-05-05,terminating_clinical_event,false
 renal.ckd_register.gp,p3,ckd,2021-03-03,2024-05-05,terminating_clinical_event,false
 renal.ckd_register.gp,p1,ckd,2022-02-02,,,false
+renal.ckd_register.gp,p2,ckd,2020-01-01,2022-06-01,terminating_clinical_event,false
+renal.ckd_stage.gp,p2,stage_3a,2020-01-01,2022-06-01,terminating_clinical_event,false

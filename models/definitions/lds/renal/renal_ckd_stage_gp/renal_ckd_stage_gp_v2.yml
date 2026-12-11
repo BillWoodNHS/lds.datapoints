@@ -30,6 +30,10 @@ models:
               data_type: varchar
               take: end
               description: "The SNOMED code of the record that ended the stage period: the next stage's, or a resolution's. Null if the engine ended it or it is open."
+            - name: ending_recorded_at
+              data_type: timestamp
+              take: end
+              description: "When the record that ended the stage period was entered in the GP system."
           status:
             group: renal.ckd_stage
             group_version: 1
@@ -71,3 +75,5 @@ models:
         data_type: boolean
       - name: ending_code
         data_type: varchar
+      - name: ending_recorded_at
+        data_type: timestamp

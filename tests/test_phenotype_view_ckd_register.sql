@@ -3,7 +3,9 @@
 -- left NEL on 2023-06-30 for SEL. NEL sees p3's period closed at departure: resolution_code (take
 -- end) is null, because the record that ended the period is after the departure, and recorded_on
 -- is null, because the record was entered on 2023-09-15, after NEL's closure date. SEL sees the
--- whole period. Keys are remapped per subscriber. Empty = pass.
+-- whole period. p2 left NEL on 2022-12-31, after their period ended (2022-06-01): NEL sees it whole,
+-- resolution_code included, though the resolution was entered after the departure (OQ63). Keys are
+-- remapped per subscriber. Empty = pass.
 {% set cols = "entity_key, derivation, presumed_start, presumed_end, end_reason, departure_closed, ckd_stage, recorded_on, resolution_code" %}
 with own_view as (
   select {{ cols }} from {{ ref('dp_renal_ckd_register_gp_uat') }}

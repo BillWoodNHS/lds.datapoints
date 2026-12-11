@@ -79,3 +79,16 @@ seeds:
         presumed_end: date
         end_reason: varchar
         ending_code: varchar
+        ending_recorded_at: timestamp
+  - name: expected_ckd_stage_gp_view
+    config:
+      column_types:
+        subscriber_id: varchar
+        entity_key: varchar
+        status_value: varchar
+        presumed_start: date
+        presumed_end: date
+        end_reason: varchar
+        departure_closed: boolean
+        ending_code: varchar
+        ending_recorded_at: timestamp

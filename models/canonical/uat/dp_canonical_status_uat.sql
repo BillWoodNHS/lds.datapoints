@@ -748,7 +748,7 @@ with members as (
     presumed_end,
     end_reason,
     has_quality_flags,
-    {{ dp_pack_attributes(["ending_code"]) }} as attributes,
+    {{ dp_pack_attributes(["ending_code", "ending_recorded_at"]) }} as attributes,
     'london' as definition_provenance,
     'lds' as definition_owner,
     'uat' as definition_lifecycle,
