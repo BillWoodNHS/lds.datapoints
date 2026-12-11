@@ -93,3 +93,22 @@ seeds:
         departure_closed: boolean
         ending_code: varchar
         ending_recorded_at: timestamp
+  - name: expected_ae_attendances_periods
+    config:
+      column_types:
+        entity_key: varchar
+        valid_from: timestamp
+        valid_to: timestamp
+        tally_value: double
+        derivation: varchar
+        lineage_evidence: varchar
+        lds_first_seen: timestamp
+  - name: expected_ae_presented
+    config:
+      column_types:
+        subscriber_id: varchar
+        entity_key: varchar
+        valid_from: timestamp
+        valid_to: timestamp
+        tally_value: double
+        departure_closed: boolean

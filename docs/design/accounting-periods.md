@@ -1,6 +1,6 @@
 # Accounting as periods
 
-**Status: adopted (R53 to R56), not yet built.** Dec 10, 2026. Stage F, step F4
+**Status: adopted (R53 to R56), built (stage F4).** Dec 10, 2026. Stage F, step F4
 ([phenotype-views.md](phenotype-views.md#build-plan-stage-f)).
 
 ## The problem
@@ -103,6 +103,11 @@ meta:
 
 The event columns are the envelope (key, entity, derivation, lineage, `lds_first_seen`) plus
 `event_at` and, for `tally: sum`, `event_amount`. The engine writes the periods.
+
+*As built (F4):* `event_amount` is in every accounting definition's contract, null for `count`; a
+period's derivation is its events' when they all share one, else `induced`; its key is the
+phenotype, patient and `valid_from` (OQ64). The worked example is
+`seeds/expected/expected_ae_attendances_periods.csv` and `expected_ae_presented.csv`.
 
 ## The new accounting contract
 

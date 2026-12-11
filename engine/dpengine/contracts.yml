@@ -49,12 +49,17 @@ types:
     - {name: start_date,              data_type: date,    description: "Start of the relationship."}
     - {name: end_date,                data_type: date,    description: "End of the relationship. Null means open."}
 
+  # Periods the engine builds from the definition's events (stage F4, R53 to R56;
+  # docs/design/accounting-periods.md): the answer holds from valid_from up to, not including,
+  # valid_to. No row means zero.
   accounting:
-    - {name: measure,                 data_type: varchar, description: "What is tallied (for example ae_attendances_12m)."}
-    - {name: window_start,            data_type: date,    description: "Start of the window."}
-    - {name: window_end,              data_type: date,    description: "End of the window (the as-of date for rolling windows)."}
-    - {name: tally_value,             data_type: double,  description: "Count or sum."}
-    - {name: tally_unit,              data_type: varchar, description: "Unit of the tally."}
+    - {name: measure,                 data_type: varchar,   description: "What is tallied (for example ae_attendances_12m)."}
+    - {name: window_length,           data_type: integer,   description: "Length of the rolling window, in window_unit."}
+    - {name: window_unit,             data_type: varchar,   description: "minute | hour | day | week | month | year."}
+    - {name: valid_from,              data_type: timestamp, description: "When the answer starts to hold (included)."}
+    - {name: valid_to,                data_type: timestamp, description: "When it stops holding (not included). Null while it still holds at the end of the as-of date."}
+    - {name: tally_value,             data_type: double,    description: "The answer: a count or a sum. Never zero."}
+    - {name: tally_unit,              data_type: varchar,   description: "Unit of the tally."}
 
   constellation:
     - {name: result_kind,             data_type: varchar, description: "flag | segment | score."}
@@ -62,6 +67,13 @@ types:
     - {name: result_score,            data_type: double,  description: "Score where result_kind is score."}
     - {name: valid_from,              data_type: date,    description: "Start of validity."}
     - {name: valid_to,                data_type: date,    description: "End of validity. Null means open."}
+
+# What a definition model emits where it differs from its type's contract: an accounting definition
+# emits events, and the engine builds the periods (stage F4, R55). The envelope comes first.
+definition_types:
+  accounting:
+    - {name: event_at,                data_type: timestamp, description: "When the event happened. A source with only a date gives midnight of that date."}
+    - {name: event_amount,            data_type: double,    description: "What the event adds with tally: sum. Null with tally: count."}
 
 # Columns the engine appends in the canonical tables (not part of definition models).
 canonical_metadata:
@@ -77,5 +89,5 @@ visibility_bound:
   status:        presumed_start
   measurement:   "cast(measured_at as date)"
   relational:    start_date
-  accounting:    window_end
+  accounting:    "cast(valid_from as date)"
   constellation: valid_from

@@ -12,9 +12,9 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | Definition authority | `lds` (London Data Service) |
 | Owner (maintains the code) | `lds` |
 | Lifecycle, role, visibility | released, standalone, visible |
-| Purpose | Counts each patient's A&E attendances in the 12 months to the as-of date. |
+| Purpose | Counts each patient's A&E attendances in the past 12 months, as periods over which the count holds. |
 | Intended users | ICB and LDS analysts, for urgent care and segmentation analyses. |
-| Coverage | A&E attendances (ECDS) in the 12 months to the as-of date, for every patient in the entitlement timeline. |
+| Coverage | A&E attendances (ECDS), counted in a rolling 12-month window up to the as-of date, for every patient in the entitlement timeline. |
 | Limitations | not recorded |
 | Contact | LDS data points stewards |
 | Variant of | not recorded |
@@ -33,4 +33,4 @@ None: original work of its definition authority.
 
 | Level | Use | Scope | Authority | Decided on | As approved | Authority established |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2 | exploratory | london | `lds_peer_review` | 2026-12-01 | no: differs, to review | no |
+| 2 | exploratory | london | `lds_peer_review` | 2026-12-01 | no: amended since, to review | no |

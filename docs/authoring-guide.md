@@ -26,7 +26,7 @@ Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md),
 | `status` | What was true, from when to when? (smoking status, CKD stage, homeless) | `lifestyle.smoking.gp` (assertions), `renal.ckd_stage.gp` (ordered) | [status columns](reference/columns.md#-status-type-status-and-status-convergences) |
 | `measurement` | A value measured at a time (body weight, HbA1c) | `clinical.body_weight` | [measurement](reference/columns.md#-measurement) |
 | `relational` | A relationship from when to when (registered with a practice) | `pds.registered_practice` | [relational](reference/columns.md#-relational) |
-| `accounting` | A count or sum over a window (A&E attendances in 12 months) | `urgent_care.ae_attendances_12m` | [accounting](reference/columns.md#-accounting) |
+| `accounting` | A count or sum over a rolling window, as periods; the SQL emits events (A&E attendances in the past 12 months) | `urgent_care.ae_attendances_12m` | [accounting](reference/columns.md#-accounting) |
 | `constellation` | A result from several different data points (diabetes and frequent A&E) | `nel.segmentation.diabetes_frequent_ae`, `gstt.diabetes.weight_recorded` | [constellation](reference/columns.md#-constellation) |
 | `convergence` | One status across sources (the diabetes register) | `qof.diabetes.register` (`any_of`), `renal.ckd_register` (`pooled`) | the status contract; the engine writes the SQL ([convergence](concepts/convergence.md)) |
 
@@ -182,6 +182,29 @@ status:
   status without being listed.
 - **What you get:** periods in the canonical table under your definition's id, `has_quality_flags`
   on each, and every rule that fired in `dp_quality_flags`.
+
+## 🧮 Accounting points: events, not windows
+
+Since stage F4 (R53 to R56) an accounting definition does not count anything itself. It emits one
+row per thing to count, an **event**: the envelope, then `event_at` (a timestamp; for a date, midnight
+at its start) and `event_amount` (for `tally: sum`; null for `count`). Its `meta.dp.accounting` says
+how to count them:
+
+```yaml
+accounting:
+  measure: ae_attendances_12m
+  window: {length: 12, unit: month}   # minute, hour, day, week, month or year
+  tally: count                        # or sum, of event_amount
+  tally_unit: attendances
+```
+
+The engine builds the periods over which the answer is the same into `<model>__periods`, and that is
+what lands in `dp_canonical_accounting`. A constellation that reads the count refs `<model>__periods`
+and pins the accounting phenotype in `inputs` as usual; "the answer now" is the period with
+`valid_to` null. The worked example is `urgent_care.ae_attendances_12m`
+(`seeds/expected/expected_ae_attendances_periods.csv`). Reference:
+[settings](reference/definition.md#-accounting-settings-type-accounting),
+[columns](reference/columns.md#-accounting).
 
 ## 📋 Value sets
 Read code lists with `{{ dp_value_set('<id>') }}` as a relation, never a table name:

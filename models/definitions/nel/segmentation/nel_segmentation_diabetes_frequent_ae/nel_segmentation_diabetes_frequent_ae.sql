@@ -1,5 +1,7 @@
 -- nel.segmentation.diabetes_frequent_ae (constellation, v1), owner NEL: an open diabetes register status together with
 -- two or more A&E attendances in the last 12 months. Combines two other data points, so both are ref()'d.
+-- The A&E count is a period (stage F4): the one still holding at the end of the as-of date has
+-- valid_to null; no row means no attendances.
 select
   {{ dp_key("'nel.segmentation.diabetes_frequent_ae'", 'st.entity_key') }} as data_point_key,
   'nel.segmentation.diabetes_frequent_ae' as data_point_id,
@@ -17,7 +19,8 @@ select
   cast('{{ var("dp_as_of_date") }}' as date) as valid_from,
   cast(null as date) as valid_to
 from {{ ref('qof_diabetes_register') }} as st
-inner join {{ ref('urgent_care_ae_attendances_12m') }} as ae on st.entity_key = ae.entity_key
+inner join {{ ref('urgent_care_ae_attendances_12m__periods') }} as ae on st.entity_key = ae.entity_key
 where
   st.presumed_end is null
+  and ae.valid_to is null
   and ae.tally_value >= 2

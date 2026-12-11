@@ -31,7 +31,7 @@ flowchart TD
 | Step | Setting | What it does |
 | --- | --- | --- |
 | Entitlement | `subscribers.commissioner_id`; `dp_entitlement_timeline` | A patient is in a commissioner's sphere while registered with one of its practices or resident in one of its LSOAs (PDS histories, merged into periods). |
-| Visibility bound | `visibility_bound` in `contracts.yml` | A point is visible if its date (`presumed_start`, `measured_at`, `start_date`, `window_end` or `valid_from`, by type) is on or before the end of the patient's last period in the sphere. Open if the patient is still there. The whole history before that is visible. |
+| Visibility bound | `visibility_bound` in `contracts.yml` | A point is visible if its date (`presumed_start`, `measured_at`, `start_date`, or the date of `valid_from`, by type) is on or before the end of the patient's last period in the sphere. Open if the patient is still there. The whole history before that is visible. |
 | Hidden | `visibility: hidden` | Building-block components are in canonical but never presented. |
 | Opt-out | `governance/subscriptions/<subscriber>.yml` `exclude` | Removes only that phenotype's rows (R40). Phenotypes built from it are unchanged. |
 | Use filter | `platform.yml` `filter_presented_by_use`, `subscribers.uses` | When on, a subscriber that lists uses sees only phenotype versions approved for one of them, at the level the use needs, by an authority whose scope covers it. Off today; `dp_use_filter` is built so its effect can be reviewed. |

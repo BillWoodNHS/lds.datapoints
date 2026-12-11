@@ -169,6 +169,59 @@
         }
       }
     },
+    "accounting": {
+      "type": "object",
+      "description": "Accounting phenotypes only (stage F4, R53 to R56): what is tallied, over which rolling window. The definition emits events; the engine builds the periods over which the answer holds.",
+      "required": [
+        "measure",
+        "window",
+        "tally",
+        "tally_unit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "measure": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "window": {
+          "type": "object",
+          "required": [
+            "length",
+            "unit"
+          ],
+          "additionalProperties": false,
+          "description": "The rolling window: an event counts from its event_at up to, not including, event_at plus the window.",
+          "properties": {
+            "length": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "unit": {
+              "enum": [
+                "minute",
+                "hour",
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            }
+          }
+        },
+        "tally": {
+          "enum": [
+            "count",
+            "sum"
+          ],
+          "description": "count: the number of events; sum: the sum of event_amount."
+        },
+        "tally_unit": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "converges": {
       "enum": [
         "status"

@@ -206,7 +206,11 @@ def test_the_hash_covers_a_constellations_input_versions(project):
         project
         / "models/definitions/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae.sql"
     )
-    _edit(sql, "ref('urgent_care_ae_attendances_12m')", "ref('urgent_care_ae_attendances_12m_v2')")
+    _edit(
+        sql,
+        "ref('urgent_care_ae_attendances_12m__periods')",
+        "ref('urgent_care_ae_attendances_12m_v2__periods')",
+    )
     defs, _ = load_definitions(project)
     nel = next(d for d in defs if d.id == NEL)
     assert _hasher(project)(nel) != before
@@ -443,8 +447,8 @@ def test_an_amendment_names_an_existing_version(repo):
     _errors_with(repo, "'qof.diabetes.gp' has no version 9")
 
 
-def test_no_amendments_file_is_no_amendments():
-    assert load_amendments(ROOT) == ([], [])
+def test_no_amendments_file_is_no_amendments(tmp_path):
+    assert load_amendments(tmp_path) == ([], [])
 
 
 # --------------------------------------------------------------------------- E3: new-version

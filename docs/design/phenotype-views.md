@@ -1,6 +1,6 @@
 # Phenotype attributes, per-phenotype views and latest data points
 
-**Status: adopted (R45 to R52, R58); F1 to F3 built, F4 and F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
+**Status: adopted (R45 to R52, R58); F1 to F4 built, F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
 request ([build plan](#build-plan-stage-f)). Accounting as periods, which stage F also builds, has
 its own page: [accounting-periods.md](accounting-periods.md). Ideas set aside for later are in
 [future-opportunities.md](../future-opportunities.md).
