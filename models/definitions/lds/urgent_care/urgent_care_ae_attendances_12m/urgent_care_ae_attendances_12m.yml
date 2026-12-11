@@ -20,6 +20,7 @@ models:
           role: standalone
           visibility: visible   # visible | hidden (hidden: building block only)
           sources: [ecds.attendances]
+          compute: s            # warehouse size class (xs to 2xl): how it is run, not what it computes
           accounting:
             measure: ae_attendances_12m
             window: {length: 12, unit: month}

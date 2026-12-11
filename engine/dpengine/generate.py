@@ -401,6 +401,7 @@ def render_convergence(defs: list[Definition], d: Definition) -> str:
     n = c.get("n")
     return (
         HEADER_SQL
+        + _compute(d)
         + f"-- Convergence of {', '.join(d.component_ids)} using rule {c['rule']}.\n"
         + "{{ dp_converge_status(\n"
         + f"    definition_id={_q(d.id)},\n"
@@ -482,6 +483,12 @@ def _steps_args(
     return args, choose_strategy(group, inputs, endings["expiry"])
 
 
+def _compute(d: Definition) -> str:
+    """The warehouse size class of a model generated from one definition (meta.dp.compute): read by
+    dp_use_compute(), the platform's pre-hook. Empty when the definition declares none."""
+    return f"{{{{ config(meta={{'dp_compute': {_q(d.compute)}}}) }}}}\n" if d.compute else ""
+
+
 def render_steps(
     defs: list[Definition],
     groups: dict[tuple[str, int], StatusGroup],
@@ -491,6 +498,7 @@ def render_steps(
     args, strategy = _steps_args(defs, groups, death, d)
     return (
         HEADER_SQL
+        + _compute(d)
         + f"-- Status resolution steps for {d.id} v{d.version}: one row per event (status-endings.md).\n"
         + (
             "-- Strategy recursive: one step per event (max_regression or expiry from the start).\n"
@@ -552,6 +560,7 @@ def render_periods(d: Definition, groups: dict[tuple[str, int], StatusGroup]) ->
         )
     return (
         HEADER_SQL
+        + _compute(d)
         + f"-- Status periods of {d.id} v{d.version}, built from {d.steps_model}.\n"
         + "{{ dp_status_periods(\n"
         + args
@@ -596,6 +605,7 @@ def render_accounting_periods(d: Definition) -> str:
     acc = d.accounting
     return (
         HEADER_SQL
+        + _compute(d)
         + f"-- Accounting periods of {d.id} v{d.version}, built from the events in {d.name}.\n"
         + "{{ dp_accounting_periods(\n"
         + f"    definition_id={_q(d.id)},\n"

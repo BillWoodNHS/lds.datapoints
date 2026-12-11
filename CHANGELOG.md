@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Accounting at scale, step 2: warehouse size classes. A definition may declare `meta.dp.compute`
+  (`xs`, `s`, `m`, `l`, `xl`, `2xl`); the models dpengine generates from it carry `meta.dp_compute`.
+  New `macros/dp_compute.sql`: the platform's pre-hook on the definitions and generated folders
+  (`dbt_project.yml`) switches to the class's warehouse on Snowflake (`DP_WAREHOUSE_<CLASS>`, default
+  placeholder `LDS_DP_WH_<CLASS>`), the post-hook back to the target's; nothing on DuckDB. The class is
+  outside the approval hash (no recorded hash changes), so `urgent_care.ae_attendances_12m` v1 takes
+  `compute: s` as the worked example; `tests/test_compute_classes.sql` and
+  `engine/tests/test_compute.py`. Not yet run on Snowflake (docs/known-gaps.md, item 23); OQ66 asks who
+  may choose the large classes.
 - Accounting at scale, step 1: the daily roll-up pattern. For high-volume sources an accounting
   definition emits one row per patient per day (`tally: sum`, the day's count in `event_amount`,
   `dp_lineage_json` for the day's records): the same periods from far fewer events

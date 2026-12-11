@@ -22,6 +22,7 @@ where they may live.
 | `default_licence: AGPL-3.0` | `governance/platform.yml` | IG or legal review (OQ45) | The record's licence when a definition names none |
 | `repository: PLACEHOLDER (OQ1)` | `governance/platform.yml` | Organisation owner (OQ1) | `export-record` |
 | Organisation `nhs_england` (kind `national_body`, ODS code `TBC_ODS_NHSE`) | `governance/organisations.yml` | LDS data engineering (OQ47) | Definition authority for the QOF and PDS phenotypes |
+| Warehouse names `LDS_DP_WH_XS` to `LDS_DP_WH_2XL` (defaults when `DP_WAREHOUSE_XS` to `DP_WAREHOUSE_2XL` are unset) | `macros/dp_compute.sql` | LDS platform team, per environment (OQ17) | The warehouse each size class (`meta.dp.compute`) runs on |
 | Amendment `decision_ref` `TBC-F4-ACCOUNTING-PERIODS`, `decided_on` 2026-12-11 | `governance/amendments.yml` | Head of Data Engineering, LDS, with `lds_peer_review` and `nel_peer_review` (OQ65) | Recording the in-place F4 rewrite of two released versions |
 | Citations on the QOF, PDS and other definitions (`PLACEHOLDER: version to confirm`), their fidelity, and the minimum-record text on every definition | `models/definitions/**` | Each definition's owner; clinical reviewers (OQ42) | The phenotype pages and `export-record` |
 | `@lds-org/lds-datapoints-*` teams | `.github/CODEOWNERS` | Organisation owner (OQ1, OQ3) | Review routing. Inactive until the teams exist |

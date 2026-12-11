@@ -84,6 +84,11 @@ As built in v0 ([concepts/status-resolution.md](concepts/status-resolution.md), 
     why it holds in general is in section 8.1, not a formal proof.
 22. `tests/test_status_event_depth.sql` still counts every event, so it is conservative for points
     that use `single_pass` (no recursion) or `collapsed` (one step per run of repeated values).
+23. Warehouse size classes (`meta.dp.compute`) switch the warehouse with a pre-hook (`use warehouse`)
+    and switch back with a post-hook (`macros/dp_compute.sql`). Not yet run on Snowflake: check that the
+    hooks run in the model's session, that the build's role may use each warehouse, and that a failed
+    model does not leave the session on the large warehouse for the next model on that thread (the
+    post-hook does not run after a failure). Tests on DuckDB check only that classes resolve.
 
 ## 🧊 Frozen versions and approvals
 

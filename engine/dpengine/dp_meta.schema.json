@@ -169,6 +169,10 @@
         }
       }
     },
+    "compute": {
+      "enum": ["xs", "s", "m", "l", "xl", "2xl"],
+      "description": "The warehouse size class its models run on. The platform maps each class to a warehouse per environment; without one, the build's default warehouse. How it is run, not what it computes: outside the approval hash."
+    },
     "accounting": {
       "type": "object",
       "description": "Accounting phenotypes only (stage F4, R53 to R56): what is tallied, over which rolling window. The definition emits events; the engine builds the periods over which the answer holds.",

@@ -172,6 +172,11 @@ class Definition:
         return well_formed_attributes(self.dp.get("attributes"))
 
     @property
+    def compute(self) -> str | None:
+        """The warehouse size class it runs on (xs to 2xl), or None for the platform's default."""
+        return self.dp.get("compute")
+
+    @property
     def accounting(self) -> dict:
         """An accounting phenotype's measure, window and tally (stage F4)."""
         return self.dp.get("accounting") or {}

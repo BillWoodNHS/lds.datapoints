@@ -144,6 +144,25 @@ approval, but it changes what is presented.
 | `visible` | Subscribers see it. | Its rows are in the presented views. |
 | `hidden` | A building block only. Allowed for `role: component` only. | Its rows stay in the canonical table (so the convergence can read them) but are left out of every presented view. |
 
+### `compute`
+
+The warehouse size class its models run on: the definition's own model and every model the engine
+generates from it (status steps and periods, accounting periods, a convergence's SQL). Optional;
+without one, the build's default warehouse. The platform maps each class to a warehouse per
+environment (`DP_WAREHOUSE_XS` to `DP_WAREHOUSE_2XL`; [placeholders](../placeholders.md)): a definition
+never names a warehouse. How it is run, not what it computes: outside the approval hash, so it may be
+changed on a frozen version. Choose the smallest class that builds in time; who may choose the large
+classes is OQ66.
+
+| Value | Meaning | Effect |
+| --- | --- | --- |
+| `xs` | Extra small. | Switches to the `xs` warehouse for this model on Snowflake. |
+| `s` | Small. | As above, the `s` warehouse. |
+| `m` | Medium. | As above, `m`. |
+| `l` | Large. | As above, `l`. |
+| `xl` | Extra large. | As above, `xl`. |
+| `2xl` | Double extra large. | As above, `2xl`. |
+
 ### `present`
 
 How the phenotype is presented. Optional. One setting so far:
