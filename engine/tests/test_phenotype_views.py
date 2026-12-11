@@ -21,6 +21,9 @@ from dpengine.validate import validate_project
 ROOT = Path(__file__).resolve().parents[2]
 WEIGHT = "models/definitions/lds/clinical/clinical_body_weight/clinical_body_weight.yml"
 REGISTER = "models/definitions/lds/qof/qof_diabetes_register/qof_diabetes_register.yml"
+SMOKING_GP = "models/definitions/lds/lifestyle/lifestyle_smoking_gp/lifestyle_smoking_gp.yml"
+SMOKING_GP_V2 = SMOKING_GP.replace(".yml", "_v2.yml")
+HOMELESS = "models/definitions/lds/social/social_homeless_gp/social_homeless_gp.yml"
 UAT_VIEW = "models/phenotypes/uat/dp_clinical_body_weight_uat.sql"
 PROD_VIEW = "models/phenotypes/prod/dp_clinical_body_weight.sql"
 
@@ -125,3 +128,56 @@ def test_the_snowflake_check_creates_only_temporary_objects():
     creates = [x for x in code if x.lstrip().lower().startswith("create")]
     assert creates
     assert all(" temporary " in f" {x.lower()} " for x in creates)
+
+
+# --------------------------------------------------------------------------- PR 12 review fixes
+def test_the_snowflake_check_puts_secure_before_temporary():
+    # Snowflake: CREATE [SECURE] [TEMPORARY] VIEW
+    script = (ROOT / "scripts/snowflake-checks/phenotype_view_pushdown.sql").read_text().lower()
+    views = [x.strip() for x in script.splitlines() if x.strip().startswith("create") and " view " in x]
+    assert len(views) == 2
+    assert all(x.startswith("create secure temporary view ") for x in views)
+
+
+def test_a_view_name_may_not_clash_with_another_model(project):
+    # id use.filter would give dp_use_filter, a model the engine already writes
+    src = project / HOMELESS
+    dst = project / "models/definitions/lds/use/use_filter/use_filter.yml"
+    dst.parent.mkdir(parents=True)
+    for suffix in (".yml", ".sql"):
+        dst.with_suffix(suffix).write_text(
+            src.with_suffix(suffix)
+            .read_text()
+            .replace("social_homeless_gp", "use_filter")
+            .replace("social.homeless.gp", "use.filter")
+        )
+    _set_dp(project, str(dst.relative_to(project)), present={"own_view": True})
+    assert "view 'dp_use_filter' of use.filter clashes with another model" in "\n".join(
+        validate_project(project)
+    )
+
+
+def test_a_later_version_keeps_the_view(project):
+    # v1 released with own_view; a v2 without it would delete dp_phenotypes.dp_lifestyle_smoking_gp
+    _set_dp(project, SMOKING_GP, present={"own_view": True})
+    _set_dp(project, SMOKING_GP_V2, present={"own_view": False})
+    assert "lifestyle.smoking.gp v2: drops the view of v1" in "\n".join(validate_project(project))
+    _set_dp(project, SMOKING_GP_V2, present={"own_view": True}, visibility="hidden")
+    assert "lifestyle.smoking.gp v2: drops the view of v1" in "\n".join(validate_project(project))
+    _set_dp(project, SMOKING_GP_V2, present={"own_view": True}, visibility="visible")
+    assert "drops the view" not in "\n".join(validate_project(project))
+
+
+def test_own_view_on_a_hidden_phenotype_is_an_error(project):
+    _set_dp(project, SMOKING_GP, present={"own_view": True}, visibility="hidden")
+    assert "own_view has no effect on a hidden phenotype" in "\n".join(validate_project(project))
+
+
+def test_generate_removes_only_its_own_views(project):
+    mine = project / "models/phenotypes/prod/my_view.sql"
+    mine.parent.mkdir(parents=True, exist_ok=True)
+    mine.write_text("select 1\n")  # no generated header
+    assert mine not in check_all(project)
+    write_all(project)
+    assert mine.exists()
+    assert "models/phenotypes/prod/my_view.sql is not generated" in "\n".join(validate_project(project))

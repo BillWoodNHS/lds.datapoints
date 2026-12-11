@@ -12,8 +12,8 @@ expected as (
   select {{ dp_remap_key('e.entity_key', 'k.key_set') }} as entity_key, measured_at, original_value,
          original_unit, std_value, is_converted_from_imperial
   from {{ ref('expected_body_weight_view') }} e
-  cross join (select distinct key_set from {{ ref('dp_subscribers') }} where subscriber_id = '{{ var("dp_subscriber") }}') k
-  where e.subscriber_id = '{{ var("dp_subscriber") }}'
+  cross join (select distinct key_set from {{ ref('dp_subscribers') }} where subscriber_id = {{ dp_current_subscriber() }}) k
+  where e.subscriber_id = {{ dp_current_subscriber() }}
 ),
 versions as (
   select distinct definition_version from {{ ref('dp_clinical_body_weight_uat') }} where definition_version <> 2

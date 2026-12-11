@@ -94,8 +94,9 @@ registry columns, in declared order, in place of the packed `attributes`.
 | When it exists | that version declares attributes or sets `own_view` | the same, for its version |
 | Name | `dp_clinical_body_weight` | `dp_clinical_body_weight_uat` |
 
-Within an id attributes are only added, in order (R48), so a release adds columns to a view and
-never removes or retypes one.
+Within an id attributes are only added, in order (R48), and once a version has a view every later
+version keeps it (`validate`), so a release adds a view or its columns and never removes or retypes
+one.
 
 ### 🧪 Worked example: NEL and SEL's view of body weight
 

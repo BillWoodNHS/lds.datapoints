@@ -30,13 +30,13 @@ repos:
         entry: end-of-file-fixer
         language: system
         types: [text]
-        exclude: ^(data|seeds)/|^models/canonical/(prod|uat)/|^models/generated/|^macros/generated/
+        exclude: ^(data|seeds)/|^models/canonical/(prod|uat)/|^models/generated/|^models/phenotypes/|^macros/generated/
       - id: trailing-whitespace
         name: no trailing whitespace
         entry: trailing-whitespace-fixer --markdown-linebreak-ext=md
         language: system
         types: [text]
-        exclude: ^(data|seeds)/|^models/canonical/(prod|uat)/|^models/generated/|^macros/generated/
+        exclude: ^(data|seeds)/|^models/canonical/(prod|uat)/|^models/generated/|^models/phenotypes/|^macros/generated/
       - id: mixed-line-ending
         name: LF line endings
         entry: mixed-line-ending --fix=lf

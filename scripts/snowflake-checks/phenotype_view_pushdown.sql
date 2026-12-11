@@ -58,12 +58,12 @@ select
 from table(generator(rowcount => 10000000))
 order by data_point_id;
 
-create temporary secure view phenotype_view as
+create secure temporary view phenotype_view as
 select entity_key, cast(get(attributes, 'is_flag') as boolean) as is_flag
 from canonical_check
 where data_point_id = 'phenotype_07' and definition_version = 1;
 
-create temporary secure view type_view as
+create secure temporary view type_view as
 select data_point_id, entity_key, attributes
 from canonical_check;
 

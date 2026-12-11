@@ -163,6 +163,15 @@ version, the UAT view the latest UAT or released version. A hidden phenotype get
 presentation, not logic: changing it on a released version needs no new version and changes no
 approval hash.
 
+`validate` checks that:
+
+- once a version of an id has its own view, every later version keeps it (`own_view: true` or its
+  attributes, and `visibility: visible`), so a release never deletes a view subscribers query;
+- `own_view` is not set on a hidden phenotype, where it would have no effect;
+- the view's name (`dp_<id>`, and `dp_<id>_uat`) clashes with no other model, and no two ids give
+  the same name (`a.b_c` and `a_b.c`);
+- `models/phenotypes/` holds only the views dpengine writes; `generate` removes only those.
+
 ### `pmi`
 
 Promote a status phenotype into the PMI, the one-row-per-patient summary table (`dp_canonical_pmi_current`). Optional.

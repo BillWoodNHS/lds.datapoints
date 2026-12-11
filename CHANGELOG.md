@@ -14,6 +14,12 @@
   two synthetic weights for p3, who moves from NEL to SEL, also add p3 to
   `gstt.diabetes.weight_recorded` (its expected results updated). New Snowflake check
   `scripts/snowflake-checks/phenotype_view_pushdown.sql` (OQ61), written, not run.
+  Review fixes: the check script writes `create secure temporary view` (Snowflake's order);
+  `validate` refuses a view name that clashes with another model or another id's view, a later
+  version that drops an earlier version's view (no `own_view`, no attributes, or hidden), and
+  `own_view` on a hidden phenotype; `generate` removes only files it wrote in `models/phenotypes/`
+  and `validate` reports any other file there; the worked-example test finds its subscriber as the
+  view does (`dp_current_subscriber()`); the whitespace hooks skip `models/phenotypes/`.
 - Stage F1: declared attributes (R45, R46, R48; docs/design/phenotype-views.md). A phenotype may
   declare extra columns in `meta.dp.attributes` (name, portable type, description, optional permitted
   `values`) and select them after its contract columns; `validate` checks names, types, the column
