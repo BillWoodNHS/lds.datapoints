@@ -75,6 +75,54 @@ What NEL's `dp_status` shows for `qof.diabetes.register` (expected results:
 | p3 | from 2022-09-09, open | 2022-09-09 to 2023-06-30, `departure_of_entity` | p3 left NEL on 2023-06-30. |
 | p7 | from 2021-05-01, open | nothing | p7 was never in NEL's sphere. |
 
+## 🪟 A view per phenotype
+
+**In plain English.** A phenotype with columns of its own (attributes) also gets a view of its own,
+holding only that phenotype, with each attribute as an ordinary column. The same steps above apply:
+a subscriber sees the same patients and dates in it as in the per-type view.
+
+**Technically.** `dpengine generate` writes `models/phenotypes/<stream>/dp_<id>.sql` (with `_uat` in
+the UAT stream) for each visible phenotype whose version in that stream declares attributes or sets
+`present.own_view: true` (R48, R58). Each is a secure view in `dp_phenotypes` (`dp_phenotypes_uat`)
+calling `dp_present` with the phenotype: the filter on `data_point_id` and `definition_version` is
+inside the view, and each attribute is unpacked with `dp_attr()` into a typed column, after the
+registry columns, in declared order, in place of the packed `attributes`.
+
+| | Production (`dp_phenotypes`) | UAT (`dp_phenotypes_uat`) |
+| --- | --- | --- |
+| Which version | the released version | the latest UAT or released version, only that one |
+| When it exists | that version declares attributes or sets `own_view` | the same, for its version |
+| Name | `dp_clinical_body_weight` | `dp_clinical_body_weight_uat` |
+
+Within an id attributes are only added, in order (R48), so a release adds columns to a view and
+never removes or retypes one.
+
+### 🧪 Worked example: NEL and SEL's view of body weight
+
+`clinical.body_weight` v1 is released with no attributes; v2 (UAT) declares
+`is_converted_from_imperial`. So there is `dp_phenotypes_uat.dp_clinical_body_weight_uat` and, until
+v2 is released, no production view. p3 was weighed in NEL in 2022 (64 kg) and in SEL in 2024
+(141 lb); p3 left NEL on 2023-06-30. Expected results: `seeds/expected/expected_body_weight_view.csv`,
+checked by `tests/test_phenotype_view_body_weight.sql` for each subscriber.
+
+| Patient | Measured | Weight | `is_converted_from_imperial` | NEL sees | SEL sees |
+| --- | --- | --- | --- | --- | --- |
+| p1 | 2025-02-02 | 85 kg | false | yes | no |
+| p3 | 2022-03-01 | 64 kg | false | yes | yes |
+| p3 | 2024-01-15 | 141 lb (63.96 kg) | true | no: after p3 left NEL | yes |
+| p4 | 2025-06-06 | 176 lb (79.83 kg) | true | yes | no |
+| p5 | 2025-08-08 | 70 kg | false | yes | no |
+
+```sql
+select entity_key, measured_at, std_value, is_converted_from_imperial
+from dp_phenotypes_uat.dp_clinical_body_weight_uat
+```
+
+> [!NOTE]
+> On Snowflake, that the filter inside a secure view still prunes the canonical table's
+> micro-partitions, and that VARIANT reading behaves as on DuckDB, is assumed until
+> `scripts/snowflake-checks/phenotype_view_pushdown.sql` runs (OQ61).
+
 ## 🧪 Worked example: opt-outs (SEL)
 
 `governance/subscriptions/sel.yml` excludes `nel.segmentation.diabetes_frequent_ae` (another ICB's

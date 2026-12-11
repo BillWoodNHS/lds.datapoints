@@ -19,7 +19,13 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path, PurePosixPath
 
-_GENERATED_PREFIXES = ("models/canonical/", "models/generated/", "macros/generated/", "tests/generated/")
+_GENERATED_PREFIXES = (
+    "models/canonical/",
+    "models/generated/",
+    "models/phenotypes/",
+    "macros/generated/",
+    "tests/generated/",
+)
 _HAND_WRITTEN = {"models/canonical/schema.yml"}  # tests on the generated tables
 _GENERATED_FILES = {"docs/catalogue.md", "docs/status-groups.md"}
 _NEUTRAL = {"generated", "changelog"}

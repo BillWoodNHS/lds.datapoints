@@ -254,6 +254,33 @@ def render_canonical(defs: list[Definition], type_: str, stream: str) -> str:
     )
 
 
+PHENOTYPES_DIR = "models/phenotypes"
+
+
+def render_phenotype_views(defs: list[Definition]) -> dict[str, str]:
+    """models/phenotypes/<stream>/dp_<id>[_uat].sql: a secure view of one phenotype, its attributes as
+    typed columns (stage F2, R48). Each stream decides by the version it builds, the latest there
+    (R58): the view exists when that version declares attributes or sets `present.own_view`, and is
+    visible. Named by the id without a version, so a release changes the rows, never the name."""
+    out: dict[str, str] = {}
+    for stream, suffix in (("prod", ""), ("uat", "_uat")):
+        latest: dict[str, Definition] = {}
+        for d in _stream_defs(defs, stream):  # sorted by id, then version: the last one wins
+            latest[d.id] = d
+        for d in latest.values():
+            if d.visibility != "visible" or not (d.attributes or d.own_view):
+                continue
+            attrs = ", ".join(f"[{_q(a['name'])}, {_q(a['data_type'])}]" for a in d.attributes)
+            name = "dp_" + d.id.replace(".", "_") + suffix
+            out[f"{PHENOTYPES_DIR}/{stream}/{name}.sql"] = (
+                HEADER_SQL
+                + f"-- {d.id} v{d.version} ({d.lifecycle}), as the subscriber sees it.\n"
+                + f"{{{{ dp_present({_q(d.output_type)}, {_q(stream)}, phenotype={{"
+                + f"'id': {_q(d.id)}, 'version': {d.version}, 'attributes': [{attrs}]}}) }}}}\n"
+            )
+    return out
+
+
 def render_key_tests() -> dict[str, str]:
     """tests/generated/test_dp_canonical_<type>[_uat]__key_unique.sql: a row is identified by
     `data_point_key` with `definition_version` (a point keeps its key across versions, so UAT, which
@@ -745,6 +772,8 @@ def render_all(root: Path) -> dict[Path, str]:
                 out[root / TESTS_GENERATED_DIR / f"test_{d.steps_model}__agrees.sql"] = test
         elif d.type == "convergence":
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
+    for rel, text in render_phenotype_views(defs).items():
+        out[root / rel] = text
     for name, text in {**render_key_tests(), **render_attribute_tests(defs)}.items():
         out[root / TESTS_GENERATED_DIR / name] = text
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
@@ -764,11 +793,14 @@ def render_all(root: Path) -> dict[Path, str]:
 
 def _stale_pages(root: Path, out: dict[Path, str]) -> list[Path]:
     """Generated files nothing produces any more: catalogue pages of phenotypes that no longer exist,
-    and permitted-values tests of attributes that no longer list values."""
+    permitted-values tests of attributes that no longer list values, and phenotype views no longer
+    due (stage F2)."""
     stale = []
     for base, pattern in (
         (root / record.PAGES_DIR, "*.md"),
         (root / TESTS_GENERATED_DIR, "*__attribute_values.sql"),
+        (root / PHENOTYPES_DIR / "prod", "*.sql"),
+        (root / PHENOTYPES_DIR / "uat", "*.sql"),
     ):
         if base.exists():
             stale += [p for p in base.glob(pattern) if p not in out]

@@ -18,7 +18,10 @@ Snowflake checks to run by hand, once an environment is named: `scripts/snowflak
 self-contained (inline data, no tables or grants) and says what result to expect.
 `use_filter_exists_in_or.sql` asks whether the use filter in `macros/dp_present.sql` (a correlated
 `exists` inside an `or`) compiles on Snowflake (OQ51); `engine/tests/test_snowflake_checks.py` keeps
-it valid on DuckDB.
+it valid on DuckDB. `phenotype_view_pushdown.sql` asks whether a per-phenotype secure view prunes
+the canonical table, and whether VARIANT packing and reading match DuckDB (OQ61). It makes its own
+synthetic data in temporary objects, so it needs a scratch schema; it is Snowflake-only and is not
+run on DuckDB.
 
 ## 🚧 Not built
 

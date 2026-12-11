@@ -92,6 +92,12 @@ class Definition:
         return self.dp.get("visibility", "visible")
 
     @property
+    def own_view(self) -> bool:
+        """`present.own_view`: a view of its own in dp_phenotypes even without attributes (stage F2)."""
+        present = self.dp.get("present")
+        return isinstance(present, dict) and present.get("own_view") is True
+
+    @property
     def converge(self) -> dict:
         return self.dp.get("converge") or {}
 

@@ -108,7 +108,7 @@ It needs no GitHub teams, so it works before the teams are connected.
 | `subscription:<subscriber>` | `governance/subscriptions/<subscriber>.yml` |
 | `owner:lds` | `models/definitions/lds/**`, `seeds/value_sets/lds/**`, `status_groups/lds/**` |
 | `approval:<authority>` | `governance/assurance/<authority>/**`: one approving authority's records (R31) |
-| `generated` | `models/canonical/**`, `models/generated/**`, `macros/generated/**`, `tests/generated/**`, `docs/catalogue.md`, `docs/status-groups.md`, `docs/phenotypes/**` (not owned) |
+| `generated` | `models/canonical/**`, `models/generated/**`, `models/phenotypes/**`, `macros/generated/**`, `tests/generated/**`, `docs/catalogue.md`, `docs/status-groups.md`, `docs/phenotypes/**` (not owned) |
 | `platform` | everything else |
 
 Fails when a change touches more than one partner organisation, mixes an organisation's files with platform files, or carries

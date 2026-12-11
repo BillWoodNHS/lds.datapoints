@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- Stage F2: a view per phenotype (R48, R58; docs/design/phenotype-views.md). `dpengine generate`
+  writes a secure view in `dp_phenotypes` (`dp_phenotypes_uat`, names ending `_uat`) for each
+  visible phenotype whose version in that stream declares attributes or sets the new
+  `present.own_view: true`. Each stream decides by the version it builds (R58): production follows
+  the released version, UAT the latest UAT or released one, only that version. The views go through
+  `dp_present` (new `phenotype` argument): entitlement, visibility bound, opt-outs, use filter and key
+  remap as in the per-type views, the phenotype filter inside the view, and each attribute unpacked
+  as a typed column at the end. `present` is presentation, not logic: it is not in the approval hash.
+  Generated views no longer due are removed. Worked example: `dp_clinical_body_weight_uat` for NEL and
+  SEL (`tests/test_phenotype_view_body_weight.sql`, `seeds/expected/expected_body_weight_view.csv`);
+  two synthetic weights for p3, who moves from NEL to SEL, also add p3 to
+  `gstt.diabetes.weight_recorded` (its expected results updated). New Snowflake check
+  `scripts/snowflake-checks/phenotype_view_pushdown.sql` (OQ61), written, not run.
 - Stage F1: declared attributes (R45, R46, R48; docs/design/phenotype-views.md). A phenotype may
   declare extra columns in `meta.dp.attributes` (name, portable type, description, optional permitted
   `values`) and select them after its contract columns; `validate` checks names, types, the column

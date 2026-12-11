@@ -144,6 +144,25 @@ approval, but it changes what is presented.
 | `visible` | Subscribers see it. | Its rows are in the presented views. |
 | `hidden` | A building block only. Allowed for `role: component` only. | Its rows stay in the canonical table (so the convergence can read them) but are left out of every presented view. |
 
+### `present`
+
+How the phenotype is presented. Optional. One setting so far:
+
+- `present.own_view`: give the phenotype a secure view of its own in `dp_phenotypes`
+  (`dp_phenotypes_uat` in the UAT stream), even though it declares no attributes. `true` or
+  `false`, default `false`. A phenotype that declares attributes always gets one. Stage F2
+  ([presentation](../concepts/presentation.md#-a-view-per-phenotype)).
+
+```yaml
+present:
+  own_view: true
+```
+
+Each stream decides by the version it builds (R58): the production view follows the released
+version, the UAT view the latest UAT or released version. A hidden phenotype gets no view. It is
+presentation, not logic: changing it on a released version needs no new version and changes no
+approval hash.
+
 ### `pmi`
 
 Promote a status phenotype into the PMI, the one-row-per-patient summary table (`dp_canonical_pmi_current`). Optional.

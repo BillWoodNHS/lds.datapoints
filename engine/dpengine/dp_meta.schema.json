@@ -334,6 +334,16 @@
         }
       }
     },
+    "present": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How the phenotype is presented. own_view: true gives it a view of its own in dp_phenotypes even without attributes (stage F2).",
+      "properties": {
+        "own_view": {
+          "type": "boolean"
+        }
+      }
+    },
     "name": {
       "type": "string",
       "minLength": 1,

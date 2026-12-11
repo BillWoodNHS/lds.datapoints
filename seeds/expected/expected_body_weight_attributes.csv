@@ -2,3 +2,5 @@ entity_key,original_value,original_unit,std_value,is_converted_from_imperial
 p1,85,kg,85,false
 p4,176,lb,79.83,true
 p5,70,kg,70,false
+p3,64,kg,64,false
+p3,141,lb,63.96,true

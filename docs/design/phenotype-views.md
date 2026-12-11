@@ -1,6 +1,6 @@
 # Phenotype attributes, per-phenotype views and latest data points
 
-**Status: adopted (R45 to R52); F1 built, F2 to F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
+**Status: adopted (R45 to R52, R58); F1 and F2 built, F3 to F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
 request ([build plan](#build-plan-stage-f)). Accounting as periods, which stage F also builds, has
 its own page: [accounting-periods.md](accounting-periods.md). Ideas set aside for later are in
 [future-opportunities.md](../future-opportunities.md).
@@ -170,14 +170,19 @@ other phenotype that sets `present.own_view: true`. Hidden phenotypes get none.
 
 - **Where:** in the `dp_phenotypes` schema (`dp_phenotypes_uat` for the UAT stream), so the
   per-type schema stays short and one schema-level grant covers them.
-- **Name:** the phenotype id with dots as underscores, without a version (`dp_clinical_bmi`). It
-  shows the released version (the UAT version in the UAT schema). Because attributes are only ever
-  added within an id, a release never removes a column.
+- **Name:** the phenotype id with dots as underscores, without a version (`dp_clinical_bmi`, and
+  `dp_clinical_bmi_uat` in the UAT schema, as the per-type views are named).
+- **Which version (R58):** each stream decides by the version it builds. The production view shows
+  the released version and exists only if that version declares attributes or sets `own_view`; the
+  UAT view shows the latest UAT or released version, only that one. So a UAT version with a new
+  attribute gets a UAT view first, and the production view appears, or gains the column, at
+  release. Because attributes are only ever added within an id, a release never removes a column.
 - **Columns:** the presented columns of its type, then each declared attribute as a typed column.
 - **How:** through `dp_present`, with the phenotype filter inside the view's own definition.
   Snowflake disables some optimisations in secure views, so a view stacked on `dp_status` with an
   outer `where data_point_id = ...` might scan the whole status table. A check script confirms the
-  pushdown; it is assumed to hold until then.
+  pushdown (`scripts/snowflake-checks/phenotype_view_pushdown.sql`, OQ61); it is assumed to hold
+  until then.
 
 ```mermaid
 flowchart LR
@@ -285,7 +290,7 @@ results, the reference and concept pages, and a CHANGELOG entry, and passes `mak
 | Step | What | Worked example | Breaking? |
 | --- | --- | --- | --- |
 | **F1** (built) | `meta.dp.attributes`; validation; generated value tests; `attributes` packed in canonical; `dp_attr()`; canonical tables sorted by `data_point_id` | `clinical.body_weight` declares `is_converted_from_imperial` (p4's 176 lb) | Adds a canonical column |
-| **F2** | `dp_phenotypes` views, through `dp_present`; `present.own_view`; Snowflake check script for filter pushdown and VARIANT sub-columns | NEL's `dp_clinical_body_weight`, departure closure included | No |
+| **F2** (built) | `dp_phenotypes` views, through `dp_present`; `present.own_view`; Snowflake check script for filter pushdown and VARIANT sub-columns | NEL's `dp_clinical_body_weight`, departure closure included | No |
 | **F3** | Status attributes through steps and periods, `take: start \| end`; closure rules; `derivation` from the starting assertion (R52) | A status phenotype with a start and an end attribute, and a patient who departs | Resolved `derivation` may change |
 | **F4** | Accounting as periods ([accounting-periods.md](accounting-periods.md)) | `urgent_care.ae_attendances_12m` | **Yes**: accounting contract and authoring |
 | **F5** | `dp_canonical_latest`, `dp_latest`, the PMI from it | p2: in SEL's `dp_latest`, absent from NEL's (departed) | The PMI's shape (empty today) |

@@ -64,7 +64,7 @@ repos:
         entry: sqlfluff lint
         language: system
         files: ^models/.*\.sql$
-        exclude: ^models/(canonical|generated)/
+        exclude: ^models/(canonical|generated|phenotypes)/
         require_serial: true
       # ---- dpengine
       - id: dpengine-generate-check

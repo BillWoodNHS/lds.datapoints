@@ -23,6 +23,16 @@ seeds:
         original_unit: varchar
         std_value: double
         is_converted_from_imperial: boolean
+  - name: expected_body_weight_view
+    config:
+      column_types:
+        subscriber_id: varchar
+        entity_key: varchar
+        measured_at: timestamp
+        original_value: double
+        original_unit: varchar
+        std_value: double
+        is_converted_from_imperial: boolean
   - name: expected_status_resolution
     config:
       column_types:
