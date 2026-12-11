@@ -1,8 +1,9 @@
 version: 2
 
-# Hand-written tests on the generated canonical tables. They enforce two rules for every
-# definition at once: lineage on every row, and no departure_of_entity in canonical data
-# (it is applied only at presentation, per subscriber).
+# Hand-written tests on the generated canonical tables. They enforce rules for every definition at
+# once: lineage on every row, no departure_of_entity in canonical data (it is applied only at
+# presentation, per subscriber), and a derivation on every status period (since stage F3 it comes
+# from the assertion that started the period, R52).
 models:
   - name: dp_canonical_status
     columns: &status
@@ -11,6 +12,8 @@ models:
       - name: entity_key
         data_tests: [not_null]
       - name: lineage_evidence
+        data_tests: [not_null]
+      - name: derivation
         data_tests: [not_null]
       - name: end_reason
         data_tests:

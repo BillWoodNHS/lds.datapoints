@@ -1,6 +1,45 @@
 # Changelog
 
 ## Unreleased
+- Stage F3: attributes on status periods (R47) and a period's derivation from its starting assertion
+  (R52; docs/design/phenotype-views.md section 4). Status phenotypes may declare attributes; each
+  declares `take: start | end` (required, no default; refused on other types; a later version may
+  not change it). `dp_status_periods` joins the assertions back to the steps that applied them,
+  leaving the state machine as it is: `start` attributes and `derivation` from the assertion that
+  opened the period, `end` attributes from the one that closed it (the new value's, or the terminal
+  value's), null when expiry, death or `ended_by` closed it or it is open. **Resolved derivations
+  change:** an assertion-mode period whose starting assertion is `inferred` is now `inferred`, not
+  `observed`; pooled convergences stay `converged` (OQ62). `dp_present` applies the closure rules
+  from the new generated macro `dp_status_attribute_rules()` (`macros/generated/dp_attribute_rules.sql`):
+  in a period the subscriber's departure closed, `end` attributes are null; any date or timestamp
+  attribute later than the departure is null; the per-type view rebuilds the packed `attributes`
+  (new macro `dp_pack_values`), a phenotype's view each typed column. Permitted-values tests and the
+  phenotype page (new Take column) cover status attributes. The approval hash covers `take`.
+  Worked examples, both at `uat`: `renal.ckd_register.gp` v2 (`ckd_stage` and `recorded_on` take
+  start, `resolution_code` takes end; a record with no clinical date is dated by its entry date and
+  inferred) and `renal.ckd_stage.gp` v2 (`ending_code` takes end, through progression, regression,
+  resolution and death). Three synthetic GP records: p1 (stage 4, no clinical date) and p3 (stage
+  3a, entered after leaving NEL, then resolved). New tests `tests/test_status_attributes_ckd_register.sql`,
+  `tests/test_status_attributes_ckd_stage.sql`, `tests/test_phenotype_view_ckd_register.sql`;
+  `expected_status_resolution` and `expected_quality_flags` gain the new records' rows. New open
+  questions OQ62 (pooled derivation) and OQ63 (periods learnt after a departure).
+  Review fixes: `dpengine generate` reports a status attribute without `take` instead of failing
+  with a KeyError; canonical status tables test `derivation` not null (it now comes from a join);
+  the join back to the steps reads applied steps only; a second synthetic patient, p2, whose period
+  ended before they left NEL but whose resolution was entered after, shows the date rule on a period
+  the departure did not close, through a new timestamp attribute `ending_recorded_at` on
+  `renal.ckd_stage.gp` v2 (new test `tests/test_phenotype_view_ckd_stage.sql`, seed
+  `expected_ckd_stage_gp_view`); OQ63 now covers end evidence entered after a departure; the
+  Snowflake check script gains Q3 (rebuilding attributes at departure); `docs/checks.md` lists the
+  `take` rules.
+  Second review: a generated test per assertion-mode version
+  (`tests/generated/test_<model>__one_assertion_per_record.sql`) fails two assertions from one record,
+  date and value that differ in derivation or attributes (the period would take its values by string
+  order); the terminal lookup for `end` attributes skips assertions the steps ignored instead of
+  repeating a platform rule; `expected_status_resolution` gains `definition_version`, so v1 and v2 of
+  the CKD GP components are checked separately; the date rule is described as it is built (any period
+  of a departed patient) in the authoring guide and presentation page; `ended_by` added to the
+  design's `end` row.
 - Stage F2: a view per phenotype (R48, R58; docs/design/phenotype-views.md). `dpengine generate`
   writes a secure view in `dp_phenotypes` (`dp_phenotypes_uat`, names ending `_uat`) for each
   visible phenotype whose version in that stream declares attributes or sets the new

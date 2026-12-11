@@ -3,8 +3,11 @@
 {{ dp_status_periods(
     definition_id='lifestyle.smoking.gp',
     definition_version=1,
-    derivation='observed',
+    derivation='from_start',
     status_group='lifestyle.smoking',
     steps_model='lifestyle_smoking_gp__steps',
     expiry=none,
+    inputs=[{'id': 'lifestyle.smoking.gp', 'model': 'lifestyle_smoking_gp'}],
+    attributes=[],
+    terminal_values=[],
     start_from='earliest') }}

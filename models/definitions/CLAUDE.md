@@ -36,7 +36,8 @@ Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
    change the contract columns. Columns of the phenotype's own go after them, only as declared in
    `meta.dp.attributes` (name, portable type, description, optional `values`), and listed under
    `columns:` in the same order; within an id they are only ever added, at the end (R45, R48;
-   `docs/reference/definition.md#attributes`). Not on status phenotypes until stage F3.
+   `docs/reference/definition.md#attributes`). A status attribute declares `take: start | end`;
+   never on a convergence.
 3. Fill in `meta.dp`: `sources` must equal the `source()` calls; constellations list every `ref()`
    in `inputs`; status points use `mode: assertions` and a `status.group` (with `group_version`)
    from `status_groups/<owner>/<id>/v<N>.yml`; convergence components and `ended_by` entries carry a

@@ -35,7 +35,7 @@ flowchart TD
 | Hidden | `visibility: hidden` | Building-block components are in canonical but never presented. |
 | Opt-out | `governance/subscriptions/<subscriber>.yml` `exclude` | Removes only that phenotype's rows (R40). Phenotypes built from it are unchanged. |
 | Use filter | `platform.yml` `filter_presented_by_use`, `subscribers.uses` | When on, a subscriber that lists uses sees only phenotype versions approved for one of them, at the level the use needs, by an authority whose scope covers it. Off today; `dp_use_filter` is built so its effect can be reviewed. |
-| Departure closure | none: always applied | A status period still open, or ending later than the patient's departure, ends on the departure date with `end_reason` `departure_of_entity` and `departure_closed` true. |
+| Departure closure | none: always applied | A status period still open, or ending later than the patient's departure, ends on the departure date with `end_reason` `departure_of_entity` and `departure_closed` true. Its `end` attributes are null (stage F3, R47; `tests/test_phenotype_view_ckd_register.sql`). In any period, closed by the departure or not, a date or timestamp attribute later than the departure is null (`tests/test_phenotype_view_ckd_stage.sql`). |
 | Key set | `subscribers.key_set` | Subscribers in one key set receive the same pseudonymised keys (R39); one moved to its own set receives its own. |
 
 > [!IMPORTANT]

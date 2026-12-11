@@ -1,6 +1,7 @@
--- Snowflake check for stage F2 (docs/design/phenotype-views.md, OQ61): per-phenotype views.
+-- Snowflake check for stages F2 and F3 (docs/design/phenotype-views.md, OQ61): per-phenotype views
+-- and status attributes at departure.
 --
--- Two questions, answered on synthetic data that the script makes itself. It needs no tables, no
+-- Three questions, answered on synthetic data that the script makes itself. It needs no tables, no
 -- grants beyond creating TEMPORARY objects in the current schema, and no patient data. Every object
 -- it creates is temporary and disappears when the session ends. Run it in a worksheet, statement by
 -- statement, on a scratch schema in a non-production account.
@@ -20,8 +21,15 @@
 --     Expected: the secure view with the filter inside (B) scans about as much as the plain view
 --     (A), a small fraction of the table (about 1 partition in 50); an outer filter on a secure
 --     view of the whole table (C) may scan more.
---   Both hold:   close OQ61.
---   Q1 differs:  change the Snowflake branch of macros/dp_attributes.sql.
+-- Q3. Rebuilding a status row's attributes at departure (stage F3, macros/dp_present.sql and
+--     dp_pack_values in macros/dp_attributes.sql). The per-type view writes
+--     case when ... then object_construct_keep_null(<values read with get()>) else attributes end:
+--     an OBJECT in one branch, the VARIANT column in the other; an `end` attribute and a date later
+--     than the departure become null.
+--     Expected: two rows. Departed: 'start_value', null, null, and the null keys kept (true).
+--     Not departed: 'start_value', 'end_value', 2023-09-15, true.
+--   All three hold: close OQ61.
+--   Q1 or Q3 differs: change the Snowflake branch of macros/dp_attributes.sql.
 --   B scans about as much as C, and far more than A: the filter does not prune inside a secure
 --                view; raise it with the platform team (clustering, or plain views over a secure
 --                base).
@@ -93,3 +101,39 @@ from table(information_schema.query_history_by_session(result_limit => 20))
 where query_text ilike 'select count(*)%from %_view%'
 order by start_time desc
 limit 3;
+
+-- Q3: rebuilding attributes at departure (the shape dp_present writes for the per-type view)
+with canonical as (
+    select
+        column1 as is_departed,
+        object_construct_keep_null(
+            'stage', 'start_value', 'resolution', 'end_value', 'recorded_on', '2023-09-15'::date
+        )::variant as attributes
+    from values (true), (false)
+),
+
+presented as (
+    select
+        is_departed,
+        case
+            when is_departed then object_construct_keep_null(
+                'stage', cast(get(attributes, 'stage') as varchar),
+                'resolution', case when true then null else cast(get(attributes, 'resolution') as varchar) end,
+                'recorded_on', case
+                    when cast(get(attributes, 'recorded_on') as date) > '2023-06-30'::date then null
+                    else cast(get(attributes, 'recorded_on') as date)
+                end
+            )
+            else attributes
+        end as attributes
+    from canonical
+)
+
+select
+    is_departed,
+    cast(get(attributes, 'stage') as varchar) as stage,
+    cast(get(attributes, 'resolution') as varchar) as resolution,
+    cast(get(attributes, 'recorded_on') as date) as recorded_on,
+    array_contains('resolution'::variant, object_keys(attributes)) as is_null_key_kept
+from presented
+order by is_departed desc;

@@ -3,8 +3,11 @@
 {{ dp_status_periods(
     definition_id='demographics.deceased.civil_registration',
     definition_version=1,
-    derivation='observed',
+    derivation='from_start',
     status_group='demographics.deceased',
     steps_model='demographics_deceased_civil_registration__steps',
     expiry=none,
+    inputs=[{'id': 'demographics.deceased.civil_registration', 'model': 'demographics_deceased_civil_registration'}],
+    attributes=[],
+    terminal_values=[],
     start_from='earliest') }}

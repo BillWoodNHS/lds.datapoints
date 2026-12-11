@@ -22,7 +22,14 @@
   `phenotype` (stage F2, generated views in models/phenotypes/): {id, version, attributes: [[name,
   type], ...]}. The view keeps that one phenotype version, filtered inside its own definition (a
   secure view may not push an outer filter down), and gives each attribute as a typed column, after
-  the registry columns, in declared order, in place of the packed `attributes`.
+  the registry columns, in declared order, in place of the packed `attributes`. A status
+  attribute is [name, type, take].
+
+  Status attributes at departure (stage F3, R47; rules from dp_status_attribute_rules(), generated):
+  in a period the subscriber's departure closed, an `end` attribute is null (the assertion that ended
+  the canonical period is after the departure); and any date or timestamp attribute later than the
+  subscriber's closure date is null. In the per-type view the packed `attributes` is rebuilt with
+  those values; in a phenotype's view each typed column is.
 #}
 
 {% macro dp_current_subscriber() %}
@@ -40,12 +47,39 @@
   md5(cast({{ expr }} as varchar) || '|' || {{ key_set_expr }} || '|' || '{{ var("dp_key_salt") }}')
 {% endmacro %}
 
+{#- an attribute as the subscriber sees it: a = [name, type, take], expr its value -#}
+{% macro dp__present_attr(a, expr, departed, closed_here) -%}
+  {%- set v = expr -%}
+  {%- if a[2] == 'end' -%}
+    {%- set v = "case when " ~ closed_here ~ " then null else " ~ v ~ " end" -%}
+  {%- endif -%}
+  {%- if a[1] in ('date', 'timestamp') -%}
+    {%- set v = "case when " ~ departed ~ " and cast(" ~ expr ~ " as date) > e.last_end then null else " ~ v ~ " end" -%}
+  {%- endif -%}
+  {{ v }}
+{%- endmacro %}
+
 {% macro dp_present(type, stream, subscriber=none, apply_optouts=true, use_filter=none, phenotype=none) %}
 {%- set who = subscriber if subscriber is not none else dp_current_subscriber() -%}
 {%- set filtered = 'sub.is_filtered_by_use' if use_filter is none else ('true' if use_filter else 'false') -%}
 {%- set suffix = '' if stream == 'prod' else '_uat' -%}
 {%- set bound = dp_visibility_bound(type) -%}
 {%- set skip = ['entity_key', 'lineage_evidence'] + (['presumed_end', 'end_reason'] if type == 'status' else []) -%}
+{%- set departed = "(e.last_end < " ~ dp_far() ~ ")" -%}
+{%- set closed_here = "(" ~ departed ~ " and (c.presumed_end is null or c.presumed_end > e.last_end))" -%}
+{#- status versions whose attributes change at departure: an `end` attribute, or a date or timestamp -#}
+{%- set rules = [] -%}
+{%- if type == 'status' -%}
+  {%- for r in dp_status_attribute_rules() -%}
+    {%- set ns = namespace(changes=false) -%}
+    {%- for a in r.attributes if a[2] == 'end' or a[1] in ('date', 'timestamp') -%}
+      {%- set ns.changes = true -%}
+    {%- endfor -%}
+    {%- if ns.changes -%}
+      {%- do rules.append(r) -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
 
 with sub as (
   select distinct subscriber_id, commissioner_id, key_set, is_filtered_by_use
@@ -75,7 +109,19 @@ select
   case when e.last_end < {{ dp_far() }} and (c.presumed_end is null or c.presumed_end > e.last_end)
        then true else false end as departure_closed,
   {%- endif %}
-  {%- if phenotype is none %}
+  {%- if phenotype is none and rules %}
+  case
+    {%- for r in rules %}
+    when {{ departed }} and c.data_point_id = '{{ r.id }}' and c.definition_version = {{ r.version }} then
+      {%- set pairs = [] -%}
+      {%- for a in r.attributes -%}
+        {%- do pairs.append([a[0], dp__present_attr(a, dp_attr('c.attributes', a[0], a[1]), departed, closed_here)]) -%}
+      {%- endfor %}
+      {{ dp_pack_values(pairs) }}
+    {%- endfor %}
+    else c.attributes
+  end as attributes,
+  {%- elif phenotype is none %}
   c.attributes,
   {%- endif %}
   c.definition_provenance,
@@ -84,7 +130,11 @@ select
   c.definition_role
   {%- if phenotype is not none %}
   {%- for a in phenotype.attributes %},
+  {%- if type == 'status' %}
+  {{ dp__present_attr(a, dp_attr('c.attributes', a[0], a[1]), departed, closed_here) }} as {{ a[0] }}
+  {%- else %}
   {{ dp_attr('c.attributes', a[0], a[1]) }} as {{ a[0] }}
+  {%- endif %}
   {%- endfor %}
   {%- endif %}
 from {{ ref('dp_canonical_' ~ type ~ suffix) }} c

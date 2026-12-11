@@ -608,6 +608,34 @@ with members as (
     presumed_end,
     end_reason,
     has_quality_flags,
+    {{ dp_pack_attributes(["ckd_stage", "recorded_on", "resolution_code"]) }} as attributes,
+    'london' as definition_provenance,
+    'lds' as definition_owner,
+    'uat' as definition_lifecycle,
+    'component' as definition_role,
+    'visible' as definition_visibility
+  from {{ ref('renal_ckd_register_gp_v2__periods') }}
+
+  union all
+
+  select
+    data_point_key,
+    data_point_id,
+    definition_version,
+    entity_type,
+    entity_key,
+    derivation,
+    confidence,
+    lineage_evidence,
+    lds_first_seen,
+    status_group,
+    status_value,
+    clinically_first_dated,
+    recorded_date,
+    presumed_start,
+    presumed_end,
+    end_reason,
+    has_quality_flags,
     cast(null as {{ dp_attributes_type() }}) as attributes,
     'london' as definition_provenance,
     'lds' as definition_owner,
@@ -699,6 +727,34 @@ with members as (
     'component' as definition_role,
     'visible' as definition_visibility
   from {{ ref('renal_ckd_stage_gp__periods') }}
+
+  union all
+
+  select
+    data_point_key,
+    data_point_id,
+    definition_version,
+    entity_type,
+    entity_key,
+    derivation,
+    confidence,
+    lineage_evidence,
+    lds_first_seen,
+    status_group,
+    status_value,
+    clinically_first_dated,
+    recorded_date,
+    presumed_start,
+    presumed_end,
+    end_reason,
+    has_quality_flags,
+    {{ dp_pack_attributes(["ending_code", "ending_recorded_at"]) }} as attributes,
+    'london' as definition_provenance,
+    'lds' as definition_owner,
+    'uat' as definition_lifecycle,
+    'component' as definition_role,
+    'visible' as definition_visibility
+  from {{ ref('renal_ckd_stage_gp_v2__periods') }}
 
   union all
 

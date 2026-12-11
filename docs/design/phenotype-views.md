@@ -1,6 +1,6 @@
 # Phenotype attributes, per-phenotype views and latest data points
 
-**Status: adopted (R45 to R52, R58); F1 and F2 built, F3 to F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
+**Status: adopted (R45 to R52, R58); F1 to F3 built, F4 and F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
 request ([build plan](#build-plan-stage-f)). Accounting as periods, which stage F also builds, has
 its own page: [accounting-periods.md](accounting-periods.md). Ideas set aside for later are in
 [future-opportunities.md](../future-opportunities.md).
@@ -144,8 +144,8 @@ in either mode:
 
 | `take` | Value from | Shown to a subscriber whose view closes the period at departure |
 | --- | --- | --- |
-| `start` (default) | the assertion that started the period | as is |
-| `end` | the assertion that ended the period. Null if the engine ended it (expiry, death) or it is open | null |
+| `start` | the assertion that started the period | as is |
+| `end` | the assertion that ended the period. Null if the engine ended it (expiry, death, `ended_by`) or it is open | null |
 
 An analyst can also join to the next period for its starting assertion's attributes. `end` covers
 a period with no next period, such as a resolution with nothing after it. A status phenotype that
@@ -159,6 +159,17 @@ can only check dates.
 
 The resolved period's `derivation` follows the same rule: it is that of the assertion that started
 the period (R52, resolving OQ56).
+
+**As built (stage F3).** `take` is required on every status attribute: there is no default, so an
+author decides. `dp_status_periods` joins the assertions back to the steps that applied them,
+without changing the state machine: the opening step's assertion gives `start` attributes and
+`derivation`; the closing step's assertion (progression, regression, contested) or the best-ranked
+terminal assertion on the end date gives `end` attributes. A pooled convergence's periods stay
+`converged` (OQ62). `dp_present` applies the closure rules from the generated
+`dp_status_attribute_rules()`: in the per-type view it rebuilds the packed `attributes` of an
+affected row, in a phenotype's view each typed column. Worked examples: `renal.ckd_register.gp` v2
+(start and end attributes, a departure, an inferred start) and `renal.ckd_stage.gp` v2 (an `end`
+attribute through progression, regression, resolution and death).
 
 A third option, `latest` (the latest confirming assertion, taken on or before each subscriber's
 closure date), is a [future opportunity](../future-opportunities.md).

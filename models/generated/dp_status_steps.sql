@@ -128,6 +128,14 @@ from {{ ref('renal_ckd_register_gp__steps') }}
 union all
 
 select
+  'renal.ckd_register.gp' as data_point_id,
+  2 as definition_version,
+  entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence
+from {{ ref('renal_ckd_register_gp_v2__steps') }}
+
+union all
+
+select
   'renal.ckd_stage' as data_point_id,
   1 as definition_version,
   entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence
@@ -148,6 +156,14 @@ select
   1 as definition_version,
   entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence
 from {{ ref('renal_ckd_stage_gp__steps') }}
+
+union all
+
+select
+  'renal.ckd_stage.gp' as data_point_id,
+  2 as definition_version,
+  entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence
+from {{ ref('renal_ckd_stage_gp_v2__steps') }}
 
 union all
 

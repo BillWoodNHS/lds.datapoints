@@ -255,16 +255,21 @@ def render_page(root: Path, defs: list[Definition], d: Definition, state=None) -
         else:
             lines.append("None: original work of its definition authority.")
         if rec["attributes"]:
+            take = any("take" in a for a in rec["attributes"])  # status: start or end (stage F3)
             lines += [
                 "",
                 "**Attributes** (columns after the type's contract, packed in canonical `attributes`; "
                 "read one with `dp_attr()`)",
                 "",
-                "| Attribute | Type | Meaning | Values |",
-                "| --- | --- | --- | --- |",
+                "| Attribute | Type | Take | Meaning | Values |"
+                if take
+                else "| Attribute | Type | Meaning | Values |",
+                "| --- | --- | --- | --- | --- |" if take else "| --- | --- | --- | --- |",
             ]
             lines += [
-                f"| `{a['name']}` | {a['data_type']} | {_cell(a['description'])} | "
+                f"| `{a['name']}` | {a['data_type']} | "
+                + (f"{a.get('take', '')} | " if take else "")
+                + f"{_cell(a['description'])} | "
                 + (_cell("; ".join(f"`{k}`: {m}" for k, m in a["values"].items())) if a.get("values") else "")
                 + " |"
                 for a in rec["attributes"]

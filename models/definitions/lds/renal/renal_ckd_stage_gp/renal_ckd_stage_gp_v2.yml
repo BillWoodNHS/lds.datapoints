@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: renal_ckd_stage_gp_v2
+    description: "CKD stage, CKD stage recorded in GP records (OLIDS)."
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: renal.ckd_stage.gp
+          type: status
+          provenance: london
+          owner: lds
+          name: "CKD stage (GP records)"
+          purpose: "CKD stage recorded in GP records (OLIDS), as a component of CKD stage."
+          version: 2
+          lifecycle: uat
+          role: component
+          visibility: visible
+          sources: [olids.observation]
+          terminology:
+            - {value_set: renal.ckd_stage_1, version: "1"}
+            - {value_set: renal.ckd_stage_3a, version: "1"}
+            - {value_set: renal.ckd_stage_3b, version: "1"}
+            - {value_set: renal.ckd_stage_4, version: "1"}
+            - {value_set: renal.ckd_stage_5, version: "1"}
+            - {value_set: renal.ckd_resolved, version: "1"}
+          attributes:
+            - name: ending_code
+              data_type: varchar
+              take: end
+              description: "The SNOMED code of the record that ended the stage period: the next stage's, or a resolution's. Null if the engine ended it or it is open."
+            - name: ending_recorded_at
+              data_type: timestamp
+              take: end
+              description: "When the record that ended the stage period was entered in the GP system."
+          status:
+            group: renal.ckd_stage
+            group_version: 1
+            mode: assertions
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: status_group
+        data_type: varchar
+      - name: status_value
+        data_type: varchar
+      - name: clinically_first_dated
+        data_type: date
+      - name: recorded_date
+        data_type: date
+      - name: presumed_start
+        data_type: date
+      - name: presumed_end
+        data_type: date
+      - name: end_reason
+        data_type: varchar
+      - name: has_quality_flags
+        data_type: boolean
+      - name: ending_code
+        data_type: varchar
+      - name: ending_recorded_at
+        data_type: timestamp

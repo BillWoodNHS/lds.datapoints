@@ -19,3 +19,11 @@ lifestyle.smoking.gp,2,p14,2026-08-01,dated_after_load,ignore
 lifestyle.smoking.gp,2,p16,2015-01-01,transition ex_smoker->never_smoked,ignore
 lifestyle.smoking.gp,2,p16,2015-06-01,transition ex_smoker->never_smoked,ignore
 lifestyle.smoking.gp,2,p16,2016-01-01,transition ex_smoker->current_smoker,accept
+renal.ckd_register,1,p1,,no_date,ignore
+renal.ckd_register.gp,1,p1,,no_date,ignore
+renal.ckd_register.gp,2,p25,2024-02-20,after_death,ignore
+renal.ckd_stage,1,p1,,no_date,ignore
+renal.ckd_stage.gp,1,p1,,no_date,ignore
+renal.ckd_stage.gp,2,p1,,no_date,ignore
+renal.ckd_stage.gp,2,p24,2023-03-08,max_regression,ignore
+renal.ckd_stage.gp,2,p25,2024-02-20,after_death,ignore

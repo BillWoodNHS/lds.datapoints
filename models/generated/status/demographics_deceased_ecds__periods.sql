@@ -3,8 +3,11 @@
 {{ dp_status_periods(
     definition_id='demographics.deceased.ecds',
     definition_version=1,
-    derivation='observed',
+    derivation='from_start',
     status_group='demographics.deceased',
     steps_model='demographics_deceased_ecds__steps',
     expiry=none,
+    inputs=[{'id': 'demographics.deceased.ecds', 'model': 'demographics_deceased_ecds'}],
+    attributes=[],
+    terminal_values=[],
     start_from='earliest') }}

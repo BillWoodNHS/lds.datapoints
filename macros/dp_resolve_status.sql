@@ -523,17 +523,116 @@ where platform_rule is not null
 {% endmacro %}
 
 
-{% macro dp_status_periods(definition_id, definition_version, derivation, status_group, steps_model, expiry, start_from) %}
+{#
+  derivation: 'from_start' (an assertion-mode point: each period's derivation is that of the assertion
+  that started it, R52) or a constant ('converged' for a pooled convergence).
+  inputs, attributes, terminal_values: with 'from_start', the point's own model ([{id, model}]), its
+  attributes ([[name, data_type, take]]) and its group's terminal values. A `start` attribute comes
+  from the assertion that started the period; an `end` attribute from the assertion that ended it
+  (the new value's, or the terminal value's), and is null when the engine ended it (expiry, death,
+  ended_by) or the period is open (stage F3, R47). The steps are not changed: the assertions are
+  joined back to the steps that applied them.
+#}
+{% macro dp_status_periods(definition_id, definition_version, derivation, status_group, steps_model, expiry, start_from, inputs=[], attributes=[], terminal_values=[]) %}
 {%- set as_of = "cast('" ~ var('dp_as_of_date') ~ "' as date)" -%}
+{%- set from_start = derivation == 'from_start' -%}
 with steps as (
   select * from {{ ref(steps_model) }}
 ),
 
 opened as (
-  select entity_type, entity_key, opened_no as period_no, eff_value as status_value, ev_date as start_date
+  select entity_type, entity_key, opened_no as period_no, eff_value as status_value, ev_date as start_date,
+    seq as open_seq
   from steps
   where opened_no is not null
 ),
+{%- if from_start %}
+
+-- the assertions, to join back to the steps that applied them (attributes prefixed: they may share
+-- a name with a step column)
+assertions as (
+  {%- for i in inputs %}
+  select
+    cast('{{ i.id }}' as varchar) as source_id,
+    cast({{ loop.index }} as integer) as source_rank,
+    entity_type,
+    entity_key,
+    status_value,
+    presumed_start as asserted_date,
+    recorded_date,
+    lds_first_seen,
+    lineage_evidence,
+    derivation
+    {%- for a in attributes %},
+    {{ a[0] }} as dp__a_{{ a[0] }}
+    {%- endfor %}
+  from {{ ref(i.model) }}
+  {{ 'union all' if not loop.last }}
+  {%- endfor %}
+),
+
+-- each assertion step's assertion: the day's winner (same source, date, value and lineage)
+step_assertion as (
+  select *
+  from (
+    select
+      st.entity_type, st.entity_key, st.seq, a.derivation
+      {%- for a in attributes %}, a.dp__a_{{ a[0] }}{% endfor %},
+      row_number() over (
+        partition by st.entity_type, st.entity_key, st.seq
+        order by coalesce(a.recorded_date, cast('1900-01-01' as date)) desc, a.derivation
+          {%- for a in attributes %}, cast(a.dp__a_{{ a[0] }} as varchar){% endfor %}
+      ) as rn
+    from steps as st
+    inner join assertions as a
+      on a.source_id = st.source_id and a.entity_type = st.entity_type and a.entity_key = st.entity_key
+        and a.asserted_date = st.ev_date and a.status_value = st.raw_value
+        and a.lineage_evidence = st.lineage_evidence
+    where st.seq is not null and st.source_id is not null  -- applied assertions only (not outranked or ignored)
+  ) as x
+  where rn = 1
+),
+
+-- the assertion that ended each period, where one did
+end_assertion as (
+  select st.entity_type, st.entity_key, st.closed_no as period_no
+    {%- for a in attributes %}, sa.dp__a_{{ a[0] }}{% endfor %}
+  from steps as st
+  inner join step_assertion as sa
+    on sa.entity_type = st.entity_type and sa.entity_key = st.entity_key and sa.seq = st.seq
+  where st.closed_no is not null
+    and st.closed_reason in ('progression', 'regression', 'contested_or_countermanded')
+  {%- if terminal_values %}
+  union all
+  -- a terminal value ends the period on its date: the best-ranked terminal assertion of that date
+  select entity_type, entity_key, period_no
+    {%- for a in attributes %}, dp__a_{{ a[0] }}{% endfor %}
+  from (
+    select
+      st.entity_type, st.entity_key, st.closed_no as period_no
+      {%- for a in attributes %}, a.dp__a_{{ a[0] }}{% endfor %},
+      row_number() over (
+        partition by st.entity_type, st.entity_key, st.closed_no
+        order by a.source_rank, coalesce(a.recorded_date, cast('1900-01-01' as date)) desc, a.lineage_evidence
+      ) as rn
+    from steps as st
+    inner join assertions as a
+      on a.entity_type = st.entity_type and a.entity_key = st.entity_key and a.asserted_date = st.closed_end
+        and a.status_value in ({{ dp__in(terminal_values) }})
+    where st.closed_no is not null and st.closed_reason = 'terminating_clinical_event'
+      -- not one the steps ignored (a platform rule: after death, dated after load, ...)
+      and not exists (
+        select 1 from steps as i
+        where i.action = 'ignore' and i.seq is null
+          and i.source_id = a.source_id and i.entity_type = a.entity_type and i.entity_key = a.entity_key
+          and i.ev_date = a.asserted_date and i.raw_value = a.status_value
+          and i.lineage_evidence = a.lineage_evidence
+      )
+  ) as y
+  where rn = 1
+  {%- endif %}
+),
+{%- endif %}
 
 last_state as (
   select *
@@ -590,7 +689,8 @@ periods as (
     o.start_date,
     {%- endif %}
     c.closed_end as end_date,
-    c.closed_reason as end_reason
+    c.closed_reason as end_reason,
+    o.open_seq
   from opened as o
   left join closed as c
     on c.entity_type = o.entity_type and c.entity_key = o.entity_key and c.period_no = o.period_no
@@ -623,7 +723,11 @@ select
   cast({{ definition_version }} as integer) as definition_version,
   p.entity_type,
   p.entity_key,
+  {%- if from_start %}
+  cast(sa.derivation as varchar) as derivation,
+  {%- else %}
   cast('{{ derivation }}' as varchar) as derivation,
+  {%- endif %}
   cast(null as double) as confidence,
   v.lineage_evidence,
   v.lds_first_seen,
@@ -642,7 +746,16 @@ select
         and i.ev_date >= p.start_date and i.ev_date <= coalesce(p.end_date, {{ dp_far() }})
     )
   ) as has_quality_flags
+  {%- for a in attributes %},
+  cast({{ 'sa' if a[2] == 'start' else 'ea' }}.dp__a_{{ a[0] }} as {{ a[1] }}) as {{ a[0] }}
+  {%- endfor %}
 from periods as p
 inner join evidence as v
   on v.entity_type = p.entity_type and v.entity_key = p.entity_key and v.period_no = p.period_no
+{%- if from_start %}
+left join step_assertion as sa
+  on sa.entity_type = p.entity_type and sa.entity_key = p.entity_key and sa.seq = p.open_seq
+left join end_assertion as ea
+  on ea.entity_type = p.entity_type and ea.entity_key = p.entity_key and ea.period_no = p.period_no
+{%- endif %}
 {% endmacro %}
