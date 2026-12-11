@@ -23,6 +23,13 @@ expected as (
   select 'urgent_care_ae_attendances_12m' as model_name, 's' as compute_class, 'LDS_DP_WH_S' as warehouse
   union all
   select 'urgent_care_ae_attendances_12m__periods', 's', 'LDS_DP_WH_S'
+  union all
+  -- v2 (draft, incremental) copies v1's class to its model, event store and periods
+  select 'urgent_care_ae_attendances_12m_v2', 's', 'LDS_DP_WH_S'
+  union all
+  select 'urgent_care_ae_attendances_12m_v2__events', 's', 'LDS_DP_WH_S'
+  union all
+  select 'urgent_care_ae_attendances_12m_v2__periods', 's', 'LDS_DP_WH_S'
 )
 select 'unexpected' as problem, * from (select * from actual except select * from expected) a
 union all

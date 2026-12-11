@@ -7,7 +7,7 @@ call those targets, so the two pipelines run the same commands.
 ```bash
 make setup            # once: .venv, pinned tools (requirements-dev.txt), the pre-commit hook
 . .venv/bin/activate
-make ci               # lint, test, check, build (nel), build-sel: the definition of done
+make ci               # lint, test, check, build (nel), build-sel, build-incremental: the definition of done
 make scope            # one owner per change, with a CHANGELOG entry (BASE=origin/main)
 ```
 
@@ -20,6 +20,7 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate` ([what it checks](#-what-dpengine-validate-checks)) | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds, generated key tests: `data_point_key` with `definition_version` unique in every canonical table, the key alone in production), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
+| | `make build-incremental` | `scripts/check-incremental.sh`: builds the incremental accounting example twice in its own database (`target/incremental.duckdb`, through `DP_DUCKDB_PATH`; the ECDS file through the var `dp_ecds_attendances_csv`), the second time incrementally, and compares its periods with a full build ([accounting at scale](design/accounting-at-scale.md)) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
 | `dependency-review` | | Fails on dependencies with known moderate-or-worse vulnerabilities | |
 | `codeql` (separate workflow) | | Static analysis of the engine and of the workflows | |
@@ -39,7 +40,9 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
   changed within an id; generated dbt tests check one assertion per record, date and value), per-phenotype views (a released id keeps its production view, names unique among models,
   `own_view` not on hidden phenotypes; [reference](reference/definition.md#present)), naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
   follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
-  hand-written convergence SQL, one released version per id.
+  hand-written convergence SQL, one released version per id. An accounting definition declares
+  `meta.dp.accounting`; `accounting.incremental: true` and the hook `{{ dp_since() }}` in its SQL go
+  together, and only on accounting definitions ([accounting at scale](design/accounting-at-scale.md)).
 - **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal
   the `dp_value_set()` calls and respect ownership; value set provenance.
 - **Status groups:** schema, folder, owner, values named by rules, one rule per transition, remaps

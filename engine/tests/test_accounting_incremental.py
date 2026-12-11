@@ -1,0 +1,127 @@
+"""The optional incremental hook for accounting (docs/design/accounting-at-scale.md).
+
+An accounting definition may declare `accounting.incremental: true` and read only the source rows
+loaded since the last build: `where loaded_at > {{ dp_since() }}`. The engine then keeps every event
+in a store it generates (`<model>__events`, incremental) and rebuilds the periods (`__periods`,
+incremental) only for patients with new events, or whose periods change because the as-of date moved.
+The worked example is urgent_care.ae_attendances_12m v2 (draft): the same periods as v1, which is
+built in full (tests/test_accounting_incremental_agrees.sql, scripts/check-incremental.sh).
+"""
+
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+
+from dpengine.generate import render_accounting_events, render_accounting_periods, render_all
+from dpengine.guards import check_sql_text
+from dpengine.registry import ACCOUNTING_DIR, load_definitions
+from dpengine.validate import validate_project
+
+ROOT = Path(__file__).resolve().parents[2]
+AE_DIR = "models/definitions/lds/urgent_care/urgent_care_ae_attendances_12m"
+V1 = f"{AE_DIR}/urgent_care_ae_attendances_12m.yml"
+V2 = f"{AE_DIR}/urgent_care_ae_attendances_12m_v2.yml"
+V2_SQL = f"{AE_DIR}/urgent_care_ae_attendances_12m_v2.sql"
+WEIGHT_SQL = "models/definitions/lds/clinical/clinical_body_weight/clinical_body_weight.sql"
+
+
+@pytest.fixture()
+def project(tmp_path):
+    dst = tmp_path / "p"
+    shutil.copytree(
+        ROOT,
+        dst,
+        ignore=shutil.ignore_patterns(
+            "target", "dbt_packages", ".git", "logs", "*.egg-info", "__pycache__", ".venv"
+        ),
+    )
+    return dst
+
+
+def _edit_dp(project: Path, rel: str, change) -> None:
+    path = project / rel
+    doc = yaml.safe_load(path.read_text())
+    change(doc["models"][0]["config"]["meta"]["dp"])
+    path.write_text(yaml.safe_dump(doc, sort_keys=False))
+
+
+def _v(root: Path, version: int):
+    defs, errors = load_definitions(root)
+    assert errors == []
+    return next(d for d in defs if d.id == "urgent_care.ae_attendances_12m" and d.version == version)
+
+
+# --------------------------------------------------------------------------- the worked example
+def test_the_worked_example_is_an_incremental_draft_of_the_same_measure():
+    v1, v2 = _v(ROOT, 1), _v(ROOT, 2)
+    assert v2.lifecycle == "draft"
+    assert v2.incremental and not v1.incremental
+    assert v2.accounting | {"incremental": False} == v1.accounting | {"incremental": False}
+    assert "{{ dp_since() }}" in (ROOT / V2_SQL).read_text()
+    assert validate_project(ROOT) == []
+
+
+def test_the_hook_passes_the_guards():
+    assert check_sql_text("x.sql", (ROOT / V2_SQL).read_text()) == []
+
+
+# --------------------------------------------------------------------------- validation
+def test_incremental_needs_the_hook(project):
+    sql = project / V2_SQL
+    sql.write_text(sql.read_text().replace("where loaded_at > {{ dp_since() }}", ""))
+    assert any("dp_since()" in e and "incremental" in e for e in validate_project(project))
+
+
+def test_the_hook_needs_incremental(project):
+    _edit_dp(project, V2, lambda dp: dp["accounting"].pop("incremental"))
+    assert any("dp_since()" in e and "incremental" in e for e in validate_project(project))
+
+
+def test_the_hook_is_only_for_accounting(project):
+    sql = project / WEIGHT_SQL
+    text = sql.read_text().rstrip()
+    sql.write_text(text + "\n  and loaded_at > {{ dp_since() }}\n")
+    assert any("dp_since()" in e and "accounting" in e for e in validate_project(project))
+
+
+def test_incremental_must_be_a_boolean(project):
+    _edit_dp(project, V2, lambda dp: dp["accounting"].update(incremental="yes"))
+    assert any("incremental" in e for e in validate_project(project))
+
+
+# --------------------------------------------------------------------------- what is generated
+def test_an_incremental_definition_gets_an_event_store():
+    v2 = _v(ROOT, 2)
+    assert v2.events_store_model == "urgent_care_ae_attendances_12m_v2__events"
+    sql = render_accounting_events(v2)
+    assert "materialized='incremental'" in sql
+    assert "unique_key='data_point_key'" in sql
+    assert "ref('urgent_care_ae_attendances_12m_v2')" in sql
+
+
+def test_its_periods_are_rebuilt_per_patient():
+    sql = render_accounting_periods(_v(ROOT, 2))
+    assert "dp_accounting_periods_incremental(" in sql
+    assert "materialized='incremental'" in sql
+    assert "unique_key=['entity_type', 'entity_key']" in sql
+    assert "incremental_strategy='delete+insert'" in sql
+    assert "store_model='urgent_care_ae_attendances_12m_v2__events'" in sql
+    # its ref() to the new events is inside is_incremental(): dbt needs the hint
+    assert "-- depends_on: {{ ref('urgent_care_ae_attendances_12m_v2') }}" in sql
+
+
+def test_a_definition_without_the_hook_is_built_in_full():
+    v1 = _v(ROOT, 1)
+    assert v1.events_store_model is None
+    sql = render_accounting_periods(v1)
+    assert "incremental" not in sql
+    assert "dp_accounting_periods(" in sql
+
+
+def test_generate_writes_the_store_and_the_periods():
+    out = render_all(ROOT)
+    assert ROOT / ACCOUNTING_DIR / "urgent_care_ae_attendances_12m_v2__events.sql" in out
+    assert ROOT / ACCOUNTING_DIR / "urgent_care_ae_attendances_12m_v2__periods.sql" in out
+    assert ROOT / ACCOUNTING_DIR / "urgent_care_ae_attendances_12m__events.sql" not in out

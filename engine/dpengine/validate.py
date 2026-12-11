@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
 
@@ -36,6 +37,9 @@ from .value_sets import load_value_sets
 
 _SCHEMA = json.loads(Path(__file__).with_name("dp_meta.schema.json").read_text())
 _VALIDATOR = Draft202012Validator(_SCHEMA)
+
+# the incremental hook in a definition's SQL
+_DP_SINCE_RE = re.compile(r"\{\{-?\s*dp_since\(\s*\)\s*-?\}\}")
 
 
 def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]:
@@ -156,6 +160,16 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
         )
     if d.type != "accounting" and "accounting" in d.dp:
         errs.append(f"{where}: meta.dp.accounting is only for accounting phenotypes")
+    # The incremental hook (docs/design/accounting-at-scale.md): declared and used together
+    uses_since = d.sql_path.exists() and _DP_SINCE_RE.search(d.sql_path.read_text()) is not None
+    if uses_since and d.type != "accounting":
+        errs.append(f"{where}: dp_since() is only for accounting phenotypes (accounting.incremental: true)")
+    elif uses_since and d.accounting.get("incremental") is not True:
+        errs.append(f"{where}: the SQL reads dp_since(): declare accounting.incremental: true")
+    elif d.accounting.get("incremental") is True and not uses_since:
+        errs.append(
+            f"{where}: accounting.incremental: true needs the hook in the SQL: where loaded_at > {{{{ dp_since() }}}}"
+        )
     if d.own_view and d.visibility != "visible":
         errs.append(
             f"{where}: present.own_view has no effect on a hidden phenotype, which is never presented"

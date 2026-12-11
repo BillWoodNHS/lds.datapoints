@@ -231,7 +231,17 @@ group by patient_id, cast(appointment_date as date)
 with `accounting: {measure: gp_appointments_7d, window: {length: 7, unit: day}, tally: sum,
 tally_unit: appointments}`. Roll up by day only when the window is in days or longer; for a window in
 minutes or hours, keep the time. `tests/test_accounting_daily_rollup.sql` checks that the roll-up gives
-the worked example's periods. (`olids.appointment` here is illustrative, not a declared source.) Reference:
+the worked example's periods. (`olids.appointment` here is illustrative, not a declared source.)
+
+### Very large sources: read only what is new
+
+Add `incremental: true` to the `accounting` block and filter on the source's load column:
+`where loaded_at > {{ dp_since() }}`. Each build then reads only the rows loaded since the last
+one, and the engine rebuilds only the patients they touch. Use it when a full rebuild is too slow,
+with the roll-up above if the source is also high-volume. The worked example is
+`urgent_care.ae_attendances_12m` v2; the rules and assumptions are in
+[accounting at scale](design/accounting-at-scale.md). To give a definition more compute, set
+[`compute`](reference/definition.md#compute) (`xs` to `2xl`): the smallest class that builds in time. Reference:
 [settings](reference/definition.md#-accounting-settings-type-accounting),
 [columns](reference/columns.md#-accounting).
 

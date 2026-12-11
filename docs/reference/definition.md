@@ -398,6 +398,21 @@ How events make the answer. Required.
 
 The unit of the answer (`attendances`, `bed_days`). Written to `tally_unit`. Required.
 
+### `accounting.incremental`
+
+Whether the definition reads only the source rows loaded since the last build. Optional; default
+`false`. With `true`, the SQL must filter on the source's load column with the hook, and only then:
+
+```sql
+where loaded_at > {{ dp_since() }}
+```
+
+The engine keeps every event in `<model>__events` and rebuilds the periods only for the patients
+that new rows, or the move of the as-of date, touch. A row deleted or changed in place in the source
+needs a full refresh, of the definition and its generated models together. See
+[accounting at scale](../design/accounting-at-scale.md#3-the-incremental-hook-optional-per-definition).
+Part of the approved content, like the SQL that uses it: adopt it in a new version.
+
 ## 🔀 Convergence settings (`type: convergence`)
 
 ### `converges`

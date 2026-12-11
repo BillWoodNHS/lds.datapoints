@@ -5,7 +5,7 @@ BASE ?= origin/main
 DBT := dbt --no-send-anonymous-usage-stats
 COV := --cov=dpengine --cov-config=engine/pyproject.toml
 
-.PHONY: help setup install hooks lint test generate check build build-sel scope ci clean
+.PHONY: help setup install hooks lint test generate check build build-sel build-incremental scope ci clean
 
 help:            ## list targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -40,10 +40,13 @@ build:           ## build and test on DuckDB as nel, then compare declared sourc
 build-sel:       ## build and test on DuckDB as sel
 	$(DBT) build --profiles-dir . --target dev --vars '{dp_subscriber: sel}'
 
+build-incremental: ## build the incremental accounting example twice and compare with a full build
+	scripts/check-incremental.sh
+
 scope:           ## one owner per change, with a CHANGELOG entry (BASE=origin/main)
 	dpengine scope --base $(BASE) --require-changelog
 
-ci: lint test check build build-sel  ## everything CI runs except scope
+ci: lint test check build build-sel build-incremental  ## everything CI runs except scope
 
 clean:           ## remove build output
 	rm -rf target logs dbt_packages

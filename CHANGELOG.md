@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- Accounting at scale, step 3: the optional incremental hook. An accounting definition may declare
+  `accounting.incremental: true` and read only rows loaded since its last build,
+  `where loaded_at > {{ dp_since() }}` (new `macros/dp_accounting_incremental.sql`; the flag and the
+  hook are validated together, accounting only). dpengine generates `<model>__events` (incremental
+  store of every event) and makes `<model>__periods` incremental: the periods are rebuilt only for
+  patients with new or late rows, or whose window changes between the last build's as-of instant and
+  this one's. Worked example `urgent_care.ae_attendances_12m` v2 (draft) and a late attendance (p5,
+  dated 2025-12-20, loaded 2026-11-01; the expected seeds gain its periods). New `make
+  build-incremental` (in `make ci` and the PR workflow): `scripts/check-incremental.sh` builds v2 twice
+  and `tests/test_accounting_incremental_agrees.sql` compares it with v1 built in full. The DuckDB path
+  reads `DP_DUCKDB_PATH` and the ECDS file the var `dp_ecds_attendances_csv` (dev only). Design note
+  `docs/design/accounting-at-scale.md`; OQ67 (the hook's assumptions); known gap 24.
 - Accounting at scale, step 2: warehouse size classes. A definition may declare `meta.dp.compute`
   (`xs`, `s`, `m`, `l`, `xl`, `2xl`); the models dpengine generates from it carry `meta.dp_compute`.
   New `macros/dp_compute.sql`: the platform's pre-hook on the definitions and generated folders

@@ -177,6 +177,16 @@ class Definition:
         return self.dp.get("compute")
 
     @property
+    def incremental(self) -> bool:
+        """An accounting phenotype that reads only rows loaded since the last build (dp_since())."""
+        return self.type == "accounting" and self.accounting.get("incremental") is True
+
+    @property
+    def events_store_model(self) -> str | None:
+        """The engine's store of every event of an incremental accounting phenotype."""
+        return self.name + "__events" if self.incremental else None
+
+    @property
     def accounting(self) -> dict:
         """An accounting phenotype's measure, window and tally (stage F4)."""
         return self.dp.get("accounting") or {}

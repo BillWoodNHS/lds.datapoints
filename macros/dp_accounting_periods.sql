@@ -19,7 +19,8 @@
   (OQ64). No work is done per day or per minute: a patient has at most about two rows per event.
 
   Called from SQL that dpengine GENERATES (models/generated/accounting/). Do not call it by hand.
-  `events_sql` (a select of the events contract) replaces `events_model`: for tests only.
+  `events_sql` (a select of the events contract) replaces `events_model`: for the incremental build
+  (dp_accounting_periods_incremental) and tests.
 #}
 
 {% macro dp_accounting_periods(definition_id, definition_version, events_model, measure, window_length, window_unit, tally, tally_unit, events_sql=none) %}

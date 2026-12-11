@@ -18,7 +18,7 @@ sources:
   - name: ecds
     tables:
       - name: attendances
-        meta: {external_location: "data/synthetic/ecds/attendances.csv"}
+        meta: {external_location: "{{ var('dp_ecds_attendances_csv', 'data/synthetic/ecds/attendances.csv') }}"}  # var: scripts/check-incremental.sh
   - name: pds
     tables:
       - name: patient_practice_history

@@ -21,7 +21,7 @@ apply entitlement, departure closure and key remap per subscriber.
 
 ```bash
 make setup && . .venv/bin/activate   # pinned tools from requirements-dev.txt, pre-commit hook
-make ci                              # lint, test, check, build (nel), build-sel
+make ci                              # lint, test, check, build (nel), build-sel, build-incremental
 make scope                           # one owner per change, CHANGELOG entry
 ```
 

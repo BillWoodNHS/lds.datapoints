@@ -223,6 +223,10 @@
         "tally_unit": {
           "type": "string",
           "minLength": 1
+        },
+        "incremental": {
+          "type": "boolean",
+          "description": "Read only the source rows loaded since the last build (where loaded_at > {{ dp_since() }}): the engine keeps the events in <model>__events and rebuilds the periods of the patients they touch. Default false."
         }
       }
     },

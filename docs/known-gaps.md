@@ -89,6 +89,10 @@ As built in v0 ([concepts/status-resolution.md](concepts/status-resolution.md), 
     hooks run in the model's session, that the build's role may use each warehouse, and that a failed
     model does not leave the session on the large warehouse for the next model on that thread (the
     post-hook does not run after a failure). Tests on DuckDB check only that classes resolve.
+24. The incremental hook for accounting (`dp_since()`, design/accounting-at-scale.md) is checked on
+    DuckDB only (`make build-incremental`). On Snowflake, check `delete+insert` on a composite key,
+    `adapter.get_relation` for the store, and that the source filter prunes micro-partitions. A row
+    deleted or changed in place in the source stays in the store until a full refresh (OQ67).
 
 ## 🧊 Frozen versions and approvals
 

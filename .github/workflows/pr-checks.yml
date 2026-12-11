@@ -41,6 +41,7 @@ jobs:
       - run: make check
       - run: make build
       - run: make build-sel
+      - run: make build-incremental
 
   scope:
     # One owner per pull request, with a CHANGELOG entry. Skipped (reported as passing) in the merge queue.
