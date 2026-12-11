@@ -135,8 +135,17 @@ def test_the_snowflake_check_puts_secure_before_temporary():
     # Snowflake: CREATE [SECURE] [TEMPORARY] VIEW
     script = (ROOT / "scripts/snowflake-checks/phenotype_view_pushdown.sql").read_text().lower()
     views = [x.strip() for x in script.splitlines() if x.strip().startswith("create") and " view " in x]
-    assert len(views) == 2
-    assert all(x.startswith("create secure temporary view ") for x in views)
+    secure = [x for x in views if x.startswith("create secure temporary view ")]
+    plain = [x for x in views if x.startswith("create temporary view ")]
+    assert len(secure) == 2 and len(plain) == 1 and len(views) == 3
+
+
+def test_the_snowflake_check_does_not_rely_on_secure_view_internals():
+    # a secure view's scan details may be hidden: a plain view is the baseline, and bytes scanned
+    # come from query history
+    script = (ROOT / "scripts/snowflake-checks/phenotype_view_pushdown.sql").read_text().lower()
+    assert "query_history" in script and "bytes_scanned" in script
+    assert "if the pruning numbers are hidden" in script
 
 
 def _copy_homeless(project: Path, id_: str, folder: str, **settings) -> None:
@@ -217,6 +226,27 @@ def test_generate_will_not_overwrite_a_hand_written_view(project):
     with pytest.raises(ValueError, match="not generated"):
         write_all(project)
     assert view.read_text() == "select 1\n"
+
+
+def test_generate_will_not_remove_a_released_ids_production_view(project):
+    # the normal workflow (edit, make generate, commit) must not get round the validate rule
+    view = project / "models/phenotypes/prod/dp_lifestyle_smoking_gp.sql"
+    _set_dp(project, SMOKING_GP, present={"own_view": True})
+    write_all(project)
+    _set_dp(project, SMOKING_GP, present={"own_view": False})
+    with pytest.raises(ValueError, match="would remove the production view 'dp_lifestyle_smoking_gp'"):
+        write_all(project)
+    assert view.exists()
+    _set_dp(project, SMOKING_GP, lifecycle="retired")  # retiring the id removes the view with it
+    write_all(project)
+    assert not view.exists()
+
+
+def test_a_binary_file_under_phenotypes_is_reported_not_a_crash(project):
+    junk = project / "models/phenotypes/.DS_Store"
+    junk.parent.mkdir(parents=True, exist_ok=True)
+    junk.write_bytes(b"\x00\x00\x00\x01Bud1\xff\xfe")
+    assert "models/phenotypes/.DS_Store is not generated" in _errs(project)
 
 
 def _errs(project: Path) -> str:

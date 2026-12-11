@@ -167,12 +167,13 @@ approval hash.
 
 - a released id keeps its committed production view: a change that would remove it (switching
   `own_view` off, releasing a version without a view, hiding it) is refused while a version of the
-  id is released. Versions built nowhere (drafts) do not count; retiring the id removes the view;
+  id is released, by `generate` (which will not delete the file) as well as `validate`. Versions built nowhere (drafts) do not count; retiring the id removes the view;
 - `own_view` is not set on a hidden phenotype, where it would have no effect;
 - the names of the views generate will write (`dp_<id>` in production, `dp_<id>_uat` in UAT) are
   unique and clash with no other model (`a.b_c` and `a_b.c`, or `x.y`'s UAT view and `x.y_uat`'s
   production view, are refused);
-- `models/phenotypes/` holds only the views dpengine writes: any other file there is reported, and
+- `models/phenotypes/` holds only the views dpengine writes: any other file there (of any kind) is
+  reported, and
   `generate` neither removes nor overwrites it.
 
 ### `pmi`

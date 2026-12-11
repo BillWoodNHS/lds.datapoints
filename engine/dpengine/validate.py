@@ -12,10 +12,8 @@ from . import assurance, contracts, guards, record
 from .generate import (
     PHENOTYPES_DIR,
     hand_written_view_files,
-    is_generated,
-    phenotype_view_files,
     planned_views,
-    view_id,
+    removed_production_views,
 )
 from .organisations import check_subscribers, load_organisations
 from .registry import (
@@ -383,15 +381,7 @@ def _check_views(root: Path, defs: list[Definition]) -> list[str]:
     for name, id_ in sorted(seen.items()):
         if name in others:
             errs.append(f"view '{name}' of {id_} clashes with another model; rename the id")
-    prod = {name for stream, name, _ in planned if stream == "prod"}
-    released = {d.id: d.version for d in defs if d.is_released}
-    for p in phenotype_view_files(root):
-        id_ = view_id(p) if is_generated(p) else None
-        if p.parent.name == "prod" and p.stem not in prod and id_ in released:
-            errs.append(
-                f"{id_} would remove the production view '{p.stem}' while v{released[id_]} is released: "
-                "keep present.own_view: true (or its attributes) and visibility: visible, or retire the id"
-            )
+    errs += removed_production_views(root, defs)
     for p in hand_written_view_files(root):
         errs.append(
             f"{p.relative_to(root)} is not generated: models/phenotypes holds only the views dpengine writes"

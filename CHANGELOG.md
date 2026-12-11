@@ -27,6 +27,12 @@
   not count, retiring the id is allowed); any hand-written file under `models/phenotypes/` is
   reported and `generate` will not overwrite it; the worked-example test drops a check that could
   not fail.
+  Third review: `generate` itself refuses to delete a released id's production view, so running it
+  before `validate` no longer gets round the rule; the Snowflake check compares the secure view with
+  a plain view over the same table, reads bytes and partitions scanned from the session's query
+  history, and says what to do if Snowflake hides them; a binary file under `models/phenotypes/` is
+  reported rather than crashing; `models/definitions/CLAUDE.md` covers `attributes` and
+  `present.own_view`.
 - Stage F1: declared attributes (R45, R46, R48; docs/design/phenotype-views.md). A phenotype may
   declare extra columns in `meta.dp.attributes` (name, portable type, description, optional permitted
   `values`) and select them after its contract columns; `validate` checks names, types, the column

@@ -14,15 +14,21 @@
 -- Q2. Filter pushdown through a secure view (macros/dp_present.sql). A per-phenotype view filters on
 --     data_point_id INSIDE its own definition, over a canonical table written sorted by
 --     data_point_id. Snowflake disables some optimisations in secure views; this checks that the
---     filter still prunes micro-partitions.
---     Expected: in the operator statistics of the query on phenotype_view, the TableScan's
---     partitions scanned is a small fraction of partitions total (about 1 in 50 here). Compare with
---     the second query, an outer filter on a secure view of the whole table: if that one scans every
---     partition, keep the filter inside each view, as dp_present does.
+--     filter still prunes micro-partitions. Snowflake may also hide a secure view's scan details, so
+--     the script does not rely on them: the same filter through a PLAIN view is the baseline, and
+--     bytes and partitions scanned come from this session's query history (result cache off).
+--     Expected: the secure view with the filter inside (B) scans about as much as the plain view
+--     (A), a small fraction of the table (about 1 partition in 50); an outer filter on a secure
+--     view of the whole table (C) may scan more.
 --   Both hold:   close OQ61.
 --   Q1 differs:  change the Snowflake branch of macros/dp_attributes.sql.
---   Q2 scans everything even with the filter inside: raise it with the platform team (clustering,
---                or non-secure views over a secure base).
+--   B scans about as much as C, and far more than A: the filter does not prune inside a secure
+--                view; raise it with the platform team (clustering, or plain views over a secure
+--                base).
+--   If the pruning numbers are hidden (null) for B and C: compare bytes_scanned; if that is hidden
+--                too, compare total_elapsed_time with A, and ask the platform team to read the same
+--                three queries in SNOWFLAKE.ACCOUNT_USAGE.QUERY_HISTORY, which keeps those columns
+--                for the account. Do not close OQ61 on elapsed time alone.
 
 -- Q1: packing and reading
 with packed as (
@@ -58,27 +64,32 @@ select
 from table(generator(rowcount => 10000000))
 order by data_point_id;
 
+-- A: the baseline, a plain (not secure) view with the filter inside
+create temporary view plain_view as
+select entity_key, cast(get(attributes, 'is_flag') as boolean) as is_flag
+from canonical_check
+where data_point_id = 'phenotype_07' and definition_version = 1;
+
+-- B: what dp_present writes, a secure view with the filter inside
 create secure temporary view phenotype_view as
 select entity_key, cast(get(attributes, 'is_flag') as boolean) as is_flag
 from canonical_check
 where data_point_id = 'phenotype_07' and definition_version = 1;
 
+-- C: for comparison, a secure view of the whole table, filtered from outside
 create secure temporary view type_view as
 select data_point_id, entity_key, attributes
 from canonical_check;
 
--- the filter inside the view (what dp_present does)
-select count(*), count_if(is_flag) from phenotype_view;
+alter session set use_cached_result = false;
 
-select operator_type, operator_statistics:pruning:partitions_scanned::int as scanned,
-       operator_statistics:pruning:partitions_total::int as total
-from table(get_query_operator_stats(last_query_id()))
-where operator_type = 'TableScan';
+select count(*), count_if(is_flag) from plain_view;                         -- A
+select count(*), count_if(is_flag) from phenotype_view;                     -- B
+select count(*) from type_view where data_point_id = 'phenotype_07';        -- C
 
--- for comparison: an outer filter on a secure view of the whole table
-select count(*) from type_view where data_point_id = 'phenotype_07';
-
-select operator_type, operator_statistics:pruning:partitions_scanned::int as scanned,
-       operator_statistics:pruning:partitions_total::int as total
-from table(get_query_operator_stats(last_query_id()))
-where operator_type = 'TableScan';
+-- what each scanned (the three queries above, newest first)
+select query_text, bytes_scanned, partitions_scanned, partitions_total, total_elapsed_time
+from table(information_schema.query_history_by_session(result_limit => 20))
+where query_text ilike 'select count(*)%from %_view%'
+order by start_time desc
+limit 3;

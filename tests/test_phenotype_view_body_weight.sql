@@ -1,7 +1,8 @@
 -- Stage F2 worked example (docs/design/phenotype-views.md, R48, R58): the subscriber's own view of
 -- clinical.body_weight in dp_phenotypes_uat. Only v2 (the UAT version) is in it (the view pins it;
--- engine/tests/test_phenotype_views.py checks which), so no row appears twice; is_converted_from_imperial is a typed column. p3 left NEL on 2023-06-30 for SEL: NEL sees
--- the weight from before the move only, SEL sees both. Keys are remapped per subscriber.
+-- engine/tests/test_phenotype_views.py checks which), so no row appears twice.
+-- is_converted_from_imperial is a typed column. p3 left NEL on 2023-06-30 for SEL: NEL sees the
+-- weight from before the move only, SEL sees both. Keys are remapped per subscriber.
 {% set cols = "entity_key, measured_at, original_value, original_unit, std_value, is_converted_from_imperial" %}
 with actual as (
   select entity_key, measured_at, original_value, original_unit, round(std_value, 2) as std_value,

@@ -33,12 +33,18 @@ Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
 1. Scaffold: `dpengine new-definition --type <t> --owner <icb> --id <icb>.<domain>.<name>` (add
    `--provenance national` for a national rule).
 2. Write the SQL to the type's contract: the scaffolded YAML lists the columns in order. Do not
-   change the column list.
+   change the contract columns. Columns of the phenotype's own go after them, only as declared in
+   `meta.dp.attributes` (name, portable type, description, optional `values`), and listed under
+   `columns:` in the same order; within an id they are only ever added, at the end (R45, R48;
+   `docs/reference/definition.md#attributes`). Not on status phenotypes until stage F3.
 3. Fill in `meta.dp`: `sources` must equal the `source()` calls; constellations list every `ref()`
    in `inputs`; status points use `mode: assertions` and a `status.group` (with `group_version`)
    from `status_groups/<owner>/<id>/v<N>.yml`; convergence components and `ended_by` entries carry a
    `version`
    (one row per evidencing record; the engine builds the periods: `docs/authoring-guide.md`).
+   A phenotype with attributes gets a view of its own in `dp_phenotypes`; `present: {own_view: true}`
+   gives one to a phenotype without. Once a released id has that view, keep it (`generate` and
+   `validate` refuse to remove it; `docs/reference/definition.md#present`).
 4. `make generate`, then `make check` and `make build`, and `make lint` (`sqlfluff fix <file>`
    fixes most layout findings).
 5. New phenotypes start at `lifecycle: draft` (built only locally and in PR checks), then `uat`,
