@@ -318,6 +318,29 @@ def render_key_tests() -> dict[str, str]:
     return out
 
 
+def render_assertion_tests(defs: list[Definition]) -> dict[str, str]:
+    """tests/generated/test_<model>__one_assertion_per_record.sql for each assertion-mode status
+    version: a period takes its derivation and start attributes from one assertion (stage F3), so one
+    record (lineage) may give only one assertion per date and value. Two that differ, say a code in
+    two value sets mapped to one value, would be settled by string order: the test fails them."""
+    out: dict[str, str] = {}
+    for d in sorted(defs, key=lambda d: (d.id, d.version)):
+        if not d.is_assertions:
+            continue
+        keys = "entity_type, entity_key, presumed_start, status_value, lineage_evidence"
+        varying = ", ".join(["derivation"] + [a["name"] for a in d.attributes])
+        out[f"test_{d.name}__one_assertion_per_record.sql"] = (
+            HEADER_SQL
+            + f"-- {d.id} v{d.version}: one record gives one assertion per date and value; rows that\n"
+            + "-- differ only in derivation or attributes would leave the period's values to string order.\n"
+            + f"select {keys}, count(*) as n\n"
+            + f"from (select distinct {keys}, {varying} from {{{{ ref('{d.name}') }}}}) as x\n"
+            + f"group by {keys}\n"
+            + "having count(*) > 1\n"
+        )
+    return out
+
+
 def render_attribute_tests(defs: list[Definition]) -> dict[str, str]:
     """tests/generated/test_<model>__attribute_values.sql for each phenotype version with an attribute
     that lists its permitted `values`: rows holding any other value fail."""
@@ -834,7 +857,11 @@ def render_all(root: Path) -> dict[Path, str]:
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
     for rel, text in render_phenotype_views(defs).items():
         out[root / rel] = text
-    for name, text in {**render_key_tests(), **render_attribute_tests(defs)}.items():
+    for name, text in {
+        **render_key_tests(),
+        **render_attribute_tests(defs),
+        **render_assertion_tests(defs),
+    }.items():
         out[root / TESTS_GENERATED_DIR / name] = text
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
     out[root / "docs/status-groups.md"] = render_group_doc(groups)
@@ -853,12 +880,13 @@ def render_all(root: Path) -> dict[Path, str]:
 
 def _stale_pages(root: Path, out: dict[Path, str]) -> list[Path]:
     """Generated files nothing produces any more: catalogue pages of phenotypes that no longer exist,
-    permitted-values tests of attributes that no longer list values, and phenotype views no longer
-    due (stage F2)."""
+    permitted-values tests of attributes that no longer list values, one-assertion-per-record tests
+    of definitions no longer in assertion mode, and phenotype views no longer due (stage F2)."""
     stale = []
     for base, pattern in (
         (root / record.PAGES_DIR, "*.md"),
         (root / TESTS_GENERATED_DIR, "*__attribute_values.sql"),
+        (root / TESTS_GENERATED_DIR, "*__one_assertion_per_record.sql"),
     ):
         if base.exists():
             stale += [p for p in base.glob(pattern) if p not in out]

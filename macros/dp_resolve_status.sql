@@ -619,8 +619,15 @@ end_assertion as (
     inner join assertions as a
       on a.entity_type = st.entity_type and a.entity_key = st.entity_key and a.asserted_date = st.closed_end
         and a.status_value in ({{ dp__in(terminal_values) }})
-        and a.asserted_date <= cast(a.lds_first_seen as date)
     where st.closed_no is not null and st.closed_reason = 'terminating_clinical_event'
+      -- not one the steps ignored (a platform rule: after death, dated after load, ...)
+      and not exists (
+        select 1 from steps as i
+        where i.action = 'ignore' and i.seq is null
+          and i.source_id = a.source_id and i.entity_type = a.entity_type and i.entity_key = a.entity_key
+          and i.ev_date = a.asserted_date and i.raw_value = a.status_value
+          and i.lineage_evidence = a.lineage_evidence
+      )
   ) as y
   where rn = 1
   {%- endif %}

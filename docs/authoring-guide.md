@@ -57,9 +57,12 @@ A phenotype without attributes can have its own view too: set `present.own_view:
 
 A status phenotype's attribute also declares `take`: `start` takes it from the assertion that
 started the period, `end` from the assertion that ended it (the next value's, or a terminal value's;
-null when the engine ended the period or it is open). A subscriber whose view closes the period at
-departure sees `end` attributes as null, and any date later than the departure as null, so describe
-the period's own evidence only ([reference](reference/definition.md#attributes)). Within an id you may only add
+null when the engine ended the period or it is open). A subscriber sees `end` attributes as null
+in a period its departure closed, and any date or timestamp attribute later than the patient's
+departure as null in every period, so describe the period's own evidence only
+([reference](reference/definition.md#attributes)). One record gives one assertion per date and
+value: a generated test (`tests/generated/test_<model>__one_assertion_per_record.sql`) fails two
+that differ in derivation or attributes, say a code listed in two value sets mapped to one value. Within an id you may only add
 attributes: a new version keeps every earlier attribute with the same type and order, and adds new
 ones at the end.
 

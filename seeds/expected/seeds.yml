@@ -37,6 +37,7 @@ seeds:
     config:
       column_types:
         data_point_id: varchar
+        definition_version: integer
         entity_key: varchar
         status_value: varchar
         presumed_start: date

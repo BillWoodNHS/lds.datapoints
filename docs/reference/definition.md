@@ -451,7 +451,9 @@ Each attribute has:
   `"no"`, `"on"`, `"1"`).
 - `attributes.take` (required on status phenotypes, refused on others): which assertion a period
   takes the value from. Within an id a later version may not change it: the column would change
-  meaning.
+  meaning. One record must give one assertion per date and value (a generated test,
+  `test_<model>__one_assertion_per_record.sql`, fails two that differ), so the period's values never
+  depend on string order.
 
 | `take` value | Value from | In a period a subscriber's departure closed |
 | --- | --- | --- |

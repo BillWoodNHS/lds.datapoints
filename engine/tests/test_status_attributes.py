@@ -195,3 +195,27 @@ def test_generate_reports_a_missing_take(project):
         ValueError, match="renal.ckd_register.gp v2: status attribute 'ckd_stage' must declare take"
     ):
         write_all(project)
+
+
+def test_one_record_gives_one_assertion_per_value():
+    # a period takes its start attributes and derivation from one assertion: two assertions from one
+    # record (same lineage, date and value) that differ would be settled by string order, so a
+    # generated test fails them
+    from dpengine.generate import render_assertion_tests
+
+    tests = render_assertion_tests(_defs())
+    sql = tests["test_renal_ckd_register_gp_v2__one_assertion_per_record.sql"]
+    assert "from {{ ref('renal_ckd_register_gp_v2') }}" in sql
+    assert "derivation, ckd_stage, recorded_on, resolution_code" in sql
+    assert "having count(*) > 1" in sql
+    assert "test_lifestyle_smoking_gp__one_assertion_per_record.sql" in tests  # derivation alone
+    assert not any("diabetes_register" in name for name in tests)  # convergences: no assertions
+
+
+def test_the_terminal_lookup_reads_what_the_steps_ignored():
+    # the ending assertion is one the steps accepted: the lookup reads their ignored rows rather than
+    # repeating a platform rule by hand
+    sql = (ROOT / "macros/dp_resolve_status.sql").read_text()
+    lookup = sql[sql.index("a terminal value ends the period") :]
+    assert "i.action = 'ignore'" in lookup
+    assert "lds_first_seen" not in lookup[: lookup.index("as y")]

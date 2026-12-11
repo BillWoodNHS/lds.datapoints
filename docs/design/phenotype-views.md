@@ -145,7 +145,7 @@ in either mode:
 | `take` | Value from | Shown to a subscriber whose view closes the period at departure |
 | --- | --- | --- |
 | `start` | the assertion that started the period | as is |
-| `end` | the assertion that ended the period. Null if the engine ended it (expiry, death) or it is open | null |
+| `end` | the assertion that ended the period. Null if the engine ended it (expiry, death, `ended_by`) or it is open | null |
 
 An analyst can also join to the next period for its starting assertion's attributes. `end` covers
 a period with no next period, such as a resolution with nothing after it. A status phenotype that

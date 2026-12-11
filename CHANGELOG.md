@@ -32,6 +32,14 @@
   `expected_ckd_stage_gp_view`); OQ63 now covers end evidence entered after a departure; the
   Snowflake check script gains Q3 (rebuilding attributes at departure); `docs/checks.md` lists the
   `take` rules.
+  Second review: a generated test per assertion-mode version
+  (`tests/generated/test_<model>__one_assertion_per_record.sql`) fails two assertions from one record,
+  date and value that differ in derivation or attributes (the period would take its values by string
+  order); the terminal lookup for `end` attributes skips assertions the steps ignored instead of
+  repeating a platform rule; `expected_status_resolution` gains `definition_version`, so v1 and v2 of
+  the CKD GP components are checked separately; the date rule is described as it is built (any period
+  of a departed patient) in the authoring guide and presentation page; `ended_by` added to the
+  design's `end` row.
 - Stage F2: a view per phenotype (R48, R58; docs/design/phenotype-views.md). `dpengine generate`
   writes a secure view in `dp_phenotypes` (`dp_phenotypes_uat`, names ending `_uat`) for each
   visible phenotype whose version in that stream declares attributes or sets the new

@@ -36,7 +36,7 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
   column contracts and declared attributes (after the contract, with their types; named and typed by
   the rules in the [definition reference](reference/definition.md#attributes); only ever added within
   an id; on a status phenotype each declares `take: start | end`, refused on other types and never
-  changed within an id), per-phenotype views (a released id keeps its production view, names unique among models,
+  changed within an id; generated dbt tests check one assertion per record, date and value), per-phenotype views (a released id keeps its production view, names unique among models,
   `own_view` not on hidden phenotypes; [reference](reference/definition.md#present)), naming, path, domain and owner (`lds/<domain>/`, `<org>/<domain>/`: folders
   follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
   hand-written convergence SQL, one released version per id.
