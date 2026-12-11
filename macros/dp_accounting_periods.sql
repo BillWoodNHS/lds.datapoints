@@ -19,9 +19,10 @@
   (OQ64). No work is done per day or per minute: a patient has at most about two rows per event.
 
   Called from SQL that dpengine GENERATES (models/generated/accounting/). Do not call it by hand.
+  `events_sql` (a select of the events contract) replaces `events_model`: for tests only.
 #}
 
-{% macro dp_accounting_periods(definition_id, definition_version, events_model, measure, window_length, window_unit, tally, tally_unit) %}
+{% macro dp_accounting_periods(definition_id, definition_version, events_model, measure, window_length, window_unit, tally, tally_unit, events_sql=none) %}
 {%- if window_unit not in ('minute', 'hour', 'day', 'week', 'month', 'year') -%}
   {{ exceptions.raise_compiler_error('dp_accounting_periods: unknown window unit ' ~ window_unit) }}
 {%- endif -%}
@@ -43,7 +44,7 @@ with ev as (
     derivation,
     lineage_evidence,
     lds_first_seen
-  from {{ ref(events_model) }}
+  from {% if events_sql is not none %}({{ events_sql }}) as events_in{% else %}{{ ref(events_model) }}{% endif %}
   where event_at is not null
     and cast(event_at as timestamp) < {{ as_of_end }}
     {%- if tally == 'sum' %}

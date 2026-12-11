@@ -373,7 +373,7 @@ How events make the answer. Required.
 | Value | Meaning | Effect |
 | --- | --- | --- |
 | `count` | The number of events in the window. | `event_amount` is ignored. |
-| `sum` | The sum of `event_amount` over the events in the window. | Events with a null `event_amount` are left out. |
+| `sum` | The sum of `event_amount` over the events in the window. | Events with a null `event_amount` are left out. Also for a count rolled up to one row per patient per day ([authoring guide](../authoring-guide.md#high-volume-sources-roll-up-to-one-row-per-patient-per-day)). |
 
 ### `accounting.tally_unit`
 

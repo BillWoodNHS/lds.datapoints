@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Accounting at scale, step 1: the daily roll-up pattern. For high-volume sources an accounting
+  definition emits one row per patient per day (`tally: sum`, the day's count in `event_amount`,
+  `dp_lineage_json` for the day's records): the same periods from far fewer events
+  (docs/authoring-guide.md). `dp_accounting_periods` takes an optional `events_sql` for tests; new
+  `tests/test_accounting_daily_rollup.sql` checks the roll-up gives the worked example's periods.
 - Stage F4 (**BREAKING**): accounting as periods (R53 to R56; docs/design/accounting-periods.md).
   An accounting definition now emits events (the envelope, then `event_at` timestamp and
   `event_amount` double: new `definition_types` in `contracts.yml`, `contracts.definition_columns()`)

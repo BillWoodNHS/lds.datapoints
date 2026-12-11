@@ -202,7 +202,36 @@ The engine builds the periods over which the answer is the same into `<model>__p
 what lands in `dp_canonical_accounting`. A constellation that reads the count refs `<model>__periods`
 and pins the accounting phenotype in `inputs` as usual; "the answer now" is the period with
 `valid_to` null. The worked example is `urgent_care.ae_attendances_12m`
-(`seeds/expected/expected_ae_attendances_periods.csv`). Reference:
+(`seeds/expected/expected_ae_attendances_periods.csv`).
+
+### High-volume sources: roll up to one row per patient per day
+
+For a source with many events per patient (GP appointments, prescriptions, observations), emit one
+row per patient per day rather than one per record, with `tally: sum` and the day's count in
+`event_amount`. The periods are the same: dated events can change the answer only at midnight, so
+nothing is lost, and the events table is a fraction of the size.
+
+```sql
+select
+  {{ dp_key("'primary_care.gp_appointments_7d'", 'patient_id', 'cast(appointment_date as date)') }} as data_point_key,
+  'primary_care.gp_appointments_7d' as data_point_id,
+  1 as definition_version,
+  'patient' as entity_type,
+  patient_id as entity_key,
+  'observed' as derivation,
+  cast(null as double) as confidence,
+  {{ dp_lineage_json('olids.appointment', 'id') }} as lineage_evidence,  -- the day's records, together
+  min(cast(loaded_at as timestamp)) as lds_first_seen,
+  cast(cast(appointment_date as date) as timestamp) as event_at,
+  cast(count(*) as double) as event_amount
+from {{ source('olids', 'appointment') }}
+group by patient_id, cast(appointment_date as date)
+```
+
+with `accounting: {measure: gp_appointments_7d, window: {length: 7, unit: day}, tally: sum,
+tally_unit: appointments}`. Roll up by day only when the window is in days or longer; for a window in
+minutes or hours, keep the time. `tests/test_accounting_daily_rollup.sql` checks that the roll-up gives
+the worked example's periods. (`olids.appointment` here is illustrative, not a declared source.) Reference:
 [settings](reference/definition.md#-accounting-settings-type-accounting),
 [columns](reference/columns.md#-accounting).
 
