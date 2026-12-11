@@ -23,6 +23,14 @@ def contract_columns(type_: str) -> list[dict]:
     return envelope() + payload(type_)
 
 
+def definition_columns(type_: str) -> list[dict]:
+    """What a definition model of a type emits: its contract, except accounting, whose definitions
+    emit events (stage F4)."""
+    if type_ in _DOC.get("definition_types", {}):
+        return envelope() + list(_DOC["definition_types"][type_])
+    return contract_columns(type_)
+
+
 def canonical_metadata() -> list[dict]:
     return list(_DOC["canonical_metadata"])
 

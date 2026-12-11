@@ -14,6 +14,7 @@ from .organisations import load_organisations
 from .record import page_path
 from .record import render_page as render_phenotype_page
 from .registry import (
+    ACCOUNTING_DIR,
     BASE_TYPES,
     MAY_READ,
     SHARED_OWNER,
@@ -589,6 +590,25 @@ def render_attribute_rules(defs: list[Definition]) -> str:
     )
 
 
+def render_accounting_periods(d: Definition) -> str:
+    """The periods of an accounting phenotype, built from its events (stage F4, R53 to R56): over each
+    period the answer (the count, or sum, of events in the window) is exactly the same."""
+    acc = d.accounting
+    return (
+        HEADER_SQL
+        + f"-- Accounting periods of {d.id} v{d.version}, built from the events in {d.name}.\n"
+        + "{{ dp_accounting_periods(\n"
+        + f"    definition_id={_q(d.id)},\n"
+        + f"    definition_version={d.version},\n"
+        + f"    events_model={_q(d.name)},\n"
+        + f"    measure={_q(acc['measure'])},\n"
+        + f"    window_length={int(acc['window']['length'])},\n"
+        + f"    window_unit={_q(acc['window']['unit'])},\n"
+        + f"    tally={_q(acc['tally'])},\n"
+        + f"    tally_unit={_q(acc['tally_unit'])}) }}}}\n"
+    )
+
+
 STEPS_COLUMNS = [
     ("data_point_id", "varchar"),
     ("definition_version", "integer"),
@@ -853,6 +873,8 @@ def render_all(root: Path) -> dict[Path, str]:
             test = render_strategy_test(defs, groups, death, d)
             if test is not None:
                 out[root / TESTS_GENERATED_DIR / f"test_{d.steps_model}__agrees.sql"] = test
+        elif d.type == "accounting":
+            out[root / ACCOUNTING_DIR / f"{d.output_model}.sql"] = render_accounting_periods(d)
         elif d.type == "convergence":
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
     for rel, text in render_phenotype_views(defs).items():

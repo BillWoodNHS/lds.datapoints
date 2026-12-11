@@ -194,6 +194,7 @@ def test_every_column_is_documented():
         contracts.envelope()
         + contracts.canonical_metadata()
         + [c for t in types for c in contracts.payload(t)]
+        + contracts.definition_columns("accounting")  # the events an accounting definition emits
     )
     names = sorted({col["name"] for col in cols})
     missing = [n for n in names if f"`{n}`" not in text]

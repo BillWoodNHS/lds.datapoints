@@ -13,8 +13,10 @@ with members as (
     lineage_evidence,
     lds_first_seen,
     measure,
-    window_start,
-    window_end,
+    window_length,
+    window_unit,
+    valid_from,
+    valid_to,
     tally_value,
     tally_unit,
     cast(null as {{ dp_attributes_type() }}) as attributes,
@@ -23,7 +25,7 @@ with members as (
     'released' as definition_lifecycle,
     'standalone' as definition_role,
     'visible' as definition_visibility
-  from {{ ref('urgent_care_ae_attendances_12m') }}
+  from {{ ref('urgent_care_ae_attendances_12m__periods') }}
 )
 
 select * from members

@@ -33,4 +33,4 @@ None: original work of its definition authority.
 
 | Level | Use | Scope | Authority | Decided on | As approved | Authority established |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2 | exploratory | nel | `nel_peer_review` | 2026-12-01 | no: differs, to review | no |
+| 2 | exploratory | nel | `nel_peer_review` | 2026-12-01 | no: amended since, to review | no |

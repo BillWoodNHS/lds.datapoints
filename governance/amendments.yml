@@ -16,4 +16,27 @@
 #   decided_by: lds
 #   agreed_by: [london_cdg]         # every authority with an approval of this version
 #   decision_ref: <a decision log reference>
-amendments: []
+amendments:
+  - phenotype: urgent_care.ae_attendances_12m
+    version: 1
+    from_hash: b58ee21032346bfe
+    to_hash: 044ba01bfddf250f
+    reason: >-
+      Stage F4 (R53 to R56): the definition emits attendances as events and the engine builds the
+      periods over which the count in the past 12 months holds, in place of one 12-month window per
+      patient. Breaking for every reader; rewritten in place by agreement rather than as version 2.
+    decided_on: '2026-12-11'
+    decided_by: lds
+    agreed_by: [lds_peer_review]
+    decision_ref: TBC-F4-ACCOUNTING-PERIODS
+  - phenotype: nel.segmentation.diabetes_frequent_ae
+    version: 1
+    from_hash: 50612e0f3d115bbd
+    to_hash: 95682dd436121f21
+    reason: >-
+      Stage F4: reads the A&E periods (the one still open at the end of the as-of date) in place of the
+      12-month window its input no longer produces.
+    decided_on: '2026-12-11'
+    decided_by: lds
+    agreed_by: [nel_peer_review]
+    decision_ref: TBC-F4-ACCOUNTING-PERIODS

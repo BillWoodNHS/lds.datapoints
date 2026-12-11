@@ -231,6 +231,9 @@ def test_a_composite_is_no_higher_than_its_weakest_input(project):
 
 
 def test_a_constellation_needs_each_input_at_its_level_and_use(project):
+    # the F4 amendments name only the authorities that approved the versions then: a new approval of
+    # an amended version needs its authority to agree (R42), which is not what this test is about
+    (project / "governance/amendments.yml").write_text("amendments: []\n")
     _approve_qof(project)
     approve(project, "nel_cdg", NEL_ID, 3, "planning_and_analysis")
     errors = errors_with(project, AE)

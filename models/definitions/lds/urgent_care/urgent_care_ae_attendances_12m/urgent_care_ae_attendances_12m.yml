@@ -11,15 +11,20 @@ models:
           provenance: london
           owner: lds
           name: "A&E attendances in the last 12 months"
-          purpose: "Counts each patient's A&E attendances in the 12 months to the as-of date."
+          purpose: "Counts each patient's A&E attendances in the past 12 months, as periods over which the count holds."
           intended_users: "ICB and LDS analysts, for urgent care and segmentation analyses."
-          coverage: "A&E attendances (ECDS) in the 12 months to the as-of date, for every patient in the entitlement timeline."
+          coverage: "A&E attendances (ECDS), counted in a rolling 12-month window up to the as-of date, for every patient in the entitlement timeline."
           contact_role: "LDS data points stewards"
           version: 1
           lifecycle: released
           role: standalone
           visibility: visible   # visible | hidden (hidden: building block only)
           sources: [ecds.attendances]
+          accounting:
+            measure: ae_attendances_12m
+            window: {length: 12, unit: month}
+            tally: count
+            tally_unit: attendances
     columns:
       - name: data_point_key
         data_type: varchar
@@ -39,13 +44,7 @@ models:
         data_type: varchar
       - name: lds_first_seen
         data_type: timestamp
-      - name: measure
-        data_type: varchar
-      - name: window_start
-        data_type: date
-      - name: window_end
-        data_type: date
-      - name: tally_value
+      - name: event_at
+        data_type: timestamp
+      - name: event_amount
         data_type: double
-      - name: tally_unit
-        data_type: varchar

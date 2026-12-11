@@ -32,6 +32,7 @@ def olaf_layer(type_: str) -> str:
 
 CONVERGENCE_DIR = "models/generated/convergence"
 STATUS_DIR = "models/generated/status"
+ACCOUNTING_DIR = "models/generated/accounting"
 
 
 @dataclass
@@ -171,9 +172,20 @@ class Definition:
         return well_formed_attributes(self.dp.get("attributes"))
 
     @property
+    def accounting(self) -> dict:
+        """An accounting phenotype's measure, window and tally (stage F4)."""
+        return self.dp.get("accounting") or {}
+
+    @property
+    def builds_periods(self) -> bool:
+        """The engine builds this definition's periods from its rows: status assertions, accounting
+        events."""
+        return self.is_assertions or self.type == "accounting"
+
+    @property
     def output_model(self) -> str:
         """The model holding this definition's periods or rows (what canonical tables read)."""
-        return self.name + "__periods" if self.is_assertions else self.name
+        return self.name + "__periods" if self.builds_periods else self.name
 
     @property
     def steps_model(self) -> str:
@@ -319,7 +331,7 @@ def input_pins(d: Definition, defs: list[Definition]) -> dict[str, int | None]:
         return {c["id"]: c["version"] for c in d.components}
     if d.type != "constellation":
         return {}
-    by_name = {x.name: x for x in defs}
+    by_name = {x.name: x for x in defs} | {x.output_model: x for x in defs}  # rows or the engine's periods
     out: dict[str, int | None] = {}
     for name in ref_names(d):
         x = by_name.get(name)

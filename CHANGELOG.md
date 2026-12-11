@@ -1,6 +1,29 @@
 # Changelog
 
 ## Unreleased
+- Stage F4 (**BREAKING**): accounting as periods (R53 to R56; docs/design/accounting-periods.md).
+  An accounting definition now emits events (the envelope, then `event_at` timestamp and
+  `event_amount` double: new `definition_types` in `contracts.yml`, `contracts.definition_columns()`)
+  and declares `meta.dp.accounting` (`measure`, `window: {length, unit}` with unit minute to year,
+  `tally: count | sum`, `tally_unit`; required for accounting, refused on other types). The engine
+  generates `models/generated/accounting/<model>__periods.sql`, which calls the new macro
+  `dp_accounting_periods`: an event counts from `event_at` up to, not including, `event_at` plus the
+  window; the answer is computed at each change point up to the end of `dp_as_of_date`, equal
+  neighbours merge, zero periods are dropped, the last is open. **The accounting contract changes:**
+  `window_start` and `window_end` go; `window_length`, `window_unit`, `valid_from` and `valid_to`
+  (timestamps) come. The visibility bound is the date of `valid_from`; `dp_present` closes a period
+  still holding after the departure at midnight at the end of the departure date, with
+  `departure_closed` true. The manifest check and constellation pins accept the periods model in
+  place of the definition's own. **Hashes change:** `urgent_care.ae_attendances_12m` v1 and
+  `nel.segmentation.diabetes_frequent_ae` v1 (now reading the open period) are rewritten in place
+  under two amendments in `governance/amendments.yml`, a one-off exception agreed by the owner, in
+  one pull request that mixes NEL and platform files (OQ65). Worked example: five synthetic ECDS
+  attendances (a departure, a window that hands over to the next attendance, two on one day);
+  `tests/test_accounting_periods_ae.sql` against `expected_ae_attendances_periods.csv`,
+  `tests/test_accounting_presented_ae.sql` against `expected_ae_presented.csv` for NEL and SEL;
+  engine tests in `engine/tests/test_accounting_periods.py`. Docs: the accounting settings and
+  columns in `docs/reference/`, the authoring guide, README; open question OQ64 (period derivation,
+  `event_amount` in every contract, period keys).
 - Stage F3: attributes on status periods (R47) and a period's derivation from its starting assertion
   (R52; docs/design/phenotype-views.md section 4). Status phenotypes may declare attributes; each
   declares `take: start | end` (required, no default; refused on other types; a later version may

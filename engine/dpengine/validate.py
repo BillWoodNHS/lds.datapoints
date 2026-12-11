@@ -129,7 +129,11 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
 
     # Contract columns, then the declared attributes (R45)
     out_type = d.output_type
-    contract = contracts.contract_columns(out_type)
+    contract = (
+        contracts.definition_columns(out_type)
+        if d.type != "convergence"
+        else contracts.contract_columns(out_type)
+    )
     want = contract + [{"name": a["name"], "data_type": a["data_type"]} for a in d.attributes]
     have = d.columns
     if [c["name"] for c in have] != [c["name"] for c in want]:
@@ -145,6 +149,13 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
                     f"{where}: column '{h['name']}' type '{h['data_type']}' != {kind} '{w['data_type']}'"
                 )
     errs += _check_attributes(d, where)
+    # An accounting phenotype declares what it tallies, over which window (stage F4, R55)
+    if d.type == "accounting" and not d.accounting:
+        errs.append(
+            f"{where}: an accounting phenotype declares meta.dp.accounting (measure, window, tally, tally_unit)"
+        )
+    if d.type != "accounting" and "accounting" in d.dp:
+        errs.append(f"{where}: meta.dp.accounting is only for accounting phenotypes")
     if d.own_view and d.visibility != "visible":
         errs.append(
             f"{where}: present.own_view has no effect on a hidden phenotype, which is never presented"
@@ -633,7 +644,8 @@ def _check_manifest(defs: list[Definition], manifest_path: Path) -> list[str]:
     errs: list[str] = []
     manifest = json.loads(manifest_path.read_text())
     nodes = manifest["nodes"]
-    model_to_id = {d.name: d.id for d in defs}
+    # a definition's own model, and the periods the engine builds from it (status assertions, accounting)
+    model_to_id = {d.name: d.id for d in defs} | {d.output_model: d.id for d in defs}
     for d in defs:
         if d.type == "convergence":
             continue

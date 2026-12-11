@@ -39,11 +39,12 @@ A relationship from one entity to another, with a start and an end: patient to r
 patient to carer. `entity_key` is the source, `target_entity_key` the target, `relationship_type`
 the kind. *Example:* `pds.registered_practice`, the dated history of a patient's GP registrations.
 
-### 🧮 Accounting: a tally over a window
+### 🧮 Accounting: a tally over a rolling window
 
-A count or sum over a time window: A&E attendances in the 12 months to the as-of date, bed days in
-a year. Each row has its `measure`, `window_start`, `window_end` and `tally_value`. *Example:*
-`urgent_care.ae_attendances_12m`, anchored on `dp_as_of_date`.
+A count or sum over a rolling window: A&E attendances in the past 12 months, bed days in the past
+year. The definition emits events (`event_at`, `event_amount`); the engine stores the periods over
+which the answer is the same, each with its `measure`, `valid_from`, `valid_to` and `tally_value`.
+*Example:* `urgent_care.ae_attendances_12m`: 2 attendances from 3 March, 3 from 9 September.
 
 ### ✨ Constellation: different concepts combined
 
@@ -66,7 +67,7 @@ start, change or end the status). The engine writes the SQL; rows land in the st
 | 🔁 status | What was true, and when? | `status_value`, `presumed_start`, `presumed_end`, `end_reason` | `dp_canonical_status` |
 | 📏 measurement | What was measured, and when? | `std_value`, `std_unit`, `measured_at` | `dp_canonical_measurement` |
 | 🔗 relational | Who was linked to whom, and when? | `target_entity_key`, `relationship_type`, `start_date`, `end_date` | `dp_canonical_relational` |
-| 🧮 accounting | How many, in which window? | `measure`, `tally_value`, `window_start`, `window_end` | `dp_canonical_accounting` |
+| 🧮 accounting | How many in the window, over which period? | `measure`, `tally_value`, `valid_from`, `valid_to` | `dp_canonical_accounting` |
 | ✨ constellation | Which patients meet a combination? | `result_kind`, `result_value`, `valid_from` | `dp_canonical_constellation` |
 | 🔀 convergence | What do the sources say together? | as status | `dp_canonical_status` |
 

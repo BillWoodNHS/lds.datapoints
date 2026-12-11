@@ -8,8 +8,10 @@
        (maximum end date; open if the patient is still in the sphere)
     4. drops hidden phenotypes and those the subscriber has opted out of (any phenotype, R37). An
        opt-out removes only that phenotype's rows (R40).
-    5. status only: closes the point at the departure date with end reason 'departure_of_entity'
-       when the relationship ended before the point's own end. The canonical record is unchanged.
+    5. status: closes the point at the departure date with end reason 'departure_of_entity'
+       when the relationship ended before the point's own end. Accounting (stage F4): a period still
+       holding after the departure date ends at midnight at the end of that date (valid_to is not
+       included), with departure_closed true. The canonical record is unchanged.
     6. replaces the core pseudonym with the key of the subscriber's key set (R39): subscribers in one
        set receive the same keys; a subscriber moved to its own set receives its own.
     7. with filter_presented_by_use enabled, for a subscriber that lists uses: keeps only phenotype
@@ -64,7 +66,10 @@
 {%- set filtered = 'sub.is_filtered_by_use' if use_filter is none else ('true' if use_filter else 'false') -%}
 {%- set suffix = '' if stream == 'prod' else '_uat' -%}
 {%- set bound = dp_visibility_bound(type) -%}
-{%- set skip = ['entity_key', 'lineage_evidence'] + (['presumed_end', 'end_reason'] if type == 'status' else []) -%}
+{%- set skip = ['entity_key', 'lineage_evidence'] + (['presumed_end', 'end_reason'] if type == 'status' else []) + (['valid_to'] if type == 'accounting' else []) -%}
+{#- accounting (stage F4): a period still holding after the departure date ends at midnight at its end -#}
+{%- set dep_end = "cast(" ~ dbt.dateadd('day', 1, 'e.last_end') ~ " as timestamp)" -%}
+{%- set acc_closed = "(e.last_end < " ~ dp_far() ~ " and (c.valid_to is null or c.valid_to > " ~ dep_end ~ "))" -%}
 {%- set departed = "(e.last_end < " ~ dp_far() ~ ")" -%}
 {%- set closed_here = "(" ~ departed ~ " and (c.presumed_end is null or c.presumed_end > e.last_end))" -%}
 {#- status versions whose attributes change at departure: an `end` attribute, or a date or timestamp -#}
@@ -109,6 +114,10 @@ select
   case when e.last_end < {{ dp_far() }} and (c.presumed_end is null or c.presumed_end > e.last_end)
        then true else false end as departure_closed,
   {%- endif %}
+  {%- if type == 'accounting' %}
+  case when {{ acc_closed }} then {{ dep_end }} else c.valid_to end as valid_to,
+  case when {{ acc_closed }} then true else false end as departure_closed,
+  {%- endif %}
   {%- if phenotype is none and rules %}
   case
     {%- for r in rules %}
@@ -145,7 +154,7 @@ where c.definition_visibility = 'visible'
   and c.data_point_id = '{{ phenotype.id }}'
   and c.definition_version = {{ phenotype.version }}
   {%- endif %}
-  and {{ bound | replace('measured_at', 'c.measured_at') | replace('presumed_start', 'c.presumed_start') | replace('start_date', 'c.start_date') | replace('window_end', 'c.window_end') | replace('valid_from', 'c.valid_from') }} <= e.last_end
+  and {{ bound | replace('measured_at', 'c.measured_at') | replace('presumed_start', 'c.presumed_start') | replace('start_date', 'c.start_date') | replace('valid_from', 'c.valid_from') }} <= e.last_end
   and c.data_point_id not in (select data_point_id from optouts)
   and (
     not {{ filtered }}

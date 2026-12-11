@@ -66,7 +66,7 @@ What shape of data point the phenotype produces. Required. Each type has its own
 | `status` | A state of a patient over a period: from `presumed_start` to `presumed_end` (null while it is still true). "Has diabetes", "current smoker". | Lands in `dp_canonical_status`. Needs a `status` block. |
 | `measurement` | A value measured at a moment: "weight 82.5 kg on 3 May". | Lands in `dp_canonical_measurement`. Keeps the original value and unit beside the standardised one. |
 | `relational` | A dated relationship between the patient and another entity: "registered with practice X from 2015". | Lands in `dp_canonical_relational`. |
-| `accounting` | A count or sum over a window: "3 A&E attendances in the 12 months to the as-of date". | Lands in `dp_canonical_accounting`. |
+| `accounting` | A count or sum over a rolling window, as periods: "3 A&E attendances in the past 12 months, from 9 September until 10 January". | The SQL emits events; the engine builds the periods (`<model>__periods`), which land in `dp_canonical_accounting`. Needs an `accounting` block. |
 | `constellation` | A combination of different concepts, built from other phenotypes: "on the diabetes register *and* 2+ A&E attendances". An OLAF composite phenotype. | Lands in `dp_canonical_constellation`. Must list what it reads in `inputs`. |
 | `convergence` | One concept combined across sources: diabetes from GP, hospital and community records. An OLAF composite phenotype. | Its SQL is generated, never written. Needs `converges` and `converge`. Lands in the table of the type it converges (status), with `derivation = converged`. |
 
@@ -315,6 +315,69 @@ resolution (`recursive`); from the last evidence it can often run in one pass
   Otherwise not used by the build.
 - `expiry_days`: a number of days, or null. Checked for shape only; it does **not** expire anything.
 - `direction`: free text describing which way the status moves. Checked for shape only.
+
+## 🧮 Accounting settings (`type: accounting`)
+
+An accounting definition emits **events**, one row per thing to count: the envelope, then
+`event_at` (when it happened, a timestamp; midnight for a date) and `event_amount` (what it adds,
+for `tally: sum`; null for `count`). The engine builds the **periods** over which the answer, the
+count or sum of the events in the rolling window, is the same: an event counts from `event_at` up
+to, not including, `event_at` plus the window. Periods with a zero answer are not stored, and the
+period still holding at the end of `dp_as_of_date` is open. See
+[accounting periods](../design/accounting-periods.md) and the [columns](columns.md#-accounting).
+
+### `accounting`
+
+Required for `type: accounting`, rejected for any other type. Part of the approved content.
+
+```yaml
+accounting:
+  measure: ae_attendances_12m
+  window: {length: 12, unit: month}
+  tally: count
+  tally_unit: attendances
+```
+
+### `accounting.measure`
+
+What is tallied, in lower case with underscores (`ae_attendances_12m`). Written to `measure`.
+Required.
+
+### `accounting.window`
+
+The rolling window: how long an event counts for. Required. Written to `window_length` and
+`window_unit`.
+
+### `accounting.window.length`
+
+The number of units, an integer from 1. Required.
+
+### `accounting.window.unit`
+
+The unit of the window. Required. The window is added to each event with the platform's date
+arithmetic, so a month from 31 January is the end of February on both DuckDB and Snowflake.
+
+| Value | Meaning | Effect |
+| --- | --- | --- |
+| `minute` | Minutes. | For events with a time of day ("doses in the past 90 minutes"). |
+| `hour` | Hours. | As above. |
+| `day` | Days. | |
+| `week` | Weeks of 7 days. | |
+| `month` | Calendar months. | |
+| `year` | Calendar years. | |
+
+### `accounting.tally`
+
+How events make the answer. Required.
+
+| Value | Meaning | Effect |
+| --- | --- | --- |
+| `count` | The number of events in the window. | `event_amount` is ignored. |
+| `sum` | The sum of `event_amount` over the events in the window. | Events with a null `event_amount` are left out. |
+
+### `accounting.tally_unit`
+
+The unit of the answer (`attendances`, `bed_days`). Written to `tally_unit`. Required.
 
 ## 🔀 Convergence settings (`type: convergence`)
 

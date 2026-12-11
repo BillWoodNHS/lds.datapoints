@@ -14,13 +14,13 @@ _SQL_HINTS = {
     "status": "-- One row per evidencing record (an assertion): presumed_start = the clinical date, status_value\n-- one of the group's values, presumed_end and end_reason null, has_quality_flags false. The engine\n-- builds the periods and applies every ending (docs/design/status-endings.md).\n",
     "measurement": "-- One row per measurement. Keep the original value/unit and add the UCUM/SI standardised value/unit.\n",
     "relational": "-- One row per relationship: entity_key is the source entity, target_entity_key the target.\n",
-    "accounting": "-- One row per entity per window. Anchor rolling windows on var('dp_as_of_date').\n",
+    "accounting": "-- One row per event to count: event_at (a timestamp; midnight for a date) and, for tally: sum,\n-- event_amount. Declare meta.dp.accounting (measure, window, tally, tally_unit): the engine builds\n-- the periods over which the answer holds (docs/design/accounting-periods.md).\n",
     "constellation": "-- Combine other data points with ref(). List every definition you ref() in meta.dp.inputs.\n",
 }
 
 
 def _columns_yaml(type_: str) -> str:
-    cols = contracts.contract_columns(type_)
+    cols = contracts.definition_columns(type_)
     return "\n".join(f"      - name: {c['name']}\n        data_type: {c['data_type']}" for c in cols)
 
 
@@ -83,6 +83,14 @@ def new_definition(
         )
     if type_ == "constellation":
         extra = "          inputs: [change.me.input_definition]\n"
+    if type_ == "accounting":
+        extra = (
+            "          accounting:\n"
+            "            measure: change_me\n"
+            "            window: {length: 12, unit: month}   # unit: minute | hour | day | week | month | year\n"
+            "            tally: count                        # count | sum (of event_amount)\n"
+            "            tally_unit: change_me\n"
+        )
     sources = "" if type_ in ("convergence", "constellation") else "          sources: [change_me.table]\n"
 
     yml = (

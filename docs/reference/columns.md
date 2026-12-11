@@ -94,13 +94,31 @@ test on every canonical status table rejects any other value.
 
 ## 🧮 Accounting
 
+A **period** over which the count or sum of events in a rolling window is the same (stage F4,
+R53 to R56). The definition does not write these rows: it emits events (below), and the engine builds
+the periods from them (`meta.dp.accounting`, [definition](definition.md#-accounting-settings-type-accounting)).
+A patient with no row has a zero answer then (R54). `valid_from` is included and `valid_to` is not
+(R56). A period's lineage is every event counted at any time in it, and its `lds_first_seen` the
+earliest of theirs; its `derivation` is the events' when they all share one, else `induced` (OQ64).
+
 | Column | Type | What it holds |
 | --- | --- | --- |
 | `measure` | varchar | What is tallied (`ae_attendances_12m`). |
-| `window_start` | date | The start of the window. |
-| `window_end` | date | The end of the window: for a rolling window, the as-of date (`dp_as_of_date`). |
-| `tally_value` | double | The count or sum. |
+| `window_length` | integer | The length of the rolling window (`12`). |
+| `window_unit` | varchar | Its unit (`month`): `minute`, `hour`, `day`, `week`, `month` or `year`. |
+| `valid_from` | timestamp | When the answer became this value: an event arrived or left the window. Included. |
+| `valid_to` | timestamp | When it next changed. Not included. Null while it still holds at the end of the as-of date. |
+| `tally_value` | double | The count or sum, never zero. |
 | `tally_unit` | varchar | Its unit (`attendances`). |
+
+### Events: what an accounting definition emits
+
+One row per thing to count: the envelope, then these two columns, and nothing else.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `event_at` | timestamp | When it happened. A date is midnight at its start: `cast(cast(arrival_date as date) as timestamp)`. |
+| `event_amount` | double | What it adds, for `tally: sum` (bed days). Null for `tally: count`. |
 
 ## ✨ Constellation
 
@@ -130,7 +148,8 @@ Canonical tables add `attributes`: the phenotype's declared attributes packed in
 add, from the definition: `definition_provenance`, `definition_owner`,
 `definition_lifecycle`, `definition_role` and `definition_visibility`. Presented views add
 `departure_closed`: true when the subscriber's view closed the period because the patient left its
-area. The date each type is tested against that departure (its *visibility bound*) is `presumed_start`
-(status), `measured_at` (measurement), `start_date` (relational), `window_end` (accounting) and
+area (an accounting period then ends at midnight at the end of the departure date). The date each
+type is tested against that departure (its *visibility bound*) is `presumed_start` (status),
+`measured_at` (measurement), `start_date` (relational), the date of `valid_from` (accounting) and
 `valid_from` (constellation): a point is shown when that date is on or before the end of the
 patient's relationship with the subscriber.
