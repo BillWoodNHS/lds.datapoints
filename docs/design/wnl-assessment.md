@@ -2,7 +2,7 @@
 
 **Status: proposal, December 2026.** This page assesses the dbt models that analysts in WNL ICB write
 today, to decide which become phenotypes here, and of which type. It decides nothing by itself. The
-choices it needs are open questions OQ70 to OQ75 ([open questions](../open-questions.md)), and each
+choices it needed are recorded as decisions R63 to R66 and open questions OQ70, OQ73 and OQ74 ([open questions](../open-questions.md)), and each
 batch of phenotypes it proposes is its own pull request (stage G3 onwards).
 
 **Source.** `wnl-icb-analytics/dbt-analytics`, public (OGL v3 and MIT, Crown copyright), read at
@@ -32,7 +32,8 @@ assessment, checked against the models' SQL.
   `fct_person_ltc_summary`). They are inputs to constellations, or a
   [custom view](../future-opportunities.md) (not built).
 - **Five things WNL relies on are not built here** (section 4): age conditions, date-quality rules,
-  "known by" history, the patient or person key, and paired measurements.
+  "known by" history, the patient key, and paired measurements. The owner has decided the
+  date rule (R64) and the key (R65), and that no date of birth is stored (R63).
 - **Sources.** WNL reads OLIDS and the commissioning datasets from a database it calls `DATA_LAKE`.
   The OLIDS tables there are LDS's own (`LDS_SOURCE_RECORD_ID`, `LDS_IS_DELETED`,
   `LDS_TRANSFORM_DATETIME`), so their table and column names are ours. Our synthetic sources use
@@ -133,8 +134,8 @@ advice and interventions (smoking, alcohol, weight), "declined" and "unsuitable"
 | Registrations (`int_patient_registrations`) | Relational: `pds.registered_practice` exists; an OLIDS registration point from `episode_of_care` would be a second source |
 | Geography (LSOA, ward, borough) | Relational: patient to LSOA, `many_to_one` |
 | Deceased | Exists (`demographics.deceased`, a convergence of five sources) |
-| Age, date of birth (`dim_person_age`, `dim_person_birth_death`) | Not built (OQ70) |
-| Type 1 opt-out, national data opt-out, secondary use allowed | **Not phenotypes:** governance filters on presentation (OQ75) |
+| Age, date of birth (`dim_person_age`, `dim_person_birth_death`) | No date of birth (R63): age-band statuses built from the month and year of birth (OQ70) |
+| Type 1 opt-out, national data opt-out, secondary use allowed | Opt-outs apply by purpose of use, at the subscription or after it (R66). The type 1 opt-out is built as a status phenotype; nothing applies it yet |
 
 ### 3.6 Indicators, programmes and segments: constellation (about 150 indicators)
 
@@ -163,10 +164,10 @@ quality reports are about services, not patients: not phenotypes.
 
 | Gap | WNL | Proposal | Decision |
 | --- | --- | --- | --- |
-| **Age conditions** | 13 registers set an age at the reference date (or at death): 5+, 16+, 17+, 18+, 50 to 74, 75+, under 18, under 14 | A `demographics.date_of_birth` phenotype (OLIDS `patient`, PDS), and age-band statuses built from it with no engine change: `demographics.age_18_plus` starts on the 18th birthday, terminal. A register is then a constellation of the diagnosis and the age band | OQ70 |
-| **Date-quality rules** | A clinical date later than its recorded date becomes the recorded date; a missing clinical date becomes 1900-01-01; recorded dates before 1900 are migration placeholders (`observation_clinical_date`) | One engine macro, `dp_clinical_date()`, that every OLIDS definition uses, so the rule is the same everywhere. A definition may call only the engine's macros (`guards.py`), so this needs the guard to allow it | OQ71 |
+| **Age conditions** | 13 registers set an age at the reference date (or at death): 5+, 16+, 17+, 18+, 50 to 74, 75+, under 18, under 14; WNL ages people from an approximate birth date (the middle of the birth month) | No date of birth may be stored (R63). Age-band statuses (`demographics.age_18_plus`), built from the month and year of birth, read by each register's constellation | OQ70 |
+| **Date-quality rules** | A clinical date later than its recorded date becomes the recorded date; a missing clinical date becomes 1900-01-01; recorded dates before 1900 are migration placeholders (`observation_clinical_date`) | Decided (R64): the same rule, in the engine as `dp_clinical_date()` until a cleaning and modelling layer exists; the guard allows it | R64 |
 | **"Known by" history** | `pit_*` registers count a record at a date only once both its clinical date and its recorded date are on or before it | As-known reproducibility is open (known gaps, item 9; OQ63). WNL's rule is a worked answer to compare | OQ63 |
-| **Patient or person** | WNL keys everything by OLIDS `person_id` (one person across practices), read through `patient_person` | Our `entity_key` for a patient comes from `patient_id` in the synthetic data. Which OLIDS key is the patient entity decides every definition in G2 | OQ72 |
+| **Patient key** | WNL keys everything by OLIDS `person_id` (one person across practices), read through `patient_person` | Decided (R65): `sk_patient_id`, LDS's pseudonym of the NHS number, from the OLIDS person record (being added) | R65 |
 | **Paired measurements** | Blood pressure pairs systolic and diastolic within one reading by `parent_observation_id` (99.7%), falling back to the date; one reading per day, the lowest systolic | A systolic measurement with the diastolic as a declared attribute of the same reading, built today; or a paired measurement type ([future opportunity](../future-opportunities.md)) | OQ73 |
 | **Evidence summaries** | Every register: first and last diagnosis dates, last resolved date, codes | Engine-made summaries (OQ60): WNL's models confirm the need | OQ60 |
 | **Population on a date** | `*_by_month` models apply registration and life status at each month end | The current patients exist only for `dp_as_of_date` (stage F5). History plus the entitlement timeline answers it, but no generated object does | [Future opportunity](../future-opportunities.md) |
@@ -207,10 +208,10 @@ figures.
 
 ## 7. Proposed order (stage G2 onwards)
 
-1. **G2, sources:** OLIDS tables under their real names, with synthetic data; the patient key
-   (OQ72); `dp_clinical_date()` if agreed (OQ71). Commissioning sources once OQ74 is answered.
-2. **G3, foundations:** date of birth and age bands (OQ70); ethnicity; the medication groups the
-   QOF registers need (asthma, epilepsy).
+1. **G2, sources:** OLIDS tables under their real names, with synthetic data; `sk_patient_id` as the
+   patient key (R65); `dp_clinical_date()` (R64). Commissioning sources once OQ74 is answered.
+2. **G3, foundations:** age bands (OQ70; no date of birth, R63); ethnicity; the type 1 opt-out
+   status (R66); the medication groups the QOF registers need (asthma, epilepsy).
 3. **G4, QOF registers:** the 21 not built, each with a worked example, checked against WNL's rules
    above. WNL compares its registers with published QOF figures: that comparison is the acceptance
    test (OLAF assurance).

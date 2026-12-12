@@ -5,10 +5,14 @@
   `docs/design/wnl-inventory.csv`, from `wnl-icb-analytics/dbt-analytics` at `e46c97e`). About 380
   phenotypes: 49 registers, 41 measurements, 35 medication groups and about 95 recorded events as
   statuses, about 150 NICE indicators and programme rules as constellations; snapshots become history.
-  New open questions OQ70 (age conditions), OQ71 (one rule for clinical dates), OQ72 (patient or
-  person key), OQ73 (blood pressure as a pair, from OQ60), OQ74 (commissioning source names), OQ75
-  (GP data opt-outs); the synthetic OLIDS and commissioning names are listed as placeholders; the
-  population on any date is a future opportunity. Docs only: no engine or definition change.
+  Owner decisions R63 (no date of birth or anything that reveals one: month and year, whole-year ages
+  and age-band flags only), R64 (one rule for OLIDS clinical dates, in the engine until a cleaning
+  layer exists), R65 (`sk_patient_id` from the OLIDS person record is the patient key) and R66
+  (opt-outs apply by purpose of use; the type 1 opt-out is built as a status phenotype). Open
+  questions OQ70 (age bands without a date of birth), OQ73 (blood pressure as a pair, from OQ60) and
+  OQ74 (commissioning source names); the synthetic OLIDS and commissioning names and `sk_patient_id`
+  are listed as placeholders; the population on any date and a cleaning and modelling layer are future
+  opportunities. Docs only: no engine or definition change.
 - Stage F5: latest data points and the PMI built from them (R49 to R51). New generated models
   `dp_canonical_current_patients` (in the commissioner's sphere at the as-of date, and alive),
   `dp_canonical_latest` and `_uat` (each patient's latest data point per phenotype version, by type, in
