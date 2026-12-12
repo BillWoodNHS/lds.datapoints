@@ -14,7 +14,7 @@ models:
           name: "Homeless (GP records)"
           purpose: "Homelessness recorded in GP records, lasting while it keeps being recorded: expires 365 days after the last record."
           version: 1
-          lifecycle: released
+          lifecycle: retired   # replaced by v2, which does not expire (R77)
           role: standalone
           visibility: visible
           sources: [olids.observation]

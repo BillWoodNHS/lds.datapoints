@@ -125,8 +125,7 @@ advice and interventions (smoking, alcohol, weight), "declined" and "unsuitable"
 
 - Type: status with expiry from the last record (`expiry: {days: N, from: last_evidence}`: true
   while it keeps being recorded), the window set by the indicator that reads it. The engine has
-  this; the only definition using it today is `social.homeless.gp` version 1, and homelessness no
-  longer expires from version 2 (R77). Pregnancy uses the other clock, a fixed time from the start
+  this; no released definition uses it now that homelessness no longer expires (R77). Pregnancy uses the other clock, a fixed time from the start
   (`maternity.pregnancy_gp`).
 - Exceptions ("declined", "unsuitable") are their own status phenotypes, read by the indicator's
   constellation, rather than attributes of what they except.

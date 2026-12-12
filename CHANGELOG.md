@@ -1,13 +1,16 @@
 # Changelog
 
 ## Unreleased
-- Homelessness no longer expires (R77, was OQ76). New `social.homeless.gp` version 2 (UAT): no
-  365-day expiry; a housed record ends the period. New value set `social.housed` (synthetic code
-  until the Pathway housing codes are loaded, OQ78) and status group `social.homeless` version 2
-  (terminal value `housed`). Worked example: p34, homeless from 10 Jan 2024, housed on 1 Sep 2025,
-  homeless again from 1 Mar 2026 (`expected_status_resolution`). Version 1 stays released until
-  version 2 is accepted. The expiry examples in status-endings.md, the status resolution concept page
-  and the definition reference no longer present homelessness as expiring.
+- Homelessness no longer expires (R77, was OQ76): new `social.homeless.gp` version 2, released, and
+  version 1 retired. Version 2 has no 365-day expiry; a housed record ends the period. Real codes from
+  Pathway's suggested housing fields (R78): `social.homeless` version 2 (unstable housing or
+  homeless) and the new `social.housed` (stable housing); the list's "other" and "unknown" codes
+  neither start nor end homelessness. New status group `social.homeless` version 2 (terminal value
+  `housed`). Worked example: p34, homeless from 10 Jan 2024, housed on 1 Sep 2025, homeless again
+  from 1 Mar 2026 (`expected_status_resolution`; the synthetic records now carry real codes). The
+  expiry examples in status-endings.md, the status resolution concept page and the definition
+  reference no longer present homelessness as expiring. Engine tests that used version 1 as a
+  released example now use version 2, or release their copy.
 - Stage G1: WNL ICB's dbt models assessed (`docs/design/wnl-assessment.md`; every model in
   `docs/design/wnl-inventory.csv`, from `wnl-icb-analytics/dbt-analytics` at `e46c97e`). About 380
   phenotypes: 49 registers, 41 measurements, 35 medication groups and about 90 recorded events as

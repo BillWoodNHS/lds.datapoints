@@ -14,12 +14,12 @@ models:
           name: "Homeless (GP records)"
           purpose: "Homelessness recorded in GP records, lasting until a record says the patient is housed (or death or departure). It does not expire (owner decision R77)."
           version: 2
-          lifecycle: uat
+          lifecycle: released
           role: standalone
           visibility: visible
           sources: [olids.observation]
           terminology:
-            - {value_set: social.homeless, version: "1"}
+            - {value_set: social.homeless, version: "2"}
             - {value_set: social.housed, version: "1"}
           status:
             group: social.homeless

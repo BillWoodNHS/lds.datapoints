@@ -11,7 +11,7 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | Provenance (OLAF) | london: the level of the body responsible for the definition |
 | Definition authority | `lds` (London Data Service) |
 | Owner (maintains the code) | `lds` |
-| Lifecycle, role, visibility | uat, standalone, visible |
+| Lifecycle, role, visibility | released, standalone, visible |
 | Purpose | Homelessness recorded in GP records, lasting until a record says the patient is housed (or death or departure). It does not expire (owner decision R77). |
 | Intended users | not recorded |
 | Coverage | not recorded |
@@ -22,7 +22,7 @@ The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue
 | Licence | AGPL-3.0 |
 | Inputs | not recorded |
 | Sources | `olids.observation` |
-| Value sets | `social.homeless` v1, `social.housed` v1 |
+| Value sets | `social.homeless` v2, `social.housed` v1 |
 | Model | `social_homeless_gp_v2` |
 
 **Citations**
@@ -41,7 +41,7 @@ No approvals.
 | Provenance (OLAF) | london: the level of the body responsible for the definition |
 | Definition authority | `lds` (London Data Service) |
 | Owner (maintains the code) | `lds` |
-| Lifecycle, role, visibility | released, standalone, visible |
+| Lifecycle, role, visibility | retired, standalone, visible |
 | Purpose | Homelessness recorded in GP records, lasting while it keeps being recorded: expires 365 days after the last record. |
 | Intended users | not recorded |
 | Coverage | not recorded |

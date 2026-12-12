@@ -782,34 +782,6 @@ with members as (
     'released' as definition_lifecycle,
     'standalone' as definition_role,
     'visible' as definition_visibility
-  from {{ ref('social_homeless_gp__periods') }}
-
-  union all
-
-  select
-    data_point_key,
-    data_point_id,
-    definition_version,
-    entity_type,
-    entity_key,
-    derivation,
-    confidence,
-    lineage_evidence,
-    lds_first_seen,
-    status_group,
-    status_value,
-    clinically_first_dated,
-    recorded_date,
-    presumed_start,
-    presumed_end,
-    end_reason,
-    has_quality_flags,
-    cast(null as {{ dp_attributes_type() }}) as attributes,
-    'london' as definition_provenance,
-    'lds' as definition_owner,
-    'uat' as definition_lifecycle,
-    'standalone' as definition_role,
-    'visible' as definition_visibility
   from {{ ref('social_homeless_gp_v2__periods') }}
 )
 

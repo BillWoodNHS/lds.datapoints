@@ -2,7 +2,7 @@ version: 2
 
 seeds:
   - name: vs_social_homeless
-    description: "Homelessness codes. SYNTHETIC example codes."
+    description: "Homelessness codes. Version 1: a SYNTHETIC example code. Version 2: the 'unstable housing or homeless' codes of Pathway's suggested housing fields (R77)."
     config:
       meta:
         value_set:
@@ -12,3 +12,4 @@ seeds:
           code_system: snomed
           versions:
             - {version: "1", source: "Synthetic example (placeholder for the clinically reviewed list)"}
+            - {version: "2", source: "Pathway, Suggested SNOMED housing fields list for NHS health teams (August 2024), unstable housing or homeless: temporary housing, bed and breakfast, hostel, sleeping rough, night shelter, refuge, squat, sofa surfing (one code for family and friends)"}

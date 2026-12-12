@@ -149,7 +149,11 @@ def test_the_snowflake_check_does_not_rely_on_secure_view_internals():
 
 
 def _copy_homeless(project: Path, id_: str, folder: str, **settings) -> None:
-    """A copy of social.homeless.gp under another id (owner lds), with meta.dp settings."""
+    """A copy of social.homeless.gp v1 under another id (owner lds), with meta.dp settings.
+
+    v1 is retired (R77), so the copy is released unless the settings say otherwise.
+    """
+    settings.setdefault("lifecycle", "released")
     src = project / HOMELESS
     model = id_.replace(".", "_")
     dst = project / f"models/definitions/lds/{folder}/{model}/{model}.yml"

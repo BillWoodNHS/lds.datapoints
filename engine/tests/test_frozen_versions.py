@@ -332,10 +332,10 @@ def test_a_frozen_version_is_retired_not_deleted(repo):
     for suffix in (".yml", ".sql"):
         (repo / f"{SMOKING_GP}_v2{suffix}").unlink()  # a draft: may go
     assert _frozen_errors(repo) == []
-    (repo / "models/definitions/lds/social/social_homeless_gp/social_homeless_gp.sql").unlink()
-    (repo / "models/definitions/lds/social/social_homeless_gp/social_homeless_gp.yml").unlink()
+    (repo / "models/definitions/lds/social/social_homeless_gp/social_homeless_gp_v2.sql").unlink()
+    (repo / "models/definitions/lds/social/social_homeless_gp/social_homeless_gp_v2.yml").unlink()
     errors = _frozen_errors(repo)
-    assert any("social.homeless.gp v1" in e and "retire" in e for e in errors), errors
+    assert any("social.homeless.gp v2" in e and "retire" in e for e in errors), errors
 
 
 def _commit(repo: Path, message: str) -> None:

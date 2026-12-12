@@ -112,8 +112,8 @@ Two clocks, set per phenotype (`status.expiry`):
 
 - **From the start** (`pregnancy`, 300 days): codes on 10 Jan and 1 Jun 2024 still expire on
   5 Nov 2024.
-- **From the last evidence** (`social.homeless.gp` version 1, 365 days): records on 10 Jan 2024
-  and 1 Jan 2025 keep it open until 1 Jan 2026. Version 2 does not expire (R77): a housed record on
+- **From the last evidence** (`social.homeless.gp` version 1, now retired, 365 days): records on 10 Jan 2024
+  and 1 Jan 2025 keep it open until 1 Jan 2026. Version 2, released, does not expire (R77): a housed record on
   1 Sep 2025 ends the period, and a new record on 1 Mar 2026 starts another, still open.
 
 ## 🔧 How the engine runs it
