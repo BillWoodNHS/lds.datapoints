@@ -2,7 +2,7 @@
 
 **Status: proposal, December 2026.** This page assesses the dbt models that analysts in WNL ICB write
 today, to decide which become phenotypes here, and of which type. It decides nothing by itself. The
-choices it needed are recorded as decisions R63 to R71 and open questions OQ70 and OQ73 ([open questions](../open-questions.md)), and each
+choices it needed are recorded as decisions R63 to R72 and open questions OQ70 and OQ73 ([open questions](../open-questions.md)), and each
 batch of phenotypes it proposes is its own pull request (stage G3 onwards).
 
 **Source.** `wnl-icb-analytics/dbt-analytics`, public (OGL v3 and MIT, Crown copyright), read at
@@ -165,7 +165,7 @@ quality reports are about services, not patients: not phenotypes.
 
 | Gap | WNL | Proposal | Decision |
 | --- | --- | --- | --- |
-| **Age conditions** | 13 registers set an age at the reference date (or at death): 5+, 16+, 17+, 18+, 50 to 74, 75+, under 18, under 14; WNL ages people from an approximate birth date (the middle of the birth month) | No date of birth is stored (R63). Flags and bands only (R67), from the GP date of birth, else PDS's taken as mid-month and flagged approximate (R68); age in whole years in the PMI (R69); a guard (R70). Age-band statuses (`demographics.age_18_plus`) are read by each register's constellation; their dates must not reveal a birthday | OQ70 |
+| **Age conditions** | 13 registers set an age at the reference date (or at death): 5+, 16+, 17+, 18+, 50 to 74, 75+, under 18, under 14; WNL ages people from an approximate birth date (the middle of the birth month) | No date of birth is stored (R63). Flags and bands only (R67), from the GP date of birth, else PDS's taken as mid-month and flagged approximate (R68); age in whole years in the PMI (R69); a guard (R70). An internal age phenotype, never published, read by each register's constellation; an age takes effect from the 1st of the month after the birthday (R72; warning: users will want more exactness) | OQ70, R72 |
 | **Date-quality rules** | A clinical date later than its recorded date becomes the recorded date; a missing clinical date becomes 1900-01-01; recorded dates before 1900 are migration placeholders (`observation_clinical_date`) | Decided (R64): the same rule, in the engine as `dp_clinical_date()` until a cleaning and modelling layer exists; the guard allows it | R64 |
 | **"Known by" history** | `pit_*` registers count a record at a date only once both its clinical date and its recorded date are on or before it | As-known reproducibility is open (known gaps, item 9; OQ63). WNL's rule is a worked answer to compare | OQ63 |
 | **Patient key** | WNL keys everything by OLIDS `person_id` (one person across practices), read through `patient_person` | Decided (R65): `sk_patient_id`, LDS's pseudonym of the NHS number, from the OLIDS person record (being added) | R65 |

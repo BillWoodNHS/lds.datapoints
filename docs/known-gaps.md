@@ -32,6 +32,8 @@ Not built: the `partner-quorum` check, the old-against-new `comparison-report`, 
 
 Guards (`engine/dpengine/guards.py`) are lexical, not a SQL parser: they err towards rejecting, and they are defence in depth behind the build role, which does not exist yet.
 
+Warning (R72): a phenotype that reads an age is deliberately inexact around the birthday: the age takes effect from the 1st of the month after it, so a date of birth cannot be worked out from the phenotype's dates. Users will want more exactness; any change needs IG approval. (Ages are not built yet, OQ70.)
+
 Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `start_date` because the PDS history has no load metadata (docs/open-questions.md OQ8).
 
 ## ❓ Choices made that need a decision
