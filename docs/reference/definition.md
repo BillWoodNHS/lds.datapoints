@@ -149,14 +149,14 @@ approval, but it changes what is presented.
 The warehouse size class its models run on: the definition's own model and every model the engine
 generates from it (status steps and periods, accounting periods, a convergence's SQL). Optional;
 without one, the build's default warehouse. The platform maps each class to a warehouse per
-environment (`DP_WAREHOUSE_XS` to `DP_WAREHOUSE_2XL`; [placeholders](../placeholders.md)): a definition
-never names a warehouse. How it is run, not what it computes: outside the approval hash, so it may be
+environment (`DP_WAREHOUSE_XS` to `DP_WAREHOUSE_2XL`); where a class's variable is unset, and always
+on the `pr` target (untrusted SQL), there is no switch. A definition never names a warehouse. How it is run, not what it computes: outside the approval hash, so it may be
 changed on a frozen version. Choose the smallest class that builds in time; who may choose the large
 classes is OQ66.
 
 | Value | Meaning | Effect |
 | --- | --- | --- |
-| `xs` | Extra small. | Switches to the `xs` warehouse for this model on Snowflake. |
+| `xs` | Extra small. | Switches to the `xs` warehouse (`DP_WAREHOUSE_XS`) for this model on Snowflake, except on the `pr` target. |
 | `s` | Small. | As above, the `s` warehouse. |
 | `m` | Medium. | As above, `m`. |
 | `l` | Large. | As above, `l`. |
@@ -401,15 +401,16 @@ The unit of the answer (`attendances`, `bed_days`). Written to `tally_unit`. Req
 ### `accounting.incremental`
 
 Whether the definition reads only the source rows loaded since the last build. Optional; default
-`false`. With `true`, the SQL must filter on the source's load column with the hook, and only then:
+`false`. With `true`, the SQL must filter on the source's load column with the hook, and only then,
+and emit one row per source record (no `group by`):
 
 ```sql
-where loaded_at > {{ dp_since() }}
+where loaded_at >= {{ dp_since() }}
 ```
 
 The engine keeps every event in `<model>__events` and rebuilds the periods only for the patients
-that new rows, or the move of the as-of date, touch. A row deleted or changed in place in the source
-needs a full refresh, of the definition and its generated models together. See
+that new rows, or the move of the as-of date, touch. A row deleted from the source needs a full
+refresh, of the definition and its generated models together (the store refuses one on its own). See
 [accounting at scale](../design/accounting-at-scale.md#3-the-incremental-hook-optional-per-definition).
 Part of the approved content, like the SQL that uses it: adopt it in a new version.
 

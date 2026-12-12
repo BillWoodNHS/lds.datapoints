@@ -26,7 +26,7 @@ models:
             window: {length: 12, unit: month}
             tally: count
             tally_unit: attendances
-            incremental: true   # reads only rows loaded since the last build: where loaded_at > dp_since()
+            incremental: true   # reads only rows loaded since the last build: where loaded_at >= dp_since()
     columns:
       - name: data_point_key
         data_type: varchar

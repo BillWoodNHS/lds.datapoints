@@ -74,7 +74,8 @@ Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
 - Accounting definitions emit events (`event_at`, `event_amount`), never counts or windows, and
   declare `meta.dp.accounting`; a constellation reading a count refs `<model>__periods`. For a
   high-volume source, one row per patient per day; for a very large one, `incremental: true` with
-  `where loaded_at > {{ dp_since() }}` (only in accounting definitions).
+  `where loaded_at >= {{ dp_since() }}` (only in accounting definitions, one row per source record:
+  no `group by`, so never with the roll-up).
 - `meta.dp.compute` (`xs` to `2xl`) chooses a warehouse size class; never name a warehouse.
 - Never use the bare phrase "first detected": use `clinically_first_dated`, `recorded_date` or
   `lds_first_seen`.

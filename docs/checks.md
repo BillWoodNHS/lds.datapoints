@@ -18,9 +18,9 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | `lint` | `make lint` | All pre-commit hooks on all files (below) | `lint` |
 | `test-and-build` | `make test` | Engine tests, coverage floor in `engine/pyproject.toml` (only goes up). Includes `engine/tests/test_docs.py`: every setting and fixed value documented in `docs/reference/`, every relative link and anchor in the docs resolves, every Mermaid block names a diagram type and holds no `;`, every alert (`> [!NOTE]` and the rest) will render | |
 | | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate` ([what it checks](#-what-dpengine-validate-checks)) | `manifest-schema`, `generated-fresh`, `file-allowlist` |
-| | `make build` | `dbt build` on DuckDB as `nel` (contracts, unit and data tests, expected-results seeds, generated key tests: `data_point_key` with `definition_version` unique in every canonical table, the key alone in production), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
+| | `make build` | `dbt build --full-refresh` on DuckDB as `nel` (from scratch every time: no incremental state or stale seed carried over) (contracts, unit and data tests, expected-results seeds, generated key tests: `data_point_key` with `definition_version` unique in every canonical table, the key alone in production), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
-| | `make build-incremental` | `scripts/check-incremental.sh`: builds the incremental accounting example twice in its own database (`target/incremental.duckdb`, through `DP_DUCKDB_PATH`; the ECDS file through the var `dp_ecds_attendances_csv`), the second time incrementally, and compares its periods with a full build ([accounting at scale](design/accounting-at-scale.md)) | `pr-build` |
+| | `make build-incremental` | `scripts/check-incremental.sh`: builds the incremental accounting example four times in its own database (`target/incremental.duckdb`, through `DP_DUCKDB_PATH`; the ECDS file through the var `dp_ecds_attendances_csv`), incrementally after a skipped periods build and with the as-of date moving forward and back, and compares its periods with a full build each time ([accounting at scale](design/accounting-at-scale.md)) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
 | `dependency-review` | | Fails on dependencies with known moderate-or-worse vulnerabilities | |
 | `codeql` (separate workflow) | | Static analysis of the engine and of the workflows | |
@@ -42,7 +42,8 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
   follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
   hand-written convergence SQL, one released version per id. An accounting definition declares
   `meta.dp.accounting`; `accounting.incremental: true` and the hook `{{ dp_since() }}` in its SQL go
-  together, and only on accounting definitions ([accounting at scale](design/accounting-at-scale.md)).
+  together, only on accounting definitions, and an incremental definition has no `group by`
+  ([accounting at scale](design/accounting-at-scale.md)).
 - **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal
   the `dp_value_set()` calls and respect ownership; value set provenance.
 - **Status groups:** schema, folder, owner, values named by rules, one rule per transition, remaps

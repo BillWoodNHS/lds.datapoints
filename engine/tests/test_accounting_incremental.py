@@ -1,7 +1,7 @@
 """The optional incremental hook for accounting (docs/design/accounting-at-scale.md).
 
 An accounting definition may declare `accounting.incremental: true` and read only the source rows
-loaded since the last build: `where loaded_at > {{ dp_since() }}`. The engine then keeps every event
+loaded since the last build: `where loaded_at >= {{ dp_since() }}`. The engine then keeps every event
 in a store it generates (`<model>__events`, incremental) and rebuilds the periods (`__periods`,
 incremental) only for patients with new events, or whose periods change because the as-of date moved.
 The worked example is urgent_care.ae_attendances_12m v2 (draft): the same periods as v1, which is
@@ -14,7 +14,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from dpengine.generate import render_accounting_events, render_accounting_periods, render_all
+from dpengine.generate import (
+    render_accounting_events,
+    render_accounting_periods,
+    render_accounting_periods_build,
+    render_all,
+)
 from dpengine.guards import check_sql_text
 from dpengine.registry import ACCOUNTING_DIR, load_definitions
 from dpengine.validate import validate_project
@@ -59,7 +64,7 @@ def test_the_worked_example_is_an_incremental_draft_of_the_same_measure():
     assert v2.lifecycle == "draft"
     assert v2.incremental and not v1.incremental
     assert v2.accounting | {"incremental": False} == v1.accounting | {"incremental": False}
-    assert "{{ dp_since() }}" in (ROOT / V2_SQL).read_text()
+    assert "where loaded_at >= {{ dp_since() }}" in (ROOT / V2_SQL).read_text()
     assert validate_project(ROOT) == []
 
 
@@ -70,7 +75,7 @@ def test_the_hook_passes_the_guards():
 # --------------------------------------------------------------------------- validation
 def test_incremental_needs_the_hook(project):
     sql = project / V2_SQL
-    sql.write_text(sql.read_text().replace("where loaded_at > {{ dp_since() }}", ""))
+    sql.write_text(sql.read_text().replace("where loaded_at >= {{ dp_since() }}", ""))
     assert any("dp_since()" in e and "incremental" in e for e in validate_project(project))
 
 
@@ -82,8 +87,32 @@ def test_the_hook_needs_incremental(project):
 def test_the_hook_is_only_for_accounting(project):
     sql = project / WEIGHT_SQL
     text = sql.read_text().rstrip()
-    sql.write_text(text + "\n  and loaded_at > {{ dp_since() }}\n")
+    sql.write_text(text + "\n  and loaded_at >= {{ dp_since() }}\n")
     assert any("dp_since()" in e and "accounting" in e for e in validate_project(project))
+
+
+@pytest.mark.parametrize("hook", ["{{ dp_since () }}", "{{- dp_since() -}}", "{{ dp_since() | trim }}"])
+def test_any_spelling_of_the_hook_counts(project, hook):
+    sql = project / V2_SQL
+    sql.write_text(sql.read_text().replace("{{ dp_since() }}", hook))
+    assert validate_project(project) == []
+
+
+def test_an_incremental_definition_emits_one_row_per_record(project):
+    """A roll-up row read incrementally holds only the day's new records and would replace the day in
+    the store (keyed on data_point_key): incremental definitions may not group."""
+    sql = project / V2_SQL
+    text = sql.read_text().replace(
+        "where loaded_at >= {{ dp_since() }}", "where loaded_at >= {{ dp_since() }}\ngroup by 1, 2"
+    )
+    sql.write_text(text)
+    assert any("group by" in e and "incremental" in e for e in validate_project(project))
+
+
+def test_a_comment_mentioning_group_by_is_not_a_roll_up(project):
+    sql = project / V2_SQL
+    sql.write_text("-- no group by here: one row per record\n" + sql.read_text())
+    assert validate_project(project) == []
 
 
 def test_incremental_must_be_a_boolean(project):
@@ -102,7 +131,9 @@ def test_an_incremental_definition_gets_an_event_store():
 
 
 def test_its_periods_are_rebuilt_per_patient():
-    sql = render_accounting_periods(_v(ROOT, 2))
+    v2 = _v(ROOT, 2)
+    assert v2.periods_build_model == "urgent_care_ae_attendances_12m_v2__periods_build"
+    sql = render_accounting_periods_build(v2)
     assert "dp_accounting_periods_incremental(" in sql
     assert "materialized='incremental'" in sql
     assert "unique_key=['entity_type', 'entity_key']" in sql
@@ -112,9 +143,28 @@ def test_its_periods_are_rebuilt_per_patient():
     assert "-- depends_on: {{ ref('urgent_care_ae_attendances_12m_v2') }}" in sql
 
 
+def test_the_periods_are_a_view_without_the_rebuild_markers():
+    """Every rebuilt patient gets a marker row, so delete+insert clears its old periods even when it
+    now has none (the as-of date moved back); the periods everyone reads leave the markers out."""
+    sql = render_accounting_periods(_v(ROOT, 2))
+    assert "materialized='view'" in sql
+    assert "from {{ ref('urgent_care_ae_attendances_12m_v2__periods_build') }}" in sql
+    assert "where not is_rebuild_marker" in sql
+    for col in ("data_point_key", "valid_from", "valid_to", "tally_value", "tally_unit"):
+        assert col in sql
+    assert "dp_as_of_end" not in sql
+
+
+def test_the_store_refuses_a_full_refresh_without_its_definition():
+    sql = render_accounting_events(_v(ROOT, 2))
+    assert "flags.FULL_REFRESH" in sql
+    assert "'model.lds_datapoints.urgent_care_ae_attendances_12m_v2' not in selected_resources" in sql
+    assert "raise_compiler_error" in sql
+
+
 def test_a_definition_without_the_hook_is_built_in_full():
     v1 = _v(ROOT, 1)
-    assert v1.events_store_model is None
+    assert v1.events_store_model is None and v1.periods_build_model is None
     sql = render_accounting_periods(v1)
     assert "incremental" not in sql
     assert "dp_accounting_periods(" in sql
@@ -124,4 +174,5 @@ def test_generate_writes_the_store_and_the_periods():
     out = render_all(ROOT)
     assert ROOT / ACCOUNTING_DIR / "urgent_care_ae_attendances_12m_v2__events.sql" in out
     assert ROOT / ACCOUNTING_DIR / "urgent_care_ae_attendances_12m_v2__periods.sql" in out
+    assert ROOT / ACCOUNTING_DIR / "urgent_care_ae_attendances_12m_v2__periods_build.sql" in out
     assert ROOT / ACCOUNTING_DIR / "urgent_care_ae_attendances_12m__events.sql" not in out

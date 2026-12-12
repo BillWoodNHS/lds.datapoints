@@ -599,12 +599,9 @@ def render_attribute_rules(defs: list[Definition]) -> str:
     )
 
 
-def render_accounting_periods(d: Definition) -> str:
-    """The periods of an accounting phenotype, built from its events (stage F4, R53 to R56): over each
-    period the answer (the count, or sum, of events in the window) is exactly the same. An incremental
-    phenotype's periods are rebuilt only for the patients its new events, or the as-of date, touch."""
+def _accounting_args(d: Definition) -> str:
     acc = d.accounting
-    args = (
+    return (
         f"    definition_id={_q(d.id)},\n"
         + f"    definition_version={d.version},\n"
         + f"    events_model={_q(d.name)},\n"
@@ -614,15 +611,33 @@ def render_accounting_periods(d: Definition) -> str:
         + f"    tally={_q(acc['tally'])},\n"
         + f"    tally_unit={_q(acc['tally_unit'])}"
     )
-    if not d.incremental:
+
+
+def render_accounting_periods(d: Definition) -> str:
+    """The periods of an accounting phenotype, built from its events (stage F4, R53 to R56): over each
+    period the answer (the count, or sum, of events in the window) is exactly the same. An incremental
+    phenotype's periods are a view of its build table, less the rebuild markers."""
+    if d.incremental:
+        cols = ",\n  ".join(c["name"] for c in contracts.contract_columns("accounting"))
         return (
             HEADER_SQL
-            + _compute(d)
-            + f"-- Accounting periods of {d.id} v{d.version}, built from the events in {d.name}.\n"
-            + "{{ dp_accounting_periods(\n"
-            + args
-            + ") }}\n"
+            + "{{ config(materialized='view') }}\n"
+            + f"-- Accounting periods of {d.id} v{d.version}: {d.periods_build_model} less its rebuild markers.\n"
+            + f"select\n  {cols}\nfrom {{{{ ref({_q(d.periods_build_model)}) }}}}\nwhere not is_rebuild_marker\n"
         )
+    return (
+        HEADER_SQL
+        + _compute(d)
+        + f"-- Accounting periods of {d.id} v{d.version}, built from the events in {d.name}.\n"
+        + "{{ dp_accounting_periods(\n"
+        + _accounting_args(d)
+        + ") }}\n"
+    )
+
+
+def render_accounting_periods_build(d: Definition) -> str:
+    """An incremental accounting phenotype's periods, rebuilt only for the patients its new events,
+    the store's new rows or the move of the as-of date touch, with a marker row per rebuilt patient."""
     meta = f", meta={{'dp_compute': {_q(d.compute)}}}" if d.compute else ""
     return (
         HEADER_SQL
@@ -632,22 +647,29 @@ def render_accounting_periods(d: Definition) -> str:
         + "-- in full on the first build and on a full refresh, otherwise only for the patients touched.\n"
         + f"-- depends_on: {{{{ ref({_q(d.name)}) }}}}\n"
         + "{{ dp_accounting_periods_incremental(\n"
-        + args
+        + _accounting_args(d)
         + f",\n    store_model={_q(d.events_store_model)}) }}}}\n"
     )
 
 
 def render_accounting_events(d: Definition) -> str:
     """The store of every event of an incremental accounting phenotype: its own model holds only the
-    rows loaded since the last build (dp_since()); this keeps them all, one row per data_point_key."""
+    rows loaded since the last build (dp_since()); this keeps them all, one row per data_point_key.
+    Its only input is that last delta, so a full refresh must rebuild the definition with it."""
     meta = f", meta={{'dp_compute': {_q(d.compute)}}}" if d.compute else ""
+    unique_id = f"model.lds_datapoints.{d.name}"
     return (
         HEADER_SQL
         + "{{ config(materialized='incremental', unique_key='data_point_key', "
         + f"incremental_strategy='delete+insert'{meta}) }}}}\n"
         + f"-- Every event of {d.id} v{d.version}: {d.name} holds those loaded since the last build.\n"
-        + "-- A full refresh must rebuild both together (dbt build --full-refresh -s "
-        + f"{d.name}+).\n"
+        + f"{{% if execute and flags.FULL_REFRESH and {_q(unique_id)} not in selected_resources %}}\n"
+        + "  {{ exceptions.raise_compiler_error("
+        + _q(
+            f"{d.events_store_model}: a full refresh would rebuild it from the last load alone. "
+            f"Refresh the definition with it: dbt build --full-refresh -s {d.name}+"
+        )
+        + ") }}\n{% endif %}\n"
         + f"select * from {{{{ ref({_q(d.name)}) }}}}\n"
     )
 
@@ -920,6 +942,9 @@ def render_all(root: Path) -> dict[Path, str]:
             out[root / ACCOUNTING_DIR / f"{d.output_model}.sql"] = render_accounting_periods(d)
             if d.incremental:
                 out[root / ACCOUNTING_DIR / f"{d.events_store_model}.sql"] = render_accounting_events(d)
+                out[root / ACCOUNTING_DIR / f"{d.periods_build_model}.sql"] = render_accounting_periods_build(
+                    d
+                )
         elif d.type == "convergence":
             out[d.generated_sql_path(root)] = render_convergence(defs, d)
     for rel, text in render_phenotype_views(defs).items():

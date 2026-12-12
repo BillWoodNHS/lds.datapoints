@@ -33,12 +33,14 @@ check:           ## generated files current, definitions and guards valid
 	dpengine generate --check
 	dpengine validate
 
+# --full-refresh: every build starts again, so the incremental models (accounting at scale) and seeds
+# whose columns changed never carry state from an earlier local build.
 build:           ## build and test on DuckDB as nel, then compare declared sources with the SQL
-	$(DBT) build --profiles-dir . --target dev
+	$(DBT) build --profiles-dir . --target dev --full-refresh
 	dpengine validate --manifest target/manifest.json
 
 build-sel:       ## build and test on DuckDB as sel
-	$(DBT) build --profiles-dir . --target dev --vars '{dp_subscriber: sel}'
+	$(DBT) build --profiles-dir . --target dev --full-refresh --vars '{dp_subscriber: sel}'
 
 build-incremental: ## build the incremental accounting example twice and compare with a full build
 	scripts/check-incremental.sh

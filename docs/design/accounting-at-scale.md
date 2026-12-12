@@ -23,13 +23,15 @@ what is stored besides them, and in how often it is recomputed.
 For a high-volume source, a definition emits one row per patient per day: `tally: sum`, the day's
 count in `event_amount`, `dp_lineage_json()` holding the day's records as one evidence set. Dated
 events can change the answer only at midnight, so the periods are the same; the events table shrinks
-by the number of records per patient-day. No engine change. Not for windows in minutes or hours.
+by the number of records per patient-day. No engine change. Not for windows in minutes or hours, and
+not with the incremental hook (section 3).
 Checked by `tests/test_accounting_daily_rollup.sql`; [authoring guide](../authoring-guide.md#high-volume-sources-roll-up-to-one-row-per-patient-per-day).
 
 ## 2. Warehouse size classes
 
 `meta.dp.compute`: `xs`, `s`, `m`, `l`, `xl` or `2xl`. The platform maps each class to a warehouse per
-environment (`DP_WAREHOUSE_<CLASS>`), so a definition never names one, and a pre-hook on the
+environment (`DP_WAREHOUSE_<CLASS>`; no switch where it is unset, and none on the `pr` target, which
+builds untrusted SQL), so a definition never names one, and a pre-hook on the
 definitions and generated folders switches to it for that model (`macros/dp_compute.sql`). The models
 the engine generates from a definition (status steps and periods, accounting events and periods, a
 convergence) carry its class. The class is how a model is run, not what it computes: it is outside
@@ -44,40 +46,54 @@ than once; a view only moves a full rebuild elsewhere.
 A definition declares `accounting.incremental: true` and adds one line:
 
 ```sql
-where loaded_at > {{ dp_since() }}
+where loaded_at >= {{ dp_since() }}
 ```
 
-`dp_since()` is the latest `lds_first_seen` the engine already holds for it: the definition reads only
-rows loaded after the last build, and on the first build or a full refresh reads everything. The
-engine generates:
+`dp_since()` is the latest `lds_first_seen` the engine already holds for it: the definition reads
+the rows loaded at or after the last load it read (those at that instant again, so a load committed
+in two parts at one instant is not missed; the store's key drops the duplicates). On the first build
+or a full refresh it reads everything. The engine generates:
 
 | Model | Materialisation | Holds |
 | --- | --- | --- |
 | `<model>` (the definition) | table | the events loaded since the last build |
 | `<model>__events` | incremental, one row per `data_point_key` | every event |
-| `<model>__periods` | incremental, delete and insert per patient | the periods, plus `dp_as_of_end` (not in the contract) |
+| `<model>__periods_build` | incremental, delete and insert per patient | the periods, one marker row per rebuilt patient, and per row the as-of instant and store watermark it was built with |
+| `<model>__periods` | view | the periods: the build table less its markers, contract columns only |
 
 On an incremental build the periods are rebuilt, from all their events, for the patients whose
 periods can have changed, and only them:
 
-1. patients with rows in the definition's model: new, late (an old date, loaded now) or reloaded;
-2. patients with an event arriving or leaving its window between the as-of instant of the last build
-   (`dp_as_of_end`) and this one's, in either direction.
+1. patients with rows in the definition's model: new, late (an old date, loaded now) or re-read;
+2. patients with rows in the store newer than the store's newest row when the periods were last built:
+   rows a build stored while its periods build failed or was not selected;
+3. patients with an event arriving or leaving its window between the as-of instant their own periods
+   were last built for and this build's, in either direction; and patients with no row yet.
 
-Any other patient's periods are exactly as they were. Validation: the flag and the hook go together,
-and only on accounting definitions.
+Each rebuilt patient also gets a marker row, so delete and insert clears its old periods even when it
+now has none (the as-of date moved back before all its events). Any other patient's periods are
+exactly as they were.
 
-**Assumptions**, recorded in OQ67: a source row keeps its `loaded_at`; rows loaded at the same
-instant as the last load read were read with it; a row deleted or changed in place in the source
-leaves the store only on a full refresh, run on a schedule; a full refresh rebuilds the definition
-and its generated models together (`dbt build --full-refresh -s <model>+`), never the store alone.
+**Rules the engine enforces:** the flag and the hook go together, only on accounting definitions;
+an incremental definition emits one row per source record, without `group by`, because a day's
+roll-up read incrementally holds only that day's new records and would replace the stored day; the
+event store refuses a full refresh that does not also rebuild its definition, since its only input
+is the last load. `make build` and `make build-sel` run with `--full-refresh`, so local builds never
+carry incremental state.
+
+**Rule 4's one exception:** `dp_since()` reads the definition's own event store, written by the
+engine, without `ref()` (a `ref()` would make the store an input of the definition that feeds it).
+
+**Assumptions**, recorded in OQ67: a source row keeps its `loaded_at`, and no row is loaded with an
+earlier `loaded_at` than rows already read; a row deleted from the source leaves the store only on a
+full refresh, run on a schedule.
 
 **Worked example:** `urgent_care.ae_attendances_12m` v2 (draft), the same as v1 with the hook.
-`make build-incremental` (`scripts/check-incremental.sh`) builds it as of 2025-06-01 with only the rows
-loaded by then, then incrementally as of the project's as-of date with every row (later loads; p5's
-attendance of 2025-12-20, loaded 2026-11-01; p27's window ending between the two dates). Its periods
-must equal v1's, built in full (`tests/test_accounting_incremental_agrees.sql`), and its own model
-must hold only the rows loaded after the first build.
+`make build-incremental` (`scripts/check-incremental.sh`) builds it four times and compares it with v1
+built in full: as of 2025-06-01 with only the rows loaded by then; with every row, the store only (a
+skipped periods build); the periods as of the project's as-of date (late attendances for p6 and p25,
+windows closing for p2 and p27 with no new rows); and as of 2025-06-01 again (p1, p5 and p7 lose every
+period). Switching off any one of the three rules, or the markers, fails it.
 
 ## Not done
 

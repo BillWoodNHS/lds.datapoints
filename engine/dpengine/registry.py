@@ -187,6 +187,12 @@ class Definition:
         return self.name + "__events" if self.incremental else None
 
     @property
+    def periods_build_model(self) -> str | None:
+        """The table an incremental accounting phenotype's periods are rebuilt in, with a marker row
+        per rebuilt patient; `output_model` is a view of it without the markers."""
+        return self.name + "__periods_build" if self.incremental else None
+
+    @property
     def accounting(self) -> dict:
         """An accounting phenotype's measure, window and tally (stage F4)."""
         return self.dp.get("accounting") or {}

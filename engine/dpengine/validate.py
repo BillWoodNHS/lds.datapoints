@@ -38,8 +38,11 @@ from .value_sets import load_value_sets
 _SCHEMA = json.loads(Path(__file__).with_name("dp_meta.schema.json").read_text())
 _VALIDATOR = Draft202012Validator(_SCHEMA)
 
-# the incremental hook in a definition's SQL
-_DP_SINCE_RE = re.compile(r"\{\{-?\s*dp_since\(\s*\)\s*-?\}\}")
+# the incremental hook in a definition's SQL: dp_since( anywhere inside a {{ }} expression
+_DP_SINCE_RE = re.compile(r"\{\{[^}]*\bdp_since\s*\(", re.DOTALL)
+# a roll-up, outside comments: refused in an incremental definition
+_GROUP_BY_RE = re.compile(r"\bgroup\s+by\b", re.IGNORECASE)
+_SQL_COMMENT_RE = re.compile(r"--[^\n]*|/\*.*?\*/|\{#.*?#\}", re.DOTALL)
 
 
 def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]:
@@ -168,7 +171,16 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
         errs.append(f"{where}: the SQL reads dp_since(): declare accounting.incremental: true")
     elif d.accounting.get("incremental") is True and not uses_since:
         errs.append(
-            f"{where}: accounting.incremental: true needs the hook in the SQL: where loaded_at > {{{{ dp_since() }}}}"
+            f"{where}: accounting.incremental: true needs the hook in the SQL: where loaded_at >= {{{{ dp_since() }}}}"
+        )
+    if (
+        d.incremental
+        and d.sql_path.exists()
+        and _GROUP_BY_RE.search(_SQL_COMMENT_RE.sub(" ", d.sql_path.read_text()))
+    ):
+        errs.append(
+            f"{where}: an incremental definition emits one row per source record, without group by: a "
+            "roll-up read incrementally holds only the new records and would replace the stored row"
         )
     if d.own_view and d.visibility != "visible":
         errs.append(

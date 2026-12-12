@@ -42,7 +42,9 @@ YAML, run `make generate` before building.
    (`governance/organisations.yml`: `lds/`, `<icb>/`, `<provider>/`), never the OLAF `provenance`.
 4. **Sources by `source()`, data points by `ref()`;** constellations list every `ref()` in
    `meta.dp.inputs`. A definition is a single select: no hooks, macros, `run_query`, `env_var`,
-   `config()`, direct table reads or `var()` other than `dp_as_of_date` (`dpengine/guards.py`).
+   `config()`, direct table reads or `var()` other than `dp_as_of_date` (`dpengine/guards.py`). The one
+   exception is the engine's `dp_since()` hook, which reads the definition's own event store
+   (`docs/design/accounting-at-scale.md`).
 5. **Lineage on every row,** with evidence sets (outer array = alternatives, inner = conjunction).
 6. **`lds_first_seen` from source load metadata,** never build time.
 7. **No `departure_of_entity` in canonical data;** only `dp_present` applies it, per subscriber.

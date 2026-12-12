@@ -1,9 +1,22 @@
 # Changelog
 
 ## Unreleased
+- Accounting at scale, review fixes. Incremental hook: the bound is inclusive
+  (`where loaded_at >= {{ dp_since() }}`), so rows committed at the last load's instant are not
+  missed; an incremental definition may not `group by` (a roll-up read incrementally replaced the
+  stored day with its new records); the periods are rebuilt in `<model>__periods_build` with a marker
+  row per rebuilt patient, and `<model>__periods` is a view without them, so a patient left with no
+  periods (the as-of date moved back) loses its old ones; patients with store rows newer than the last
+  periods build are rebuilt (a skipped or failed periods build no longer strands them); the as-of
+  instant is kept per patient; the event store refuses a full refresh without its definition; the
+  hook is found in any spelling. `make build` and `make build-sel` run with `--full-refresh`.
+  Warehouse classes: no switch where `DP_WAREHOUSE_<CLASS>` is unset (the `LDS_DP_WH_*` defaults are
+  gone) and none on the `pr` target. Rule 4 names `dp_since()` as its one exception. Worked example:
+  four builds in `scripts/check-incremental.sh` and new synthetic attendances e19 to e22 (late rows for
+  p6 and p25, a window closing for p2); the expected seeds gain their periods.
 - Accounting at scale, step 3: the optional incremental hook. An accounting definition may declare
   `accounting.incremental: true` and read only rows loaded since its last build,
-  `where loaded_at > {{ dp_since() }}` (new `macros/dp_accounting_incremental.sql`; the flag and the
+  `where loaded_at >= {{ dp_since() }}` (new `macros/dp_accounting_incremental.sql`; the flag and the
   hook are validated together, accounting only). dpengine generates `<model>__events` (incremental
   store of every event) and makes `<model>__periods` incremental: the periods are rebuilt only for
   patients with new or late rows, or whose window changes between the last build's as-of instant and

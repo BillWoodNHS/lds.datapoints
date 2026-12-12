@@ -236,9 +236,11 @@ the worked example's periods. (`olids.appointment` here is illustrative, not a d
 ### Very large sources: read only what is new
 
 Add `incremental: true` to the `accounting` block and filter on the source's load column:
-`where loaded_at > {{ dp_since() }}`. Each build then reads only the rows loaded since the last
-one, and the engine rebuilds only the patients they touch. Use it when a full rebuild is too slow,
-with the roll-up above if the source is also high-volume. The worked example is
+`where loaded_at >= {{ dp_since() }}`. Each build then reads only the rows loaded since the last
+one (those at the last load's instant again, which the engine drops as duplicates), and the engine
+rebuilds only the patients they touch. Use it when a full rebuild is too slow. Emit one row per
+source record: an incremental definition may not use `group by`, so it never rolls up. A day's
+roll-up read incrementally would hold only that day's new records and replace the stored day. The worked example is
 `urgent_care.ae_attendances_12m` v2; the rules and assumptions are in
 [accounting at scale](design/accounting-at-scale.md). To give a definition more compute, set
 [`compute`](reference/definition.md#compute) (`xs` to `2xl`): the smallest class that builds in time. Reference:

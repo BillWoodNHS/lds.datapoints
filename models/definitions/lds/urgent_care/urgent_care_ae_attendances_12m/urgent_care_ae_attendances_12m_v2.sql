@@ -18,4 +18,4 @@ from {{ source('ecds', 'attendances') }}
 -- Incremental (docs/design/accounting-at-scale.md): only the rows loaded since the last build. The
 -- engine keeps every event in urgent_care_ae_attendances_12m_v2__events and rebuilds the periods of
 -- the patients they touch. A full refresh reads everything.
-where loaded_at > {{ dp_since() }}
+where loaded_at >= {{ dp_since() }}

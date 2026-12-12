@@ -3,6 +3,10 @@ p1,2026-01-10 00:00:00,2026-03-03 00:00:00,1,observed,"[[{""ref"":""ecds.attenda
 p1,2026-03-03 00:00:00,2026-09-09 00:00:00,2,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e1""]}],[{""ref"":""ecds.attendances"",""keys"":[""e2""]}]]",2026-02-01 08:00:00
 p1,2026-09-09 00:00:00,,3,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e1""]}],[{""ref"":""ecds.attendances"",""keys"":[""e2""]}],[{""ref"":""ecds.attendances"",""keys"":[""e3""]}]]",2026-02-01 08:00:00
 p2,2022-06-01 00:00:00,2023-06-01 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e17""]}]]",2022-07-01 08:00:00
+p2,2024-09-01 00:00:00,2025-09-01 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e20""]}]]",2024-10-01 08:00:00
+p25,2023-05-01 00:00:00,2023-08-01 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e21""]}]]",2023-06-01 08:00:00
+p25,2023-08-01 00:00:00,2024-05-01 00:00:00,2,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e21""]}],[{""ref"":""ecds.attendances"",""keys"":[""e22""]}]]",2023-06-01 08:00:00
+p25,2024-05-01 00:00:00,2024-08-01 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e22""]}]]",2026-10-20 08:00:00
 p27,2025-01-03 00:00:00,2026-01-03 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e-d27""]}]]",2025-02-01 08:00:00
 p3,2026-05-05 00:00:00,,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e4""]}]]",2026-06-01 08:00:00
 p4,2024-01-01 00:00:00,2025-01-01 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e10""]}]]",2024-02-01 08:00:00
@@ -14,5 +18,7 @@ p4,2026-05-05 00:00:00,,5,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""
 p5,2025-12-20 00:00:00,2026-06-06 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e18""]}]]",2026-11-01 08:00:00
 p5,2026-06-06 00:00:00,2026-07-07 00:00:00,2,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e18""]}],[{""ref"":""ecds.attendances"",""keys"":[""e11""]}]]",2026-07-01 08:00:00
 p5,2026-07-07 00:00:00,,3,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e18""]}],[{""ref"":""ecds.attendances"",""keys"":[""e11""]}],[{""ref"":""ecds.attendances"",""keys"":[""e12""]}]]",2026-07-01 08:00:00
-p6,2025-01-01 00:00:00,,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e13""]}],[{""ref"":""ecds.attendances"",""keys"":[""e14""]}]]",2025-02-01 08:00:00
+p6,2025-01-01 00:00:00,2025-03-01 00:00:00,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e13""]}]]",2025-02-01 08:00:00
+p6,2025-03-01 00:00:00,2026-03-01 00:00:00,2,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e13""]}],[{""ref"":""ecds.attendances"",""keys"":[""e19""]}],[{""ref"":""ecds.attendances"",""keys"":[""e14""]}]]",2025-02-01 08:00:00
+p6,2026-03-01 00:00:00,,1,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e14""]}]]",2026-02-01 08:00:00
 p7,2026-08-08 00:00:00,,2,observed,"[[{""ref"":""ecds.attendances"",""keys"":[""e15""]}],[{""ref"":""ecds.attendances"",""keys"":[""e16""]}]]",2026-09-01 08:00:00

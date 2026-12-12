@@ -88,11 +88,14 @@ As built in v0 ([concepts/status-resolution.md](concepts/status-resolution.md), 
     and switch back with a post-hook (`macros/dp_compute.sql`). Not yet run on Snowflake: check that the
     hooks run in the model's session, that the build's role may use each warehouse, and that a failed
     model does not leave the session on the large warehouse for the next model on that thread (the
-    post-hook does not run after a failure). Tests on DuckDB check only that classes resolve.
+    post-hook does not run after a failure). There is no switch on the `pr` target or where a class's
+    `DP_WAREHOUSE_*` is unset. Tests on DuckDB check only that classes resolve.
 24. The incremental hook for accounting (`dp_since()`, design/accounting-at-scale.md) is checked on
     DuckDB only (`make build-incremental`). On Snowflake, check `delete+insert` on a composite key,
-    `adapter.get_relation` for the store, and that the source filter prunes micro-partitions. A row
-    deleted or changed in place in the source stays in the store until a full refresh (OQ67).
+    `adapter.get_relation` for the store, `selected_resources` in the store's full-refresh guard, and
+    that the source filter prunes micro-partitions. Each incremental build scans the store and the
+    periods table to find the patients to rebuild. A row deleted from the source stays in the store
+    until a full refresh (OQ67).
 
 ## 🧊 Frozen versions and approvals
 
