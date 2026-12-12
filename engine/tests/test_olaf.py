@@ -76,6 +76,9 @@ def test_qof_and_pds_are_national_the_rest_of_lds_london_and_nel_local():
     }
     assert {i for i, d in by_id.items() if d.lifecycle == "uat"} == uat
     assert all(d.lifecycle == "released" for i, d in by_id.items() if i not in uat)
+    # social.homeless.gp: v2 released, v1 retired (R77)
+    homeless = {d.version: d.lifecycle for d in _defs(ROOT) if d.id == "social.homeless.gp"}
+    assert homeless == {1: "retired", 2: "released"}
 
 
 def test_the_old_keys_are_rejected(project):

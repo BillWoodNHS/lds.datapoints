@@ -782,7 +782,7 @@ with members as (
     'released' as definition_lifecycle,
     'standalone' as definition_role,
     'visible' as definition_visibility
-  from {{ ref('social_homeless_gp__periods') }}
+  from {{ ref('social_homeless_gp_v2__periods') }}
 )
 
 select * from members

@@ -340,7 +340,7 @@ on the anchor date plus `days`, if that comes before the next event and before t
 | `from` value | Meaning | Effect | Example |
 | --- | --- | --- | --- |
 | `start` | A fixed duration from onset. | More evidence during the period does not extend it. | Pregnancy, 300 days: codes on 10 Jan and 1 Jun 2024 still expire on 5 Nov 2024. |
-| `last_evidence` | True while it keeps being recorded. | Every new record of the value restarts the clock. | Homelessness, 365 days: records on 10 Jan 2024 and 1 Jan 2025 last until 1 Jan 2026. |
+| `last_evidence` | True while it keeps being recorded. | Every new record of the value restarts the clock. | `social.homeless.gp` version 1 (retired), 365 days: records on 10 Jan 2024 and 1 Jan 2025 last until 1 Jan 2026 (version 2 does not expire, R77). |
 
 The choice also changes how the engine runs: expiry from the start needs the full step-by-step
 resolution (`recursive`); from the last evidence it can often run in one pass

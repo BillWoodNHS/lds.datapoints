@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: vs_social_housed
+    description: "Codes saying a patient is housed, which end homelessness: the 'stable housing' codes of Pathway's suggested housing fields (R77)."
+    config:
+      meta:
+        value_set:
+          id: social.housed
+          provenance: london
+          owner: lds
+          code_system: snomed
+          versions:
+            - {version: "1", source: "Pathway, Suggested SNOMED housing fields list for NHS health teams (August 2024), stable housing: own home, local authority, housing association and private rented, warden-controlled, care home, nursing home, with family, with friends, student hostel, armed forces, tied to job, mobile home or caravan, boat"}

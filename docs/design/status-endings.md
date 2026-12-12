@@ -240,12 +240,14 @@ period:
 | Clock | Example | Setting | Behaviour |
 | --- | --- | --- | --- |
 | **From the start** (a fixed duration from onset) | Pregnancy; a post-operative recovery period | `expiry: {days: 300, from: start}` | Expires 300 days after the period started, however many further codes arrive |
-| **From the last evidence** (true while it keeps being recorded) | Homelessness or a carer role, re-recorded at reviews; "seen in the past 12 months" statuses | `expiry: {days: 365, from: last_evidence}` | Each new record restarts the clock. Expires 365 days after the most recent record |
+| **From the last evidence** (true while it keeps being recorded) | "Seen in the past 12 months" statuses, such as a medication review or a recorded intervention. Not homelessness, which does not expire (R77) | `expiry: {days: 365, from: last_evidence}` | Each new record restarts the clock. Expires 365 days after the most recent record |
 
 With pregnancy codes on 10 Jan and 1 Jun 2024: from the start, it expires on 5 Nov 2024 (correct).
-From the last evidence, it would run until 28 Mar 2025 (wrong). With homelessness recorded on 10 Jan
-2024 and again on 1 Jan 2025: from the start, it would expire on 9 Jan 2025 despite the new record
-(wrong); from the last evidence, it lasts until 1 Jan 2026 (correct).
+From the last evidence, it would run until 28 Mar 2025 (wrong). With a review recorded on 10 Jan
+2024 and again on 1 Jan 2025, and the status meaning "reviewed in the past year": from the start, it
+would expire on 9 Jan 2025 despite the new record (wrong); from the last evidence, it lasts until
+1 Jan 2026 (correct). (Homelessness was the example here until R77: it now ends only on a housed
+record.)
 
 **More than one pregnancy, including within nine months.** Expiry is only the fallback. The
 pregnancy point should be ended by outcome evidence: `ended_by` points for delivery, miscarriage and

@@ -147,3 +147,17 @@ Homeless, while it keeps being recorded.
 stateDiagram-v2
     [*] --> homeless
 ```
+
+## social.homeless, version 2
+
+Homeless until a housed record. Does not expire (R77).
+
+- owner lds
+- unordered
+- terminal values `housed`
+
+```mermaid
+stateDiagram-v2
+    [*] --> homeless
+    homeless --> [*]: housed
+```

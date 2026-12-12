@@ -2,8 +2,8 @@
 
 **Status: adopted, December 2026 (R63 to R76).** This page assesses the dbt models that analysts in
 WNL ICB write today, to decide which become phenotypes here, and of which type. The choices it
-needed are recorded as decisions R63 to R76 ([open questions](../open-questions.md)); OQ76 and OQ77
-are still open. Each batch of phenotypes it proposes is its own pull request (stage G2 onwards).
+needed are recorded as decisions R63 to R76 ([open questions](../open-questions.md)); OQ77 is still
+open. Each batch of phenotypes it proposes is its own pull request (stage G2 onwards).
 
 **Source.** `wnl-icb-analytics/dbt-analytics`, public (OGL v3 and MIT, Crown copyright), read at
 commit `e46c97e` (12 December 2026). Every model in its `modelling` and `reporting` layers is listed,
@@ -125,8 +125,7 @@ advice and interventions (smoking, alcohol, weight), "declined" and "unsuitable"
 
 - Type: status with expiry from the last record (`expiry: {days: N, from: last_evidence}`: true
   while it keeps being recorded), the window set by the indicator that reads it. The engine has
-  this; the only definition using it today is `social.homeless_gp`, and whether homelessness should
-  expire at all is open (OQ76). Pregnancy uses the other clock, a fixed time from the start
+  this; no released definition uses it now that homelessness no longer expires (R77). Pregnancy uses the other clock, a fixed time from the start
   (`maternity.pregnancy_gp`).
 - Exceptions ("declined", "unsuitable") are their own status phenotypes, read by the indicator's
   constellation, rather than attributes of what they except.
@@ -206,7 +205,7 @@ emits today and will emit from the new ingestion engine (R71): stage G2 uses the
 | `clinical.body_weight` | `int_nice_weight_profile` (weight within BMI models) |
 | `demographics.deceased` | `int_patient_deceased_status`, `dim_person_birth_death` |
 | `pds.registered_practice` | `int_patient_registrations` |
-| `maternity.pregnancy_gp`, `social.homeless_gp` | `fct_person_pregnancy_status`, `dim_person_homeless` |
+| `maternity.pregnancy.gp`, `social.homeless.gp` | `fct_person_pregnancy_status`, `dim_person_homeless` |
 | `urgent_care.ae_attendances_12m` | `fct_person_sus_uec_recent` |
 
 Ours are worked examples with placeholder value sets; none has been compared with WNL's or QOF's
