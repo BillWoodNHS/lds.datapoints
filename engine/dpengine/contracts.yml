@@ -75,6 +75,27 @@ definition_types:
     - {name: event_at,                data_type: timestamp, description: "When the event happened. A source with only a date gives midnight of that date."}
     - {name: event_amount,            data_type: double,    description: "What the event adds with tally: sum. Null with tally: count."}
 
+# The latest data points (stage F5, R49 to R51; docs/design/phenotype-views.md section 6): one shape
+# for every type, in dp_canonical_latest and dp_latest. The envelope less lineage_evidence (not
+# presented), the type, a short summary of the value, then `attributes` and the registry columns.
+# What each type gives each summary column is in docs/reference/columns.md (Latest).
+latest:
+  - {name: data_point_key,     data_type: varchar,   description: "As in the type's table."}
+  - {name: data_point_type,    data_type: varchar,   description: "status | measurement | relational | accounting | constellation."}
+  - {name: data_point_id,      data_type: varchar,   description: "Definition id."}
+  - {name: definition_version, data_type: integer,   description: "Version of the definition that produced the row."}
+  - {name: entity_type,        data_type: varchar,   description: "Entity type."}
+  - {name: entity_key,         data_type: varchar,   description: "Core pseudonym; remapped per subscriber at presentation."}
+  - {name: derivation,         data_type: varchar,   description: "As in the type's table."}
+  - {name: confidence,         data_type: double,    description: "As in the type's table."}
+  - {name: lds_first_seen,     data_type: timestamp, description: "As in the type's table."}
+  - {name: value_kind,         data_type: varchar,   description: "What the value is: status_group, measurement_type, relationship_type, measure or result_kind."}
+  - {name: value,              data_type: varchar,   description: "The value as text: status_value, target_entity_key or result_value; null for measurement and accounting."}
+  - {name: value_number,       data_type: double,    description: "The value as a number: std_value, tally_value or result_score; null for status and relational."}
+  - {name: value_unit,         data_type: varchar,   description: "Unit of value_number: std_unit or tally_unit; target_entity_type for relational."}
+  - {name: valid_from,         data_type: timestamp, description: "When the value starts to hold: presumed_start, measured_at, start_date or valid_from."}
+  - {name: valid_to,           data_type: timestamp, description: "When it stops holding: presumed_end, end_date or valid_to; null while open, and for measurement."}
+
 # Columns the engine appends in the canonical tables (not part of definition models).
 canonical_metadata:
   - {name: definition_provenance, data_type: varchar}

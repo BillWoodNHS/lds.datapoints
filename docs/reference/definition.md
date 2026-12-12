@@ -197,18 +197,33 @@ approval hash.
 
 ### `pmi`
 
-Promote a status phenotype into the PMI, the one-row-per-patient summary table (`dp_canonical_pmi_current`). Optional.
-Only released status phenotypes are promoted.
+Promote a phenotype into the PMI, one row per current patient (stage F5, R51). Optional. Each stream
+promotes the version it builds: production the released version, UAT the latest UAT or released
+version, and only if that version sets `pmi`. The PMI is built only from the patient's latest data
+point ([`dp_latest`](../concepts/presentation.md#-latest-data-points-and-the-pmi)); a status column
+shows the latest period only while it is open, and is null once it has ended. An accounting column is
+null when no period holds at the as-of date (a count of zero). A subscriber that opted out of the
+phenotype, or may not see it under the use filter, sees its columns null.
 
 - `promote` (required in the block): `true` to add it.
-- `columns`: which columns of the patient's latest open period to add, each as
-  `<id_underscored>__<column>`. Default `[status_value, presumed_start]`.
+- `columns`: which columns to add, each named `<id_underscored>__<column>`. Default
+  `[value, valid_from]`. Each is one of the latest shape's columns below, or the name of one of the
+  phenotype's declared [attributes](#attributes).
 
 | `columns` value | Meaning |
 | --- | --- |
-| `status_value` | The value of the patient's latest open period. |
-| `presumed_start` | When that period started. |
-| `clinically_first_dated` | The earliest clinical date of the evidence behind it. |
+| `value` | The value as text: `status_value` (status), `result_value` (constellation). |
+| `value_number` | The value as a number: `std_value` (measurement), `tally_value` (accounting), `result_score` (constellation). |
+| `value_unit` | Its unit: `std_unit`, `tally_unit`. |
+| `value_kind` | What the value is: the status group, `measurement_type`, `measure` or `result_kind`. |
+| `valid_from` | When the value started to hold: `presumed_start`, `measured_at`, `valid_from`. |
+| `valid_to` | When it stops holding; null while it holds (always null for a status column). |
+| an attribute name | The attribute's value on the latest row. |
+
+Not on a relational phenotype (its latest is one row per relationship type: OQ68) or a hidden one
+(it is not presented). `dpengine validate` refuses either, an unknown column and a repeated one.
+Changed in stage F5: the status-only values `status_value`, `presumed_start` and
+`clinically_first_dated` became `value`, `valid_from` and no equivalent.
 
 ## 📥 What it reads
 

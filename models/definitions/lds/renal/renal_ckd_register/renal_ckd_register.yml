@@ -17,6 +17,7 @@ models:
           lifecycle: released
           role: standalone
           visibility: visible
+          pmi: {promote: true}   # null once the period has ended (p2, p3): the PMI is current state only
           converges: status
           converge:
             group: renal.ckd_register

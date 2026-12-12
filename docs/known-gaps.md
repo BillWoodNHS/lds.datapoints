@@ -41,7 +41,7 @@ Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `star
 3. `lineage_evidence` is not exposed in presented views.
 4. The key remap is a salted-hash placeholder (`dp_remap_key`), one key per key set (R39), not the production mapping table.
 5. Convergence lineage lists every component period that overlaps an output period, including ones not needed to establish it.
-6. The PMI is built from canonical (not per-subscriber); a presented PMI overlay is not built.
+6. Closed in stage F5: the PMI is presented per subscriber (`dp_pmi`), current patients only, built from the latest data points.
 7. Research (SDE) account entitlement is not modelled.
 8. Subscriber commissioner ids and account names are placeholders.
 9. Accounting window anchor: decided (R53) and built in stage F4: rolling windows are stored as periods up to the end of `dp_as_of_date`. As-known reproducibility is still an open decision. Period derivation when the events differ is the engine's choice (`induced`), not yet agreed (OQ64).

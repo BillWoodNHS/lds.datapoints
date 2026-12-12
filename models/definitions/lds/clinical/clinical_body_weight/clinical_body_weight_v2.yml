@@ -16,6 +16,7 @@ models:
           lifecycle: uat
           role: standalone
           visibility: visible   # visible | hidden (hidden: building block only)
+          pmi: {promote: true, columns: [value_number, value_unit, valid_from, is_converted_from_imperial]}
           sources: [olids.observation]
           attributes:
             - name: is_converted_from_imperial

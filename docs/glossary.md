@@ -15,7 +15,7 @@ property by property in [reference/](reference/definition.md).
 | **group** | (1) a **status group**: the values a status can take, and its rules; (2) a team of people, such as a peer review group | "Group" alone means a status group. People are an **organisation** or an **approving authority**. |
 | **certified** | (1) OLAF assurance level 4, "OneLondon Certified"; (2) the old `class: certified` and `certified/` folder, removed in stage A | Only sense (1). The old folder became `lds/` (R28); the old class became `provenance`. |
 | **version** | (1) a phenotype version (`version:` in `meta.dp`); (2) a status group version; (3) a value set version; (4) the version of a published specification in a citation | Each is pinned separately. A phenotype version pins a group version and value set versions. |
-| **current** | (1) the open period of a status (no `presumed_end`); (2) `dp_canonical_pmi_current`, the latest open period per patient; (3) "current smoker", a status value | An approval is never "current" or "out of date": it counts until the authority records a new decision (R44). |
+| **current** | (1) the open period of a status (no `presumed_end`); (2) a **current patient**: in the subscriber's sphere at the as-of date and alive (R49; `dp_canonical_current_patients`), the patients `dp_latest` and the PMI show; (3) "current smoker", a status value | An approval is never "current" or "out of date": it counts until the authority records a new decision (R44). |
 | **owner** | (1) the organisation that maintains a definition (`owner`); (2) a CODEOWNERS team | `owner` is always an organisation id from `governance/organisations.yml`. |
 | **provenance** | (1) OLAF's label for the level of the body responsible for a definition; (2) lineage, in some other systems | Only sense (1). Where a row came from is **lineage**. |
 
@@ -111,8 +111,12 @@ with `presumed_start`, `presumed_end` (null = open) and `end_reason`.
 **Phenotype.** The rule that produces data points: a dbt model plus its `meta.dp` settings. The
 repository used to call it a definition; both words appear. *OLAF:* phenotype.
 
-**PMI** (patient master index). One row per patient with selected status columns. *Technical:*
-`pmi:` on a released status; `dp_canonical_pmi_current`.
+**Latest data point.** A current patient's latest value of a phenotype: the latest period, measurement
+or row, by type (R50). *Technical:* `dp_canonical_latest`, presented as `dp_latest`.
+
+**PMI** (patient master index). One row per current patient, with the columns each promoted phenotype
+names, built only from the latest data points (R51). *Technical:* `pmi:` in `meta.dp`;
+`dp_canonical_pmi_current`, presented as `dp_pmi`.
 
 **Presented view.** What a subscriber reads: canonical data cut by entitlement, closed at
 departure, without hidden or opted-out phenotypes, with its keys. *Technical:* `dp_present`, in

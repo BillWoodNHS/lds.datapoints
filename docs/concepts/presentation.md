@@ -124,6 +124,46 @@ from dp_phenotypes_uat.dp_clinical_body_weight_uat
 > micro-partitions, and that VARIANT reading behaves as on DuckDB, is assumed until
 > `scripts/snowflake-checks/phenotype_view_pushdown.sql` runs (OQ61).
 
+## 🕐 Latest data points and the PMI
+
+**In plain English.** Two more views answer "what is true of my patients now?". `dp_latest` gives
+each current patient's latest value of every phenotype: one row per patient and phenotype. `dp_pmi`
+gives one row per current patient, with a column for each phenotype promoted to it. A current patient
+is one in the subscriber's area on the build's as-of date, and alive. A patient who has left, or has
+died, is not in either view; their history stays in the per-type views.
+
+**Technically** (stage F5, R49 to R51). `dp_canonical_current_patients` lists each commissioner's
+current patients: in the entitlement timeline on `dp_as_of_date`, without a start of the death point
+(`demographics.deceased`, `governance/platform.yml`) on or before it. `dp_canonical_latest` holds every
+patient's latest row per phenotype version, by type (R50), in one shape
+([columns](../reference/columns.md#-latest-dp_latest-and-dp_canonical_latest)).
+`dp_canonical_pmi_current` is built only from it, with the columns each version's
+[`pmi`](../reference/definition.md#pmi) names; a status column only while its period is open. The
+secure views `dp_latest` and `dp_pmi` (`_uat` in the UAT stream; `macros/dp_latest.sql`) keep the
+subscriber's current patients and remap the key. `dp_latest` drops hidden phenotypes and those the
+subscriber opted out of or may not see under the use filter; `dp_pmi` shows those phenotypes'
+columns as null. No visibility bound or departure closure applies: no current patient has departed.
+
+### 🧪 Worked example: p2 and p26
+
+p2 left NEL for SEL on 2023-01-01; p26 is still registered with a NEL practice but died on
+2025-05-10. Expected results: `seeds/expected/expected_latest_presented.csv`,
+`expected_pmi_presented.csv` and `expected_current_patients.csv`, checked for each subscriber by
+`tests/test_latest_presented.sql`, `tests/test_pmi_presented.sql` and `tests/test_current_patients.sql`.
+
+| | NEL | SEL |
+| --- | --- | --- |
+| Current patients | p1, p4, p5, p6 (not p26: dead) | p2, p3, p7 |
+| p2 in `dp_latest` | absent (departed) | present, including `renal.ckd_register`: its latest period, ended on 2022-06-01 |
+| p2 in `dp_pmi` | absent | `qof_diabetes_register__value` `register` from 2019-01-15; `renal_ckd_register__value` null (ended) |
+| `qof_diabetes_gp__value` | shown (p1, p6) | null for every patient (SEL opts out of `qof.diabetes.gp`) |
+
+```sql
+select entity_key, qof_diabetes_register__value, renal_ckd_register__value,
+       urgent_care_ae_attendances_12m__value_number
+from dp_presented.dp_pmi
+```
+
 ## 🧪 Worked example: opt-outs (SEL)
 
 `governance/subscriptions/sel.yml` excludes `nel.segmentation.diabetes_frequent_ae` (another ICB's

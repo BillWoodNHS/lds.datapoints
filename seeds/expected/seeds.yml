@@ -112,3 +112,36 @@ seeds:
         valid_to: timestamp
         tally_value: double
         departure_closed: boolean
+  # Stage F5: who is current, and the latest data points and PMI each subscriber sees (as nel and sel)
+  - name: expected_current_patients
+    config:
+      column_types: {entity_key: varchar, commissioner_id: varchar}
+  - name: expected_latest_presented
+    config:
+      column_types:
+        subscriber_id: varchar
+        entity_key: varchar
+        data_point_id: varchar
+        definition_version: integer
+        data_point_type: varchar
+        value_kind: varchar
+        value: varchar
+        value_number: double
+        value_unit: varchar
+        valid_from: date
+        valid_to: date
+  - name: expected_pmi_presented
+    config:
+      column_types:
+        subscriber_id: varchar
+        entity_key: varchar
+        clinical_body_weight__value_number: double
+        clinical_body_weight__value_unit: varchar
+        clinical_body_weight__valid_from: date
+        qof_diabetes_gp__value: varchar
+        qof_diabetes_register__value: varchar
+        qof_diabetes_register__valid_from: date
+        renal_ckd_register__value: varchar
+        renal_ckd_register__valid_from: date
+        urgent_care_ae_attendances_12m__value_number: double
+        urgent_care_ae_attendances_12m__valid_from: date

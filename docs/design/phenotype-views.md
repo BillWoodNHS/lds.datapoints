@@ -1,6 +1,6 @@
 # Phenotype attributes, per-phenotype views and latest data points
 
-**Status: adopted (R45 to R52, R58); F1 to F4 built, F5 to come.** Dec 10, 2026. Stage F builds it, one step per pull
+**Status: adopted (R45 to R52, R58); F1 to F5 built.** Dec 10, 2026. Stage F builds it, one step per pull
 request ([build plan](#build-plan-stage-f)). Accounting as periods, which stage F also builds, has
 its own page: [accounting-periods.md](accounting-periods.md). Ideas set aside for later are in
 [future-opportunities.md](../future-opportunities.md).
@@ -31,7 +31,7 @@ stream (`prod`, and `_uat` for the UAT stream):
 | --- | --- | --- | --- |
 | `dp_work` | One table per phenotype version (its SQL model). A status phenotype in assertion mode emits assertions here | table | the engine only |
 | `dp_foundation` | Entitlement timeline, quality flags, registry, assurance, subscribers, opt-outs, use filter, value sets. Generated status steps and periods (`<model>__steps`, `<model>__periods`) and convergence models | table | the engine only |
-| `dp_canonical` | `dp_canonical_status`, `_measurement`, `_relational`, `_accounting`, `_constellation`: each a `union all` of every phenotype of that type, contract columns only, plus the registry columns (`definition_provenance`, `definition_owner`, ...). `dp_canonical_pmi_current` is an empty placeholder | table | the engine; LDS engineers |
+| `dp_canonical` | `dp_canonical_status`, `_measurement`, `_relational`, `_accounting`, `_constellation`: each a `union all` of every phenotype of that type, contract columns only, plus the registry columns (`definition_provenance`, `definition_owner`, ...). `dp_canonical_pmi_current` was an empty placeholder until stage F5 | table | the engine; LDS engineers |
 | `dp_presented`, `dp_presented_uat` | `dp_status`, `dp_measurement`, `dp_relational`, `dp_accounting`, `dp_constellation` | secure view | subscribers |
 
 Each presented view serves **every** subscriber: there is no object per subscriber. The view works
@@ -253,6 +253,16 @@ No departure closure applies, because no current patient has departed. It holds 
 common columns, a short `value` summary per type, and `attributes`. Per-phenotype latest views
 are not proposed. A phenotype's own view filtered to the latest row gives the same answer.
 
+**As built (F5):** `dp_canonical_current_patients` lists each commissioner's current patients (in
+the entitlement timeline on the as-of date, without a `demographics.deceased` start on or before it).
+`dp_canonical_latest` and `_uat` hold the latest rows of every patient, in one shape for every type
+([columns](../reference/columns.md#-latest-dp_latest-and-dp_canonical_latest), OQ69); `dp_latest` and
+`dp_latest_uat` (`macros/dp_latest.sql`) keep the subscriber's current patients, visible phenotypes
+it has not opted out of, and the use filter, and remap the key. Worked example: p2 is in SEL's
+`dp_latest` with its CKD register period ended on 2022-06-01, and absent from NEL's; p26, still
+registered with a NEL practice, died on 2025-05-10 and is in no one's (`tests/test_latest_presented.sql`,
+`tests/test_current_patients.sql`).
+
 Erroneously future-dated evidence would make "latest" wrong here first. Guarding against it is a
 platform-wide [future opportunity](../future-opportunities.md).
 
@@ -265,6 +275,15 @@ and the attributes each phenotype's `pmi` setting names. It is built only from
 A PMI column shows the current state only (requirements, PMI). So a status column shows the
 latest period only while it is open, and is null once it has ended; `dp_latest` still shows the
 ended period with its end date. Other types show their latest row as `dp_latest` does.
+
+**As built (F5):** `pmi.columns` names columns of the latest shape (`value`, `value_number`,
+`valid_from`, ...) or declared attributes, for any type but relational (OQ68). Each stream promotes
+the version it builds. `dp_canonical_pmi_current` and `_uat` hold one row per patient with a promoted
+value; `dp_pmi` and `dp_pmi_uat` one row per current patient, with a phenotype's columns null where
+the subscriber opted out of it or may not see it under the use filter. Worked example: the diabetes
+and CKD registers, `qof.diabetes.gp`, body weight and A&E attendances are promoted. The CKD register
+is null for p2 and p3 (ended); `qof.diabetes.gp` is null for every SEL patient (opted out)
+(`tests/test_pmi_presented.sql`, `tests/test_optout_hides_only_its_phenotype.sql`).
 
 This closes known gap 6 (the PMI is not presented). Gap 20 stays open: the PMI still takes one
 column per phenotype, not per status group. Who approves a promotion is still OQ7.
@@ -304,7 +323,7 @@ results, the reference and concept pages, and a CHANGELOG entry, and passes `mak
 | **F2** (built) | `dp_phenotypes` views, through `dp_present`; `present.own_view`; Snowflake check script for filter pushdown and VARIANT sub-columns | NEL's `dp_clinical_body_weight`, departure closure included | No |
 | **F3** | Status attributes through steps and periods, `take: start \| end`; closure rules; `derivation` from the starting assertion (R52) | A status phenotype with a start and an end attribute, and a patient who departs | Resolved `derivation` may change |
 | **F4** | Accounting as periods ([accounting-periods.md](accounting-periods.md)) | `urgent_care.ae_attendances_12m` | **Yes**: accounting contract and authoring |
-| **F5** | `dp_canonical_latest`, `dp_latest`, the PMI from it | p2: in SEL's `dp_latest`, absent from NEL's (departed) | The PMI's shape (empty today) |
+| **F5** (built) | `dp_canonical_latest`, `dp_latest`, the PMI from it | p2: in SEL's `dp_latest`, absent from NEL's (departed); p26: in no one's (dead) | The PMI's shape (empty before), and `pmi.columns` |
 
 ## After stage F: stage G (its own branch)
 

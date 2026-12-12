@@ -12,6 +12,7 @@ from jsonschema import Draft202012Validator
 from . import assurance, contracts, guards, record
 from .generate import (
     PHENOTYPES_DIR,
+    PMI_COLUMNS,
     hand_written_view_files,
     planned_views,
     removed_production_views,
@@ -62,6 +63,27 @@ def _sql_code(d: Definition) -> str:
         out.append(text[last : m.start()] + (m.group(0) if inside_jinja else "''"))
         last = m.end()
     return "".join(out) + text[last:]
+
+
+def _check_pmi(d: Definition, where: str) -> list[str]:
+    """`pmi` (stage F5, R51): columns of the latest shape or declared attributes, each once; not on a
+    relational phenotype (the latest of each relationship type is more than one row: OQ68) nor a
+    hidden one (it is not presented)."""
+    if not d.pmi_promote:
+        return []
+    errs = []
+    if d.output_type == "relational":
+        errs.append(f"{where}: pmi: a relational phenotype is not promoted to the PMI (OQ68)")
+    if d.visibility == "hidden":
+        errs.append(f"{where}: pmi: a hidden phenotype is not presented, so it is not promoted")
+    allowed = list(PMI_COLUMNS) + [a["name"] for a in d.attributes]
+    for c in d.pmi_columns:
+        if c not in allowed:
+            errs.append(f"{where}: pmi.columns '{c}' is not one of {allowed}")
+    dupes = sorted({c for c in d.pmi_columns if d.pmi_columns.count(c) > 1})
+    if dupes:
+        errs.append(f"{where}: pmi.columns lists {dupes} more than once")
+    return errs
 
 
 def _check_incremental(d: Definition, where: str) -> list[str]:
@@ -250,6 +272,7 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
     if d.type != "accounting" and "accounting" in d.dp:
         errs.append(f"{where}: meta.dp.accounting is only for accounting phenotypes")
     errs += _check_incremental(d, where)
+    errs += _check_pmi(d, where)
     if d.own_view and d.visibility != "visible":
         errs.append(
             f"{where}: present.own_view has no effect on a hidden phenotype, which is never presented"

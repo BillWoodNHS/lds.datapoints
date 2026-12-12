@@ -341,12 +341,11 @@
         },
         "columns": {
           "type": "array",
+          "description": "The PMI's columns for this phenotype, each named <id_underscored>__<column>: value_kind, value, value_number, value_unit, valid_from, valid_to (the latest shape, stage F5) or a declared attribute. Default [value, valid_from].",
+          "minItems": 1,
           "items": {
-            "enum": [
-              "status_value",
-              "presumed_start",
-              "clinically_first_dated"
-            ]
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
           }
         }
       }

@@ -1,6 +1,22 @@
 # Changelog
 
 ## Unreleased
+- Stage F5: latest data points and the PMI built from them (R49 to R51). New generated models
+  `dp_canonical_current_patients` (in the commissioner's sphere at the as-of date, and alive),
+  `dp_canonical_latest` and `_uat` (each patient's latest data point per phenotype version, by type, in
+  one shape: `contracts.yml` `latest`), and `dp_canonical_pmi_current` and `_uat`, now built only from
+  the latest rows (a status column only while open); new secure views `dp_latest`, `dp_pmi` and their
+  `_uat` (`macros/dp_latest.sql`), current patients only, with opt-outs, the use filter and the key
+  remap. **Breaking for `pmi`:** any type but relational may be promoted, and `pmi.columns` takes
+  `value`, `value_number`, `value_unit`, `value_kind`, `valid_from`, `valid_to` or a declared attribute,
+  default `[value, valid_from]`; the status-only `status_value`, `presumed_start` and
+  `clinically_first_dated` are gone (no definition used them). Promoted in the worked example:
+  `qof.diabetes.register`, `qof.diabetes.gp`, `renal.ckd_register`, `clinical.body_weight` (v1 and the
+  v2 attribute) and `urgent_care.ae_attendances_12m` v1 (`pmi` is outside the approval hash). Synthetic
+  p26 is registered with a NEL practice, so death removes a current patient. New expected seeds
+  `expected_current_patients`, `expected_latest_presented`, `expected_pmi_presented` and their tests;
+  the opt-out test covers `dp_latest` and `dp_pmi`. Closes known gap 6. OQ68 (relational in the PMI),
+  OQ69 (the latest shape's choices).
 - Accounting at scale, second review pass. Patients with periods but no events left in the store
   (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
   their periods; the store rule is inclusive, like the hook. Validation: the hook must be

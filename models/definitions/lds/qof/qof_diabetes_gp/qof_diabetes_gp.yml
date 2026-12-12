@@ -28,6 +28,7 @@ models:
           lifecycle: released
           role: component
           visibility: visible   # visible | hidden (hidden: building block only)
+          pmi: {promote: true, columns: [value]}   # a component may be promoted; sel opts out, so its column is null for sel
           sources: [olids.observation]
           status:
             group: diabetes

@@ -172,6 +172,23 @@ class Definition:
         return well_formed_attributes(self.dp.get("attributes"))
 
     @property
+    def pmi_promote(self) -> bool:
+        """`pmi.promote`: a column (or several) in the PMI (stage F5, R51)."""
+        pmi = self.dp.get("pmi")
+        return isinstance(pmi, dict) and pmi.get("promote") is True
+
+    @property
+    def pmi_columns(self) -> list[str]:
+        """`pmi.columns`, by default the value and when it started to hold."""
+        pmi = self.dp.get("pmi") if isinstance(self.dp.get("pmi"), dict) else {}
+        cols = pmi.get("columns")
+        return (
+            [c for c in cols if isinstance(c, str)]
+            if isinstance(cols, list) and cols
+            else ["value", "valid_from"]
+        )
+
+    @property
     def compute(self) -> str | None:
         """The warehouse size class it runs on (xs to 2xl), or None for the platform's default."""
         return self.dp.get("compute")

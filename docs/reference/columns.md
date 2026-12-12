@@ -140,6 +140,25 @@ One row per thing to count: the envelope, then these two columns, and nothing el
 
 The build does not check these values yet (`docs/known-gaps.md`).
 
+## 🕐 Latest: `dp_latest` and `dp_canonical_latest`
+
+Stage F5 (R49, R50): each current patient's latest data point per phenotype version, in one shape for
+every type (`contracts.yml`, `latest`). The envelope without `lineage_evidence`, then:
+
+| Column | Type | Status | Measurement | Relational | Accounting | Constellation |
+| --- | --- | --- | --- | --- | --- | --- |
+| `data_point_type` | varchar | `status` | `measurement` | `relational` | `accounting` | `constellation` |
+| `value_kind` | varchar | `status_group` | `measurement_type` | `relationship_type` | `measure` | `result_kind` |
+| `value` | varchar | `status_value` | null | `target_entity_key` | null | `result_value` |
+| `value_number` | double | null | `std_value` | null | `tally_value` | `result_score` |
+| `value_unit` | varchar | null | `std_unit` | `target_entity_type` | `tally_unit` | null |
+| `valid_from` | timestamp | `presumed_start` | `measured_at` | `start_date` | `valid_from` | `valid_from` |
+| `valid_to` | timestamp | `presumed_end` | null | `end_date` | `valid_to` (null) | `valid_to` |
+| **latest row** | | latest `presumed_start`, open or ended | latest `measured_at`, then `recorded_at` | latest `start_date` of each `relationship_type` | the period holding at the end of the as-of date, or none | latest `valid_from` |
+
+Then `attributes` and the registry columns. Ties go to the higher `data_point_key`. The PMI's columns
+are named from this shape ([`pmi`](definition.md#pmi)).
+
 ## 🔧 Columns the engine adds
 
 Canonical tables add `attributes`: the phenotype's declared attributes packed into one column
