@@ -337,6 +337,6 @@ Stage G starts on its own branch, from the end of stage F or once stage F is mer
   WNL's repository.
 
 WNL's OLIDS tables are LDS's own outputs, read from a database WNL calls `DATA_LAKE`, so their
-object and column names are ours. Whether the commissioning datasets there are too is open (OQ74;
-the assessment, section 5). If WNL models over an intermediate layer of its own, that is a second
+object and column names are ours. The commissioning datasets there are the tables LDS emits too
+(R71; the assessment, section 5). If WNL models over an intermediate layer of its own, that is a second
 pass.

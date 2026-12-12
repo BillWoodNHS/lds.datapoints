@@ -8,9 +8,10 @@
   Owner decisions R63 (no date of birth or anything that reveals one: month and year, whole-year ages
   and age-band flags only), R64 (one rule for OLIDS clinical dates, in the engine until a cleaning
   layer exists), R65 (`sk_patient_id` from the OLIDS person record is the patient key) and R66
-  (opt-outs apply by purpose of use; the type 1 opt-out is built as a status phenotype). Open
-  questions OQ70 (age bands without a date of birth), OQ73 (blood pressure as a pair, from OQ60) and
-  OQ74 (commissioning source names); the synthetic OLIDS and commissioning names and `sk_patient_id`
+  (opt-outs apply by purpose of use; the type 1 opt-out is built as a status phenotype), R67 to
+  R70 (ages as flags and bands only, from the GP date of birth or PDS's mid-month, whole years in the
+  PMI, a guard) and R71 (commissioning sources are the tables LDS emits). Open questions OQ70 (band
+  dates that do not reveal a birthday) and OQ73 (how blood pressure holds the diastolic, from OQ60); the synthetic OLIDS and commissioning names and `sk_patient_id`
   are listed as placeholders; the population on any date and a cleaning and modelling layer are future
   opportunities. Docs only: no engine or definition change.
 - Stage F5: latest data points and the PMI built from them (R49 to R51). New generated models
