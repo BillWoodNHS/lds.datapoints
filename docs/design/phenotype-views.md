@@ -331,11 +331,12 @@ results, the reference and concept pages, and a CHANGELOG entry, and passes `mak
 
 Stage G starts on its own branch, from the end of stage F or once stage F is merged:
 
-- an assessment of WNL's models: which become phenotypes here, and of which type;
+- an assessment of WNL's models: which become phenotypes here, and of which type (**G1, done:**
+  [wnl-assessment.md](wnl-assessment.md), which also proposes the order of what follows);
 - source definitions for OLIDS and the commissioning datasets (SUS APC, SUS OP, ECDS) taken from
   WNL's repository.
 
-WNL's sources are LDS's own outputs: the `Data_Store...` databases that LDS's current
-Synapse-to-Snowflake service fills, which `lds.data-ingestion` will replace. Their object and column
-names are therefore ours. If WNL models over an intermediate layer of its own, that is a second
+WNL's OLIDS tables are LDS's own outputs, read from a database WNL calls `DATA_LAKE`, so their
+object and column names are ours. Whether the commissioning datasets there are too is open (OQ74;
+the assessment, section 5). If WNL models over an intermediate layer of its own, that is a second
 pass.

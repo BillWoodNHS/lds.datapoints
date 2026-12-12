@@ -7,6 +7,8 @@ where they may live.
 
 | Placeholder | Where | Who confirms | Used for |
 | --- | --- | --- | --- |
+| OLIDS table and column names in the synthetic sources (`olids.observation`: `snomed_code`, `recorded_date`, `result_unit`, `loaded_at`) | `sources/sources.yml`, `data/synthetic/olids/` | LDS data engineering; stage G2 aligns them with OLIDS (`MAPPED_CONCEPT_CODE`, `DATE_RECORDED`, ...; [WNL assessment](design/wnl-assessment.md), section 5) | Every OLIDS definition |
+| Commissioning source tables and columns (`sus.apc_spells`, `ecds.attendances`, `css.contacts`) | `sources/sources.yml`, `data/synthetic/` | LDS data engineering (OQ74) | Hospital, A&E and community definitions |
 | `commissioner_id` (`NEL`, `NCL`, ...) | `governance/subscribers.yml` | LDS data engineering, with the PDS commissioning data | Joining subscribers to the entitlement timeline and `reference.practice_icb` / `lsoa_icb` |
 | `accounts` (`NEL_ICB_ACCOUNT`, ...) | `governance/subscribers.yml` | LDS platform team | Matching `CURRENT_ACCOUNT()` to a subscriber in `dp_present` |
 | `github_team` (`lds-datapoints-<org>`) | `governance/organisations.yml` | Organisation owner (OQ3) | Review routing, partner-quorum (not built) |
