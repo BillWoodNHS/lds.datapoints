@@ -17,7 +17,6 @@ belong in [open questions](open-questions.md), not here.
 | **Departed patients in `dp_latest`** | `dp_latest` holds current patients only (R49). A subscriber's last view of a patient who left needs per-subscriber work | A per-subscriber "latest before departure" step for departed patients only | Phenotype views, Dec 2026 (R49) |
 | **`take: latest` for status attributes:** the latest assertion that confirmed a period | WNL's `latest_*` columns mean this. It must be taken on or before each subscriber's closure date, which costs work per subscriber | Status steps, `dp_present` | Phenotype views, Dec 2026 (R47) |
 | **Evidence summaries:** `evidence_count`, first and last evidence dates, codes, for every phenotype | Most WNL registers carry these by hand | A generated foundation table from `lineage_evidence`, columns in the per-phenotype views | Phenotype views, Dec 2026 (OQ60; revisit after stage G) |
-| **Paired measurements,** such as blood pressure (systolic and diastolic as one reading) | Two measurement points that share a date are awkward to read together | The measurement contract, or a declared attribute linking the pair | Phenotype views, Dec 2026 (OQ60) |
 | **The population on any date:** current patients at each month end, not only on `dp_as_of_date` | WNL's `*_by_month` models apply registration and life status at each month end to count registers and indicators over time | `dp_canonical_current_patients` by date (the entitlement timeline and the death point already hold the history); a date spine; presentation | [WNL assessment](design/wnl-assessment.md), Dec 2026 |
 | **A cleaning and modelling layer** between the raw sources and the engine | Rules every definition should share, such as correcting OLIDS clinical dates (R64), belong before the engine; until the layer exists the engine provides them | A layer of cleaned source models (here or in `lds.data-ingestion`); `source()` would point at it; `dp_clinical_date()` moves there | WNL assessment, owner, Dec 2026 (R64) |
 | **`superseded_at` on measurements:** the next measurement's date | "The value on date D" becomes a range filter, as for status | A derived column in canonical or presentation | Phenotype views, Dec 2026 |
@@ -25,4 +24,6 @@ belong in [open questions](open-questions.md), not here.
 
 ## ✅ Taken up
 
-None yet.
+| Opportunity | Taken up as | Source |
+| --- | --- | --- |
+| **Paired measurements,** such as blood pressure (systolic and diastolic as one reading) | R76: blood pressure is one measurement written as a fraction, systolic over diastolic, with named PMI columns ([WNL assessment](design/wnl-assessment.md)) | Phenotype views, Dec 2026 (OQ60) |

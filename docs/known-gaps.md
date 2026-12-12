@@ -34,6 +34,8 @@ Guards (`engine/dpengine/guards.py`) are lexical, not a SQL parser: they err tow
 
 Warning (R72): a phenotype that reads an age is deliberately inexact around the birthday: the age takes effect from the 1st of the month after it, so a date of birth cannot be worked out from the phenotype's dates. Users will want more exactness; any change needs IG approval. (Ages are not built yet; R73 to R75.)
 
+When built (R73): the transient age table is dropped when a refresh ends and again when the next one starts. A run that is cancelled or killed skips the drop at its end, so the table stays, with birthday-derived data, until the next refresh starts.
+
 Known rule breach: `pds.registered_practice` derives `lds_first_seen` from `start_date` because the PDS history has no load metadata (docs/open-questions.md OQ8).
 
 ## ❓ Choices made that need a decision

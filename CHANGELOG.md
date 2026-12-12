@@ -1,22 +1,29 @@
 # Changelog
 
 ## Unreleased
-- Stage G1: WNL ICB's dbt models assessed (`docs/design/wnl-assessment.md`, every model in
+- Stage G1: WNL ICB's dbt models assessed (`docs/design/wnl-assessment.md`; every model in
   `docs/design/wnl-inventory.csv`, from `wnl-icb-analytics/dbt-analytics` at `e46c97e`). About 380
-  phenotypes: 49 registers, 41 measurements, 35 medication groups and about 95 recorded events as
-  statuses, about 150 NICE indicators and programme rules as constellations; snapshots become history.
-  Owner decisions R63 (no date of birth or anything that reveals one: month and year, whole-year ages
-  and age-band flags only), R64 (one rule for OLIDS clinical dates, in the engine until a cleaning
-  layer exists), R65 (`sk_patient_id` from the OLIDS person record is the patient key) and R66
-  (opt-outs apply by purpose of use; the type 1 opt-out is built as a status phenotype), R67 to
-  R70 (ages as flags and bands only, from the GP date of birth or PDS's mid-month, whole years in the
-  PMI, a guard) and R71 (commissioning sources are the tables LDS emits). R72 (an age must not let a date of birth be worked out: ages take effect
-  from the 1st of the month after the birthday; a warning in known gaps). R73 (age is an internal phenotype in a transient
-  table with no retention, dropped after each refresh; the options considered), R74 (only allowed
-  constellations read it), R75 (age bands of any whole years or months) and R76 (blood pressure as a
-  fraction, with named PMI columns); the synthetic OLIDS and commissioning names and `sk_patient_id`
-  are listed as placeholders; the population on any date and a cleaning and modelling layer are future
-  opportunities. Docs only: no engine or definition change.
+  phenotypes: 49 registers, 41 measurements, 35 medication groups and about 90 recorded events as
+  statuses; about 150 NICE indicators and programme rules as constellations. Snapshots become
+  history. Owner decisions:
+  - R63: no date of birth, nor anything that reveals one (month and year, whole-year ages and
+    age-band flags only).
+  - R64: one rule for OLIDS clinical dates, in the engine until a cleaning layer exists.
+  - R65: `sk_patient_id` from the OLIDS person record is the patient key.
+  - R66: opt-outs apply by purpose of use; the type 1 opt-out is built as a status phenotype.
+  - R67 to R70: ages as flags and bands only, from the GP date of birth or PDS's taken as
+    mid-month; whole years in the PMI; a guard.
+  - R71: the commissioning sources are the tables LDS emits.
+  - R72: an age takes effect from the 1st of the month after the birthday, so no date of birth
+    can be worked out (a warning in known gaps).
+  - R73 to R75: age is an internal phenotype in a transient table with no retention, dropped at the
+    start and end of each refresh; only allowed constellations read it; bands of any whole years
+    or months.
+  - R76: blood pressure as a fraction, with named PMI columns (paired measurements taken up).
+  New open questions OQ76 (should homelessness expire?) and OQ77 (OLIDS load metadata). The
+  synthetic OLIDS and commissioning names and `sk_patient_id` are listed as placeholders; the
+  population on any date and a cleaning and modelling layer are future opportunities. Docs only: no
+  engine or definition change.
 - Stage F5: latest data points and the PMI built from them (R49 to R51). New generated models
   `dp_canonical_current_patients` (in the commissioner's sphere at the as-of date, and alive),
   `dp_canonical_latest` and `_uat` (each patient's latest data point per phenotype version, by type, in
