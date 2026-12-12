@@ -149,3 +149,12 @@ select
   cast('snomed' as varchar) as code_system,
   cast(code as varchar) as code
 from {{ ref('vs_social_homeless') }}
+
+union all
+
+select
+  cast('social.housed' as varchar) as value_set_id,
+  cast(value_set_version as varchar) as value_set_version,
+  cast('snomed' as varchar) as code_system,
+  cast(code as varchar) as code
+from {{ ref('vs_social_housed') }}

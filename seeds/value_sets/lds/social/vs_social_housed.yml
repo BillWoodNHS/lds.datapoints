@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: vs_social_housed
+    description: "Codes saying a patient is housed (ends homelessness). SYNTHETIC example code."
+    config:
+      meta:
+        value_set:
+          id: social.housed
+          provenance: london
+          owner: lds
+          code_system: snomed
+          versions:
+            - {version: "1", source: "Synthetic example (placeholder for the housing codes in Pathway's suggested housing fields for NHS health teams, OQ78)"}

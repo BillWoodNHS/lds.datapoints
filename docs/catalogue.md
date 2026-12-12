@@ -91,6 +91,7 @@ until its authority re-records it (R44; the phenotype's page says which).
 | Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`social.homeless.gp`](phenotypes/social.homeless.gp.md) | 1 | status | phenotype | london | lds | released | standalone | 1 |
+| [`social.homeless.gp`](phenotypes/social.homeless.gp.md) | 2 | status | phenotype | london | lds | uat | standalone | 1 |
 
 ## urgent_care
 

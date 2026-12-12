@@ -1,0 +1,6 @@
+id: social.homeless
+version: 2
+owner: lds
+description: Homeless until a housed record. Does not expire (R77).
+values: [homeless]
+terminal_values: [housed]

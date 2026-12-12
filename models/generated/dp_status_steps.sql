@@ -172,3 +172,11 @@ select
   1 as definition_version,
   entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence
 from {{ ref('social_homeless_gp__steps') }}
+
+union all
+
+select
+  'social.homeless.gp' as data_point_id,
+  2 as definition_version,
+  entity_type, entity_key, seq, ev_date, event_kind, source_id, source_rank, raw_value, eff_value, action, rule, recorded_date, lds_first_seen, lineage_evidence
+from {{ ref('social_homeless_gp_v2__steps') }}

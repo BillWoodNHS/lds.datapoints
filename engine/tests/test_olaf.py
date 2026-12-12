@@ -66,13 +66,14 @@ def test_qof_and_pds_are_national_the_rest_of_lds_london_and_nel_local():
     assert by_id["lifestyle.smoking"].provenance == "london"
     assert by_id["nel.segmentation.diabetes_frequent_ae"].provenance == "local"
     # latest versions at uat: clinical.body_weight v2 (the stage F1 worked example), and the CKD GP
-    # components' v2 (the stage F3 worked examples)
+    # components' v2 (the stage F3 worked examples), and social.homeless.gp v2 (no expiry, R77)
     uat = {
         "qof.diabetes.register_all",
         "qof.diabetes.register_min2",
         "clinical.body_weight",
         "renal.ckd_register.gp",
         "renal.ckd_stage.gp",
+        "social.homeless.gp",
     }
     assert {i for i, d in by_id.items() if d.lifecycle == "uat"} == uat
     assert all(d.lifecycle == "released" for i, d in by_id.items() if i not in uat)
