@@ -36,6 +36,14 @@
   (`dp_near()`). The default `pmi.columns` is `[value_number, valid_from]` for measurement and
   accounting; validate refuses a PMI column the type never fills. `dp_ratio_text` rounds fractions
   to six places and never casts a value beyond 1e15 to bigint.
+- Stage F5, second review pass. `dp_pmi` works out which promoted phenotypes a subscriber may see in a
+  CTE (Snowflake allows IN and EXISTS subqueries only in WHERE); the opt-out test likewise. A
+  relationship with no start date is open (it may be the latest, and holds in the PMI), and one
+  holding on the as-of date comes before a later one that has ended. A promoted constellation shows
+  a result only while it holds. An undated death counts. The cardinality test compares null keys and
+  relationship types null-safely. New `dp_canonical_current_patients_uat` (the death point's UAT
+  stream version), read by `dp_latest_uat` and `dp_pmi_uat`. The contract describes the measurement
+  `value`.
 - Accounting at scale, second review pass. Patients with periods but no events left in the store
   (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
   their periods; the store rule is inclusive, like the hook. Validation: the hook must be

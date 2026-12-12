@@ -111,19 +111,49 @@ def test_every_latest_order_puts_nulls_last():
     # Snowflake puts nulls first in a descending order, DuckDB last: say it, for every date
     sql = _out(ROOT)[LATEST]
     for order in sql.split("order by ")[1:-1]:
-        order = order.split(")")[0]
-        for term in order.split(","):
-            if "data_point_key" not in term:
+        order = order.split(") as rn_latest")[0]
+        for term in order.split(", "):
+            if "data_point_key" not in term and not term.startswith("case when"):
                 assert term.strip().endswith("desc nulls last"), term
 
 
 def test_a_relationship_not_yet_started_is_not_the_latest():
+    # an undated start is open: such a row may be the latest, and holds in the PMI
     sql = _out(ROOT)[LATEST]
     relational = next(p for p in sql.split("union all") if "ref('dp_canonical_relational')" in p)
-    assert "where start_date <= cast('{{ var('dp_as_of_date') }}' as date)" in relational
+    assert (
+        "where (start_date is null or start_date <= cast('{{ var('dp_as_of_date') }}' as date))" in relational
+    )
     pmi = _out(ROOT)[PMI]
     practice = pmi[pmi.index("data_point_id = 'pds.registered_practice'") :].split("\n),")[0]
-    assert "cast(valid_from as date) <= cast('{{ var('dp_as_of_date') }}' as date)" in practice
+    assert (
+        "(valid_from is null or cast(valid_from as date) <= cast('{{ var('dp_as_of_date') }}' as date))"
+        in practice
+    )
+
+
+def test_a_relationship_holding_on_the_as_of_date_comes_before_an_ended_one():
+    # a later row that has ended must not hide an earlier one that still holds
+    sql = _out(ROOT)[LATEST]
+    relational = next(p for p in sql.split("union all") if "ref('dp_canonical_relational')" in p)
+    order = relational.split("order by ")[1].split(") as rn_latest")[0]
+    assert order.startswith(
+        "case when end_date is null or end_date >= cast('{{ var('dp_as_of_date') }}' as date) then 0 else 1 end"
+    )
+    assert order.endswith("start_date desc nulls last, data_point_key desc")
+
+
+def test_a_constellation_column_shows_only_a_result_holding_on_the_as_of_date(project):
+    _set(
+        project,
+        "models/definitions/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae.yml",
+        pmi={"promote": True},
+    )
+    sql = _out(project)[PMI]
+    part = sql[sql.index("data_point_id = 'nel.segmentation.diabetes_frequent_ae'") :].split("\n),")[0]
+    assert (
+        "(valid_to is null or cast(valid_to as date) >= cast('{{ var('dp_as_of_date') }}' as date))" in part
+    )
 
 
 def test_latest_maps_each_type_to_the_summary_columns():
@@ -142,7 +172,26 @@ def test_current_patients_are_in_the_sphere_at_the_as_of_date_and_alive():
     assert "ref('dp_entitlement_timeline')" in sql
     assert "var('dp_as_of_date')" in sql
     assert "data_point_id = 'demographics.deceased'" in sql
-    assert "presumed_start <=" in sql
+    # an undated death is a death
+    assert "(d.presumed_start is null or d.presumed_start <=" in sql
+    # the death point's version built in the stream
+    assert "d.definition_version = 1" in sql
+    assert "ref('dp_canonical_status')" in sql
+
+
+def test_the_uat_stream_has_its_own_current_patients():
+    out = _out(ROOT)
+    sql = out["models/canonical/uat/dp_canonical_current_patients_uat.sql"]
+    assert "ref('dp_canonical_status_uat')" in sql
+    assert "config(schema='dp_canonical_uat')" in sql
+
+
+def test_the_presented_pmi_has_no_subquery_in_its_columns():
+    # Snowflake allows IN and EXISTS subqueries only in WHERE: may-see is worked out in a CTE
+    macro = (ROOT / "macros/dp_latest.sql").read_text()
+    body = macro[macro.index("{% macro dp_present_pmi") :]
+    select_list = body[body.index("\nselect") : body.index("\nfrom cur")]
+    assert "dp__may_see" not in select_list and "(select" not in select_list
 
 
 def test_without_a_death_point_no_one_is_excluded_as_dead(project):
@@ -317,7 +366,9 @@ def test_a_target_side_of_one_is_checked_on_every_date():
     sql = _out(ROOT)[CARDINALITY_TEST]  # many_to_one
     assert "ref('pds_registered_practice')" in sql
     assert "two targets at once" in sql
-    assert "a.target_entity_key <> b.target_entity_key" in sql
+    # null-safe: a null target or relationship type still compares
+    assert "a.target_entity_key is distinct from b.target_entity_key" in sql
+    assert "a.relationship_type is not distinct from b.relationship_type" in sql
     assert "a.start_date <= b.end_date and b.start_date <= a.end_date" in sql
     assert "two sources at once" not in sql
     # an undated start is open too, so an undated row still overlaps

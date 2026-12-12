@@ -12,9 +12,9 @@ select 'a source with two targets at once' as problem, a.relationship_type, a.da
 from r as a
 join r as b
   on a.entity_type = b.entity_type and a.entity_key = b.entity_key
-  and a.relationship_type = b.relationship_type
+  and a.relationship_type is not distinct from b.relationship_type
   and a.data_point_key < b.data_point_key
-  and (a.target_entity_key <> b.target_entity_key or a.target_entity_type <> b.target_entity_type)
+  and (a.target_entity_key is distinct from b.target_entity_key or a.target_entity_type is distinct from b.target_entity_type)
   and a.start_date <= b.end_date and b.start_date <= a.end_date
 union all
 select 'more than one relationship_type, but promoted to the PMI' as problem,

@@ -227,7 +227,8 @@ A relational phenotype is promoted only if its [`relationship.cardinality`](#rel
 a source one target on any date (`one_to_one` or `many_to_one`, R59) and it emits one
 `relationship_type` (the generated cardinality test fails otherwise); its column shows the target
 (`value`, such as the practice code) while the relationship holds on the as-of date (started on or
-before it, ended on or after it), and null otherwise. Not on a hidden phenotype (it is not presented). `dpengine validate` refuses either, an
+before it, or undated; ended on or after it), and null otherwise. A constellation column likewise
+shows a result only while it holds. Not on a hidden phenotype (it is not presented). `dpengine validate` refuses either, an
 unknown column and a repeated one.
 Changed in stage F5: the status-only values `status_value`, `presumed_start` and
 `clinically_first_dated` became `value`, `valid_from` and no equivalent.

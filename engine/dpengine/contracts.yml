@@ -90,7 +90,7 @@ latest:
   - {name: confidence,         data_type: double,    description: "As in the type's table."}
   - {name: lds_first_seen,     data_type: timestamp, description: "As in the type's table."}
   - {name: value_kind,         data_type: varchar,   description: "What the value is: status_group, measurement_type, relationship_type, measure or result_kind."}
-  - {name: value,              data_type: varchar,   description: "The value as text: status_value, target_entity_key or result_value; null for measurement and accounting."}
+  - {name: value,              data_type: varchar,   description: "The value as text: status_value, the measurement's ratio as recorded (numerator/denominator, R60; else null), target_entity_key or result_value; null for accounting."}
   - {name: value_number,       data_type: double,    description: "The value as a number: std_value, tally_value or result_score; null for status and relational."}
   - {name: value_unit,         data_type: varchar,   description: "Unit of value_number: std_unit or tally_unit; target_entity_type for relational."}
   - {name: valid_from,         data_type: timestamp, description: "When the value starts to hold: presumed_start, measured_at, start_date or valid_from."}

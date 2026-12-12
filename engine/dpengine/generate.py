@@ -360,18 +360,20 @@ def render_cardinality_tests(defs: list[Definition]) -> dict[str, str]:
             same = (
                 "a.entity_type = b.entity_type and a.entity_key = b.entity_key"
                 if side == "entity"
-                else "a.target_entity_type = b.target_entity_type and a.target_entity_key = b.target_entity_key"
+                else "a.target_entity_type is not distinct from b.target_entity_type"
+                " and a.target_entity_key is not distinct from b.target_entity_key"
             )
             differ = (
-                "(a.target_entity_key <> b.target_entity_key or a.target_entity_type <> b.target_entity_type)"
+                "(a.target_entity_key is distinct from b.target_entity_key"
+                " or a.target_entity_type is distinct from b.target_entity_type)"
                 if other == "target"
-                else "(a.entity_key <> b.entity_key or a.entity_type <> b.entity_type)"
+                else "(a.entity_key is distinct from b.entity_key or a.entity_type is distinct from b.entity_type)"
             )
             checks.append(
                 f"select {_q(problem)} as problem, a.relationship_type, a.data_point_key, "
                 "b.data_point_key as other_key\n"
                 f"from r as a\njoin r as b\n  on {same}\n"
-                "  and a.relationship_type = b.relationship_type\n"
+                "  and a.relationship_type is not distinct from b.relationship_type\n"
                 "  and a.data_point_key < b.data_point_key\n"
                 f"  and {differ}\n"
                 "  and a.start_date <= b.end_date and b.start_date <= a.end_date\n"
@@ -819,7 +821,9 @@ LATEST_VALUES: dict[str, dict[str, str]] = {
 LATEST_ORDER = {
     "status": "presumed_start desc nulls last, data_point_key desc",
     "measurement": "measured_at desc nulls last, recorded_at desc nulls last, data_point_key desc",
-    "relational": "start_date desc nulls last, data_point_key desc",
+    # the relationship holding on the as-of date first: a later row that has ended must not hide it
+    "relational": "case when end_date is null or end_date >= cast('{{ var('dp_as_of_date') }}' as date) "
+    "then 0 else 1 end, start_date desc nulls last, data_point_key desc",
     "accounting": "valid_from desc nulls last, data_point_key desc",
     "constellation": "valid_from desc nulls last, data_point_key desc",
 }
@@ -827,11 +831,20 @@ LATEST_PARTITION_EXTRA = {"relational": ", relationship_type"}  # the latest of 
 _AS_OF = "cast('{{ var('dp_as_of_date') }}' as date)"
 LATEST_WHERE = {
     "accounting": "where valid_to is null",  # the period holding at the as-of date, or none
-    "relational": f"where start_date <= {_AS_OF}",  # a relationship not yet started is not the latest
+    # a relationship not yet started is not the latest; an undated start is open
+    "relational": f"where (start_date is null or start_date <= {_AS_OF})",
 }
 # The PMI's columns (pmi.columns) are these, or the phenotype's declared attributes.
 PMI_COLUMNS = ("value_kind", "value", "value_number", "value_unit", "valid_from", "valid_to")
 CANONICAL_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
+
+
+# A relationship or a constellation result holding on the as-of date: started (or undated) and not
+# ended before it (an end date is the last day it holds).
+_HOLDS_ON_AS_OF = (
+    f"\n    and (valid_from is null or cast(valid_from as date) <= {_AS_OF})"
+    f"\n    and (valid_to is null or cast(valid_to as date) >= {_AS_OF})"
+)
 
 
 def pmi_filled_columns(type_: str) -> list[str]:
@@ -892,29 +905,37 @@ def render_canonical_latest(stream: str) -> str:
     )
 
 
-def render_current_patients(defs: list[Definition], platform: dict) -> str:
-    """dp_canonical_current_patients: who is in each commissioner's sphere at the as-of date and not
-    dead by then (R49), from the entitlement timeline and the death point's released version."""
-    death, _ = death_chain(defs, platform)
-    as_of = "cast('{{ var('dp_as_of_date') }}' as date)"
+def render_current_patients(defs: list[Definition], platform: dict, stream: str = "prod") -> str:
+    """dp_canonical_current_patients[_uat]: who is in each commissioner's sphere at the as-of date and
+    not dead by then (R49), from the entitlement timeline and the death point's version built in the
+    stream (production: released; UAT: the latest UAT or released). An undated death is a death."""
+    death_id = platform.get("death_point")
+    built = [d for d in _stream_defs(defs, stream) if d.id == death_id]
+    death = built[-1] if built else None  # sorted by version: the latest built in the stream
+    s = _suffix(stream)
     dead = (
         "\n  and not exists (\n"
-        "    select 1 from {{ ref('dp_canonical_status') }} d\n"
+        f"    select 1 from {{{{ ref('dp_canonical_status{s}') }}}} d\n"
         f"    where d.data_point_id = {_q(death.id)}\n"
+        f"      and d.definition_version = {death.version}\n"
         "      and d.entity_type = 'patient' and d.entity_key = t.entity_key\n"
-        f"      and d.presumed_start <= {as_of}\n  )"
+        f"      and (d.presumed_start is null or d.presumed_start <= {_AS_OF})\n  )"
         if death
         else ""
     )
-    who = f"the death point {death.id}" if death else "no death point (governance/platform.yml)"
+    who = (
+        f"the death point {death.id} v{death.version}"
+        if death
+        else "no death point (governance/platform.yml)"
+    )
     return (
         HEADER_SQL
-        + "{{ config(schema='dp_canonical') }}\n"
+        + f"{{{{ config(schema='{_canonical_schema(stream)}') }}}}\n"
         + f"-- Current patients (stage F5, R49): in the commissioner's sphere at the as-of date, alive by\n-- {who}.\n"
         + "select distinct\n  t.entity_key,\n  t.commissioner_id\n"
         + "from {{ ref('dp_entitlement_timeline') }} t\n"
-        + f"where t.start_date <= {as_of}\n"
-        + f"  and (t.end_date is null or t.end_date >= {as_of})"
+        + f"where t.start_date <= {_AS_OF}\n"
+        + f"  and (t.end_date is null or t.end_date >= {_AS_OF})"
         + dead
         + "\n"
     )
@@ -961,8 +982,8 @@ def render_pmi(defs: list[Definition], stream: str) -> str:
         # date (its end date is included)
         open_only = {
             "status": "\n    and valid_to is null",
-            "relational": f"\n    and cast(valid_from as date) <= {_AS_OF}"
-            f"\n    and (valid_to is null or cast(valid_to as date) >= {_AS_OF})",
+            "relational": _HOLDS_ON_AS_OF,
+            "constellation": _HOLDS_ON_AS_OF,
         }.get(d.output_type, "")
         ctes.append(
             f"p{i} as (\n  select\n    entity_key,\n    {inner}\n"
@@ -1197,9 +1218,10 @@ def render_all(root: Path) -> dict[Path, str]:
         out[root / f"models/canonical/prod/dp_canonical_{t}.sql"] = render_canonical(defs, t, "prod")
         out[root / f"models/canonical/uat/dp_canonical_{t}_uat.sql"] = render_canonical(defs, t, "uat")
     out[root / "macros/generated/dp_pmi_columns.sql"] = render_pmi_columns(defs)
-    out[root / "models/canonical/prod/dp_canonical_current_patients.sql"] = render_current_patients(
-        defs, load_platform(root)
-    )
+    for stream in ("prod", "uat"):
+        out[root / f"models/canonical/{stream}/dp_canonical_current_patients{_suffix(stream)}.sql"] = (
+            render_current_patients(defs, load_platform(root), stream)
+        )
     for stream, folder in (("prod", "prod"), ("uat", "uat")):
         s = _suffix(stream)
         out[root / f"models/canonical/{folder}/dp_canonical_latest{s}.sql"] = render_canonical_latest(stream)

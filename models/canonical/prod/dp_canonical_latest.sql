@@ -79,9 +79,9 @@ with rows_ as (
     definition_lifecycle,
     definition_role,
     definition_visibility,
-    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key, relationship_type order by start_date desc nulls last, data_point_key desc) as rn_latest
+    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key, relationship_type order by case when end_date is null or end_date >= cast('{{ var('dp_as_of_date') }}' as date) then 0 else 1 end, start_date desc nulls last, data_point_key desc) as rn_latest
   from {{ ref('dp_canonical_relational') }}
-  where start_date <= cast('{{ var('dp_as_of_date') }}' as date)
+  where (start_date is null or start_date <= cast('{{ var('dp_as_of_date') }}' as date))
 
   union all
 

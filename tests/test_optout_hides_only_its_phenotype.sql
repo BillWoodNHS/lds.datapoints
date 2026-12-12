@@ -24,10 +24,10 @@ pmi_all as ({{ dp_present_pmi('prod', apply_optouts=false) }})
 select 'pmi: {{ col }} differs from without opt-outs' as problem, '{{ p.id }}' as data_point_id
 from {{ ref('dp_pmi') }} s
 join pmi_all a on a.entity_key = s.entity_key
-where
-  case when '{{ p.id }}' in (select data_point_id from optouts)
-       then s.{{ col }} is not null
-       else coalesce(cast(s.{{ col }} as varchar), '~') <> coalesce(cast(a.{{ col }} as varchar), '~') end
+left join optouts o on o.data_point_id = '{{ p.id }}'
+where (o.data_point_id is not null and s.{{ col }} is not null)
+   or (o.data_point_id is null
+       and coalesce(cast(s.{{ col }} as varchar), '~') <> coalesce(cast(a.{{ col }} as varchar), '~'))
 union all
 {%- endfor %}
 {%- endfor %}

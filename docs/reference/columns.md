@@ -157,7 +157,7 @@ every type (`contracts.yml`, `latest`). The envelope without `lineage_evidence`,
 | `value_unit` | varchar | null | `std_unit` | `target_entity_type` | `tally_unit` | null |
 | `valid_from` | timestamp | `presumed_start` | `measured_at` | `start_date` | `valid_from` | `valid_from` |
 | `valid_to` | timestamp | `presumed_end` | null | `end_date` | `valid_to` (null) | `valid_to` |
-| **latest row** | | latest `presumed_start`, open or ended | latest `measured_at`, then `recorded_at` | latest `start_date` on or before the as-of date, of each `relationship_type` | the period holding at the end of the as-of date, or none | latest `valid_from` |
+| **latest row** | | latest `presumed_start`, open or ended | latest `measured_at`, then `recorded_at` | of each `relationship_type`: one holding on the as-of date first, then the latest `start_date` on or before it (an undated start counts as open) | the period holding at the end of the as-of date, or none | latest `valid_from` |
 
 Then `attributes` and the registry columns. Ties go to the higher `data_point_key`; a null date comes
 last, on DuckDB and Snowflake alike. The PMI's columns

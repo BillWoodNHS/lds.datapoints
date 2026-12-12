@@ -127,14 +127,17 @@ from dp_phenotypes_uat.dp_clinical_body_weight_uat
 ## 🕐 Latest data points and the PMI
 
 **In plain English.** Two more views answer "what is true of my patients now?". `dp_latest` gives
-each current patient's latest value of every phenotype: one row per patient and phenotype. `dp_pmi`
+each current patient's latest value of every phenotype: one row per patient and phenotype (for a
+relational phenotype, one per relationship type). `dp_pmi`
 gives one row per current patient, with a column for each phenotype promoted to it. A current patient
 is one in the subscriber's area on the build's as-of date, and alive. A patient who has left, or has
 died, is not in either view; their history stays in the per-type views.
 
-**Technically** (stage F5, R49 to R51). `dp_canonical_current_patients` lists each commissioner's
-current patients: in the entitlement timeline on `dp_as_of_date`, without a start of the death point
-(`demographics.deceased`, `governance/platform.yml`) on or before it. `dp_canonical_latest` holds every
+**Technically** (stage F5, R49 to R51). `dp_canonical_current_patients` (and `_uat`) lists each
+commissioner's current patients: in the entitlement timeline on `dp_as_of_date`, without a start of
+the death point (`demographics.deceased`, `governance/platform.yml`, the version built in the stream)
+on or before it; an undated death counts. `dp_pmi` works out which promoted phenotypes the subscriber
+may see in a CTE (Snowflake allows subqueries only in WHERE clauses). `dp_canonical_latest` holds every
 patient's latest row per phenotype version, by type (R50), in one shape
 ([columns](../reference/columns.md#-latest-dp_latest-and-dp_canonical_latest)).
 `dp_canonical_pmi_current` is built only from it, with the columns each version's
