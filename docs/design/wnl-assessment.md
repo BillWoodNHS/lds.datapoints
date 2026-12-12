@@ -17,7 +17,8 @@ assessment, checked against the models' SQL.
   staging copies of sources (about 1,400), reference data (about 310), published extracts and
   partner datasets. The rest, 1,563 models, are in the inventory.
 - **About 380 distinct phenotypes** stand behind them, most of them OLIDS (GP records):
-  - **49 registers**, as status phenotypes: the 23 QOF registers and 26 others, and 9 diagnoses with no register;
+  - **49 registers**, as status phenotypes (the 23 QOF registers and 26 others), and 9 diagnoses
+    with no register;
   - **41 measurements**, such as HbA1c, blood pressure, BMI, eGFR and QRISK;
   - **35 medication groups**, each as an "on treatment" status that expires a set time after the
     last order;
