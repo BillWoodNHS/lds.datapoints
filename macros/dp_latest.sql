@@ -10,7 +10,9 @@
 
   dp_present_pmi(stream): one row per current patient, with the columns of dp_canonical_pmi_current
   [_uat]. A promoted phenotype the subscriber opted out of, or may not see under the use filter, is
-  null in every one of its columns (dp_pmi_columns(), generated).
+  null in every one of its columns (dp_pmi_columns(), generated). An accounting column of a current
+  patient with no period holding shows a count of zero, with the measure and unit (`fill`): no period
+  means zero (contracts.yml).
 
   `subscriber`, `apply_optouts` and `use_filter` are for tests, as in dp_present.
 #}
@@ -90,7 +92,7 @@ select
   {%- for p in dp_pmi_columns()[stream] %}
   {%- for col in p.columns %},
   case when {{ dp__may_see(filtered, "'" ~ p.id ~ "'", p.version) }}
-    then pmi.{{ col }} end as {{ col }}
+    then {% if col in p.fill %}coalesce(pmi.{{ col }}, {{ p.fill[col] }}){% else %}pmi.{{ col }}{% endif %} end as {{ col }}
   {%- endfor %}
   {%- endfor %}
 from cur

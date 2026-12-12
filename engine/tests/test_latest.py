@@ -177,6 +177,22 @@ def test_the_default_columns_are_value_and_valid_from(project):
     assert "valid_from as urgent_care_ae_attendances_12m__valid_from" in sql
 
 
+def test_an_accounting_column_is_zero_where_no_period_holds():
+    # no period means a count of zero (contracts.yml): the presented PMI says 0, with the measure and
+    # unit, for a current patient with no period; null only where the subscriber may not see it
+    text = _out(ROOT)[PMI_RULES]
+    assert "'fill': {'urgent_care_ae_attendances_12m__value_number': '0'}" in text
+    register = text[text.index("'id': 'qof.diabetes.register'") + 5 :].split("'id'")[0]
+    assert "'fill': {}" in register  # a status column stays null once its period ends
+
+
+def test_the_zero_carries_the_measure_and_unit(project):
+    _set(project, AE, pmi={"promote": True, "columns": ["value_number", "value_unit", "value_kind"]})
+    text = _out(project)[PMI_RULES]
+    assert "'urgent_care_ae_attendances_12m__value_unit': \"'attendances'\"" in text
+    assert "'urgent_care_ae_attendances_12m__value_kind': \"'ae_attendances_12m'\"" in text
+
+
 def test_an_attribute_can_be_promoted():
     sql = _out(ROOT)[PMI_UAT]  # body weight v2 (uat) declares is_converted_from_imperial
     assert "clinical_body_weight__is_converted_from_imperial" in sql

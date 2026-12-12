@@ -201,8 +201,9 @@ Promote a phenotype into the PMI, one row per current patient (stage F5, R51). O
 promotes the version it builds: production the released version, UAT the latest UAT or released
 version, and only if that version sets `pmi`. The PMI is built only from the patient's latest data
 point ([`dp_latest`](../concepts/presentation.md#-latest-data-points-and-the-pmi)); a status column
-shows the latest period only while it is open, and is null once it has ended. An accounting column is
-null when no period holds at the as-of date (a count of zero). A subscriber that opted out of the
+shows the latest period only while it is open, and is null once it has ended. An accounting column
+shows 0 when no period holds at the as-of date (no period means a count of zero), with its measure and
+unit in `value_kind` and `value_unit`; its `valid_from` is then null. A subscriber that opted out of the
 phenotype, or may not see it under the use filter, sees its columns null.
 
 - `promote` (required in the block): `true` to add it.

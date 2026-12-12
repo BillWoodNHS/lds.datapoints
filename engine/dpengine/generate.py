@@ -904,12 +904,28 @@ def render_pmi(defs: list[Definition], stream: str) -> str:
     )
 
 
+def _pmi_fill(d: Definition, cols: list[tuple[str, str]]) -> dict[str, str]:
+    """What a current patient with no row shows, as SQL: for accounting, no period is a count of zero
+    (contracts.yml), so value_number is 0, with the measure and its unit. Null for every other type."""
+    if d.output_type != "accounting":
+        return {}
+    acc = d.accounting
+    known = {
+        "value_number": "0",
+        "value_unit": _q(acc.get("tally_unit")),
+        "value_kind": _q(acc.get("measure")),
+    }
+    alias = d.id.replace(".", "_") + "__"
+    return {n: known[n[len(alias) :]] for n, _ in cols if n[len(alias) :] in known}
+
+
 def render_pmi_columns(defs: list[Definition]) -> str:
     """macros/generated/dp_pmi_columns.sql: per stream, each promoted phenotype version and its PMI
-    columns, so dp_present_pmi can blank a phenotype a subscriber may not see (opt-out, use filter)."""
+    columns, so dp_present_pmi can blank a phenotype a subscriber may not see (opt-out, use filter), and
+    what each column shows for a current patient with no row (`fill`: an accounting count of zero)."""
     rules = {
         stream: [
-            {"id": d.id, "version": d.version, "columns": [n for n, _ in cols]}
+            {"id": d.id, "version": d.version, "columns": [n for n, _ in cols], "fill": _pmi_fill(d, cols)}
             for d, cols in pmi_promoted(defs, stream)
         ]
         for stream in ("prod", "uat")

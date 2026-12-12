@@ -16,7 +16,9 @@
   p26 is registered with a NEL practice, so death removes a current patient. New expected seeds
   `expected_current_patients`, `expected_latest_presented`, `expected_pmi_presented` and their tests;
   the opt-out test covers `dp_latest` and `dp_pmi`. Closes known gap 6. OQ68 (relational in the PMI),
-  OQ69 (the latest shape's choices).
+  OQ69 (the latest shape's choices). In `dp_pmi` an accounting count is 0 (with its measure and unit)
+  for a current patient with no period holding, as no period means zero; null only where the
+  subscriber may not see the phenotype (owner's decision).
 - Accounting at scale, second review pass. Patients with periods but no events left in the store
   (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
   their periods; the store rule is inclusive, like the hook. Validation: the hook must be

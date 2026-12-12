@@ -1,8 +1,9 @@
 -- Stage F5, R51: dp_pmi, as the subscriber built (nel or sel) sees it: one row per current patient,
 -- built only from the latest data points. The CKD register is null for p2 and p3 (sel): their latest
 -- period has ended, and the PMI is current state only. qof.diabetes.gp is null for every sel patient
--- (sel opts out) and shown for nel's. p4 (nel) has no register period: those columns are null. p26
--- (dead) has no row.
+-- (sel opts out) and shown for nel's. p4 (nel) has no register period: those columns are null. p2
+-- (sel) has no A&E period holding: its count is 0, not null (no period means zero). p26 (dead) has no
+-- row.
 {% set cols = "entity_key, clinical_body_weight__value_number, clinical_body_weight__value_unit, clinical_body_weight__valid_from, qof_diabetes_gp__value, qof_diabetes_register__value, qof_diabetes_register__valid_from, renal_ckd_register__value, renal_ckd_register__valid_from, urgent_care_ae_attendances_12m__value_number, urgent_care_ae_attendances_12m__valid_from" %}
 with actual as (
   select entity_key,

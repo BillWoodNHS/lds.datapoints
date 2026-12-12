@@ -142,7 +142,8 @@ patient's latest row per phenotype version, by type (R50), in one shape
 secure views `dp_latest` and `dp_pmi` (`_uat` in the UAT stream; `macros/dp_latest.sql`) keep the
 subscriber's current patients and remap the key. `dp_latest` drops hidden phenotypes and those the
 subscriber opted out of or may not see under the use filter; `dp_pmi` shows those phenotypes'
-columns as null. No visibility bound or departure closure applies: no current patient has departed.
+columns as null. In `dp_pmi` an accounting count is 0, not null, for a current patient with no period
+holding: no period means zero. No visibility bound or departure closure applies: no current patient has departed.
 
 ### 🧪 Worked example: p2 and p26
 
@@ -155,7 +156,7 @@ p2 left NEL for SEL on 2023-01-01; p26 is still registered with a NEL practice b
 | --- | --- | --- |
 | Current patients | p1, p4, p5, p6 (not p26: dead) | p2, p3, p7 |
 | p2 in `dp_latest` | absent (departed) | present, including `renal.ckd_register`: its latest period, ended on 2022-06-01 |
-| p2 in `dp_pmi` | absent | `qof_diabetes_register__value` `register` from 2019-01-15; `renal_ckd_register__value` null (ended) |
+| p2 in `dp_pmi` | absent | `qof_diabetes_register__value` `register` from 2019-01-15; `renal_ckd_register__value` null (ended); `urgent_care_ae_attendances_12m__value_number` 0 (no period holds) |
 | `qof_diabetes_gp__value` | shown (p1, p6) | null for every patient (SEL opts out of `qof.diabetes.gp`) |
 
 ```sql
