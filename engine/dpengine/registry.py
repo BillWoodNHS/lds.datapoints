@@ -172,6 +172,27 @@ class Definition:
         return well_formed_attributes(self.dp.get("attributes"))
 
     @property
+    def compute(self) -> str | None:
+        """The warehouse size class it runs on (xs to 2xl), or None for the platform's default."""
+        return self.dp.get("compute")
+
+    @property
+    def incremental(self) -> bool:
+        """An accounting phenotype that reads only rows loaded since the last build (dp_since())."""
+        return self.type == "accounting" and self.accounting.get("incremental") is True
+
+    @property
+    def events_store_model(self) -> str | None:
+        """The engine's store of every event of an incremental accounting phenotype."""
+        return self.name + "__events" if self.incremental else None
+
+    @property
+    def periods_build_model(self) -> str | None:
+        """The table an incremental accounting phenotype's periods are rebuilt in, with a marker row
+        per rebuilt patient; `output_model` is a view of it without the markers."""
+        return self.name + "__periods_build" if self.incremental else None
+
+    @property
     def accounting(self) -> dict:
         """An accounting phenotype's measure, window and tally (stage F4)."""
         return self.dp.get("accounting") or {}

@@ -15,6 +15,7 @@ works today, start with [the overview](../overview.md) and the [concept pages](.
 | [structure-and-value-sets.md](structure-and-value-sets.md) | **Adopted (R19, R21), built; superseded in part (banner):** ids, folders and domains, certification as a new definition, and interim value sets ahead of the ontology project |
 | [phenotype-views.md](phenotype-views.md) | **Adopted (R45 to R52), stage F, F1 to F3 built:** declared attributes packed into a VARIANT in canonical, per-phenotype views, period attributes, `dp_latest` and the PMI built from it; how the deployed objects change; stage F's build plan |
 | [accounting-periods.md](accounting-periods.md) | **Adopted (R53 to R56), built in stage F4:** accounting phenotypes as rolling-window periods ("N on every date from A to B"), built by the engine from events |
+| [accounting-at-scale.md](accounting-at-scale.md) | **Built:** the daily roll-up pattern, warehouse size classes (`meta.dp.compute`) and the optional incremental hook (`dp_since()`) |
 
 **The repository is the source of truth for what is built.** Where it differs from these documents:
 

@@ -1,0 +1,52 @@
+version: 2
+
+models:
+  - name: urgent_care_ae_attendances_12m_v2
+    config:
+      contract: {enforced: true}
+      meta:
+        dp:
+          id: urgent_care.ae_attendances_12m
+          type: accounting
+          provenance: london
+          owner: lds
+          name: "A&E attendances in the last 12 months"
+          purpose: "Counts each patient's A&E attendances in the past 12 months, as periods over which the count holds."
+          intended_users: "ICB and LDS analysts, for urgent care and segmentation analyses."
+          coverage: "A&E attendances (ECDS), counted in a rolling 12-month window up to the as-of date, for every patient in the entitlement timeline."
+          contact_role: "LDS data points stewards"
+          version: 2
+          lifecycle: draft
+          role: standalone
+          visibility: visible   # visible | hidden (hidden: building block only)
+          sources: [ecds.attendances]
+          compute: s            # warehouse size class (xs to 2xl): how it is run, not what it computes
+          accounting:
+            measure: ae_attendances_12m
+            window: {length: 12, unit: month}
+            tally: count
+            tally_unit: attendances
+            incremental: true   # reads only rows loaded since the last build: where loaded_at >= dp_since()
+    columns:
+      - name: data_point_key
+        data_type: varchar
+      - name: data_point_id
+        data_type: varchar
+      - name: definition_version
+        data_type: integer
+      - name: entity_type
+        data_type: varchar
+      - name: entity_key
+        data_type: varchar
+      - name: derivation
+        data_type: varchar
+      - name: confidence
+        data_type: double
+      - name: lineage_evidence
+        data_type: varchar
+      - name: lds_first_seen
+        data_type: timestamp
+      - name: event_at
+        data_type: timestamp
+      - name: event_amount
+        data_type: double

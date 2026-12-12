@@ -3,6 +3,36 @@
 
 The minimum record (OLAF 1, section 9) of each version, newest first. [Catalogue of phenotypes](../catalogue.md).
 
+## Version 2: A&E attendances in the last 12 months
+
+| Field | Value |
+| --- | --- |
+| Type (OLAF layer) | accounting (phenotype) |
+| Provenance (OLAF) | draft, while the version is a draft (R24); the body responsible is at level london |
+| Definition authority | `lds` (London Data Service) |
+| Owner (maintains the code) | `lds` |
+| Lifecycle, role, visibility | draft, standalone, visible |
+| Purpose | Counts each patient's A&E attendances in the past 12 months, as periods over which the count holds. |
+| Intended users | ICB and LDS analysts, for urgent care and segmentation analyses. |
+| Coverage | A&E attendances (ECDS), counted in a rolling 12-month window up to the as-of date, for every patient in the entitlement timeline. |
+| Limitations | not recorded |
+| Contact | LDS data points stewards |
+| Variant of | not recorded |
+| Effective from, review by | not recorded, not recorded |
+| Licence | AGPL-3.0 |
+| Inputs | not recorded |
+| Sources | `ecds.attendances` |
+| Value sets | not recorded |
+| Model | `urgent_care_ae_attendances_12m_v2` |
+
+**Citations**
+
+None: original work of its definition authority.
+
+**Assurance:** level 1 (its best approval; level 1 without one)
+
+No approvals.
+
 ## Version 1: A&E attendances in the last 12 months
 
 | Field | Value |

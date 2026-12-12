@@ -43,7 +43,7 @@ Run every check with `make ci` and `make scope` (see [checks.md](checks.md)).
 
 | Principle | Enforced by |
 | --- | --- |
-| **A definition is one select over declared inputs.** No hooks, macros, side effects, environment access or direct table reads. | `engine/dpengine/guards.py` in `dpengine validate`; `engine/tests/test_guards.py` |
+| **A definition is one select over declared inputs.** No hooks, macros, side effects, environment access or direct table reads. The one exception: the incremental hook `dp_since()`, an engine macro allowed only in accounting definitions that declare `accounting.incremental`, reads the definition's own event store, which the engine writes ([accounting at scale](design/accounting-at-scale.md)). | `engine/dpengine/guards.py` in `dpengine validate`; `engine/tests/test_guards.py` |
 | **Only definition files in definition folders.** | File allowlist in `guards.py` |
 | **Least privilege.** The build role reads only declared source schemas and writes only `dp_*` / `pr_*` schemas. | Not built (Snowflake spike) |
 | **PR checks hold no secrets.** `pull_request`, never `pull_request_target`; read-only token. | `.github/workflows/pr-checks.yml`; GitHub settings in checks.md; review of `.github/` by CODEOWNERS |

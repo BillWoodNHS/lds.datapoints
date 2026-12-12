@@ -169,6 +169,10 @@
         }
       }
     },
+    "compute": {
+      "enum": ["xs", "s", "m", "l", "xl", "2xl"],
+      "description": "The warehouse size class its models run on. The platform maps each class to a warehouse per environment; without one, the build's default warehouse. How it is run, not what it computes: outside the approval hash."
+    },
     "accounting": {
       "type": "object",
       "description": "Accounting phenotypes only (stage F4, R53 to R56): what is tallied, over which rolling window. The definition emits events; the engine builds the periods over which the answer holds.",
@@ -219,6 +223,10 @@
         "tally_unit": {
           "type": "string",
           "minLength": 1
+        },
+        "incremental": {
+          "type": "boolean",
+          "description": "Read only the source rows loaded since the last build (where loaded_at >= {{ dp_since() }}; one row per source record, and that column gives lds_first_seen): the engine keeps the events in <model>__events and rebuilds the periods of the patients they touch. Default false."
         }
       }
     },

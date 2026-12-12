@@ -21,7 +21,7 @@ apply entitlement, departure closure and key remap per subscriber.
 
 ```bash
 make setup && . .venv/bin/activate   # pinned tools from requirements-dev.txt, pre-commit hook
-make ci                              # lint, test, check, build (nel), build-sel
+make ci                              # lint, test, check, build (nel), build-sel, build-incremental
 make scope                           # one owner per change, CHANGELOG entry
 ```
 
@@ -42,13 +42,16 @@ YAML, run `make generate` before building.
    (`governance/organisations.yml`: `lds/`, `<icb>/`, `<provider>/`), never the OLAF `provenance`.
 4. **Sources by `source()`, data points by `ref()`;** constellations list every `ref()` in
    `meta.dp.inputs`. A definition is a single select: no hooks, macros, `run_query`, `env_var`,
-   `config()`, direct table reads or `var()` other than `dp_as_of_date` (`dpengine/guards.py`).
+   `config()`, direct table reads or `var()` other than `dp_as_of_date` (`dpengine/guards.py`). The one
+   exception is the engine's `dp_since()` hook, which reads the definition's own event store
+   (`docs/design/accounting-at-scale.md`).
 5. **Lineage on every row,** with evidence sets (outer array = alternatives, inner = conjunction).
 6. **`lds_first_seen` from source load metadata,** never build time.
 7. **No `departure_of_entity` in canonical data;** only `dp_present` applies it, per subscriber.
 8. **A subscriber may opt out of any phenotype visible to it** (R37), in its own file; an opt-out
    hides only that phenotype's rows (R40).
-9. **Portable SQL** for DuckDB and Snowflake: wrap `dbt.dateadd` in `cast(... as date)`, prefer
+9. **Portable SQL** for DuckDB and Snowflake: wrap `dbt.dateadd` in `cast(... as date)` (or
+   `cast(... as timestamp)` where the value is a timestamp, as in accounting periods), prefer
    `dbt.listagg`.
 10. **Untrusted SQL:** do not widen what PR checks can reach. No secrets in PR workflows,
     `pull_request` never `pull_request_target`, no new paths a partner can write.

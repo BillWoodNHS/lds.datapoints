@@ -50,5 +50,6 @@ from (values
   ('renal.ckd_stage.gp', 1, 'renal_ckd_stage_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD stage (GP records)', 'lds', 'released', 'component', 'visible', true),
   ('renal.ckd_stage.gp', 2, 'renal_ckd_stage_gp_v2', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'CKD stage (GP records)', 'lds', 'uat', 'component', 'visible', false),
   ('social.homeless.gp', 1, 'social_homeless_gp', 'status', 'status', 'phenotype', 'london', 'london', 'lds', 'Homeless (GP records)', 'lds', 'released', 'standalone', 'visible', true),
-  ('urgent_care.ae_attendances_12m', 1, 'urgent_care_ae_attendances_12m', 'accounting', 'accounting', 'phenotype', 'london', 'london', 'lds', 'A&E attendances in the last 12 months', 'lds', 'released', 'standalone', 'visible', true)
+  ('urgent_care.ae_attendances_12m', 1, 'urgent_care_ae_attendances_12m', 'accounting', 'accounting', 'phenotype', 'london', 'london', 'lds', 'A&E attendances in the last 12 months', 'lds', 'released', 'standalone', 'visible', true),
+  ('urgent_care.ae_attendances_12m', 2, 'urgent_care_ae_attendances_12m_v2', 'accounting', 'accounting', 'phenotype', 'london', 'draft', 'lds', 'A&E attendances in the last 12 months', 'lds', 'draft', 'standalone', 'visible', false)
 ) as t(data_point_id, definition_version, model_name, type, output_type, olaf_layer, provenance, olaf_provenance, definition_authority, definition_name, owner, lifecycle, role, visibility, is_released)

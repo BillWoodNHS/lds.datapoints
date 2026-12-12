@@ -34,10 +34,16 @@ models:
     +materialized: table
     foundation:
       +schema: dp_foundation
+    # Warehouse size classes (macros/dp_compute.sql): a definition's meta.dp.compute, and the
+    # meta.dp_compute of the models generated from it, switch the Snowflake warehouse for that model.
     generated:
       +schema: dp_foundation
+      +pre-hook: "{{ dp_use_compute() }}"
+      +post-hook: "{{ dp_restore_compute() }}"
     definitions:
       +schema: dp_work
+      +pre-hook: "{{ dp_use_compute() }}"
+      +post-hook: "{{ dp_restore_compute() }}"
     canonical:
       +schema: dp_canonical
     presented:

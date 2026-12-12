@@ -13,7 +13,7 @@ lds_datapoints:
   outputs:
     dev:
       type: duckdb
-      path: target/dev.duckdb
+      path: "{{ env_var('DP_DUCKDB_PATH', 'target/dev.duckdb') }}"
       schema: dev
       threads: 4
 

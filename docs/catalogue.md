@@ -97,3 +97,4 @@ until its authority re-records it (R44; the phenotype's page says which).
 | Id | Version | Type | OLAF layer | Provenance | Owner | Lifecycle | Role | Assurance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`urgent_care.ae_attendances_12m`](phenotypes/urgent_care.ae_attendances_12m.md) | 1 | accounting | phenotype | london | lds | released | standalone | 2 exploratory (london) |
+| [`urgent_care.ae_attendances_12m`](phenotypes/urgent_care.ae_attendances_12m.md) | 2 | accounting | phenotype | london | lds | draft | standalone | 1 |

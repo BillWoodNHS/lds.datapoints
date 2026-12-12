@@ -1,6 +1,54 @@
 # Changelog
 
 ## Unreleased
+- Accounting at scale, second review pass. Patients with periods but no events left in the store
+  (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
+  their periods; the store rule is inclusive, like the hook. Validation: the hook must be
+  `col >= {{ dp_since() }}` with `col` giving `lds_first_seen`; an incremental definition may not roll
+  up by `select distinct`, `qualify`, `having`, a window or `dp_lineage_json()` as well as `group by`;
+  comments and string literals are ignored when finding the hook or a roll-up; no definition may
+  `ref()` the engine's own models (`__steps`, `__events`, `__periods_build`). The agreement test runs
+  only on `dev` and `pr`. `scripts/check-incremental.sh` gains build 5 (p2 deleted from the source).
+  Rule 9 allows `cast(... as timestamp)` around `dbt.dateadd` for timestamps.
+- Accounting at scale, review fixes. Incremental hook: the bound is inclusive
+  (`where loaded_at >= {{ dp_since() }}`), so rows committed at the last load's instant are not
+  missed; an incremental definition may not `group by` (a roll-up read incrementally replaced the
+  stored day with its new records); the periods are rebuilt in `<model>__periods_build` with a marker
+  row per rebuilt patient, and `<model>__periods` is a view without them, so a patient left with no
+  periods (the as-of date moved back) loses its old ones; patients with store rows newer than the last
+  periods build are rebuilt (a skipped or failed periods build no longer strands them); the as-of
+  instant is kept per patient; the event store refuses a full refresh without its definition; the
+  hook is found in any spelling. `make build` and `make build-sel` run with `--full-refresh`.
+  Warehouse classes: no switch where `DP_WAREHOUSE_<CLASS>` is unset (the `LDS_DP_WH_*` defaults are
+  gone) and none on the `pr` target. Rule 4 names `dp_since()` as its one exception. Worked example:
+  four builds in `scripts/check-incremental.sh` and new synthetic attendances e19 to e22 (late rows for
+  p6 and p25, a window closing for p2); the expected seeds gain their periods.
+- Accounting at scale, step 3: the optional incremental hook. An accounting definition may declare
+  `accounting.incremental: true` and read only rows loaded since its last build,
+  `where loaded_at >= {{ dp_since() }}` (new `macros/dp_accounting_incremental.sql`; the flag and the
+  hook are validated together, accounting only). dpengine generates `<model>__events` (incremental
+  store of every event) and makes `<model>__periods` incremental: the periods are rebuilt only for
+  patients with new or late rows, or whose window changes between the last build's as-of instant and
+  this one's. Worked example `urgent_care.ae_attendances_12m` v2 (draft) and a late attendance (p5,
+  dated 2025-12-20, loaded 2026-11-01; the expected seeds gain its periods). New `make
+  build-incremental` (in `make ci` and the PR workflow): `scripts/check-incremental.sh` builds v2 twice
+  and `tests/test_accounting_incremental_agrees.sql` compares it with v1 built in full. The DuckDB path
+  reads `DP_DUCKDB_PATH` and the ECDS file the var `dp_ecds_attendances_csv` (dev only). Design note
+  `docs/design/accounting-at-scale.md`; OQ67 (the hook's assumptions); known gap 24.
+- Accounting at scale, step 2: warehouse size classes. A definition may declare `meta.dp.compute`
+  (`xs`, `s`, `m`, `l`, `xl`, `2xl`); the models dpengine generates from it carry `meta.dp_compute`.
+  New `macros/dp_compute.sql`: the platform's pre-hook on the definitions and generated folders
+  (`dbt_project.yml`) switches to the class's warehouse on Snowflake (`DP_WAREHOUSE_<CLASS>`, default
+  placeholder `LDS_DP_WH_<CLASS>`), the post-hook back to the target's; nothing on DuckDB. The class is
+  outside the approval hash (no recorded hash changes), so `urgent_care.ae_attendances_12m` v1 takes
+  `compute: s` as the worked example; `tests/test_compute_classes.sql` and
+  `engine/tests/test_compute.py`. Not yet run on Snowflake (docs/known-gaps.md, item 23); OQ66 asks who
+  may choose the large classes.
+- Accounting at scale, step 1: the daily roll-up pattern. For high-volume sources an accounting
+  definition emits one row per patient per day (`tally: sum`, the day's count in `event_amount`,
+  `dp_lineage_json` for the day's records): the same periods from far fewer events
+  (docs/authoring-guide.md). `dp_accounting_periods` takes an optional `events_sql` for tests; new
+  `tests/test_accounting_daily_rollup.sql` checks the roll-up gives the worked example's periods.
 - Stage F4 (**BREAKING**): accounting as periods (R53 to R56; docs/design/accounting-periods.md).
   An accounting definition now emits events (the envelope, then `event_at` timestamp and
   `event_amount` double: new `definition_types` in `contracts.yml`, `contracts.definition_columns()`)

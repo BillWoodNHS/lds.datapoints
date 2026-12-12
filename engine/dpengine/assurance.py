@@ -52,6 +52,7 @@ _NOT_LOGIC = {
     "visibility",
     "pmi",
     "present",  # whether it has a view of its own (stage F2): presentation, not what it computes
+    "compute",  # the warehouse size class: how it is run, not what it computes
     # the minimum record (stage D): who is responsible and what it is for, not what it computes
     "provenance",
     "definition_authority",
