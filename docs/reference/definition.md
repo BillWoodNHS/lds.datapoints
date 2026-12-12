@@ -208,8 +208,10 @@ phenotype, or may not see it under the use filter, sees its columns null.
 
 - `promote` (required in the block): `true` to add it.
 - `columns`: which columns to add, each named `<id_underscored>__<column>`. Default
-  `[value, valid_from]`. Each is one of the latest shape's columns below, or the name of one of the
-  phenotype's declared [attributes](#attributes).
+  `[value_number, valid_from]` for measurement and accounting, `[value, valid_from]` for the rest.
+  Each is one of the latest shape's columns below that the type fills, or the name of one of the
+  phenotype's declared [attributes](#attributes). A column the type never fills (`value` on
+  accounting, `value_number` on status, `valid_to` on status) is refused.
 
 | `columns` value | Meaning |
 | --- | --- |
@@ -222,9 +224,10 @@ phenotype, or may not see it under the use filter, sees its columns null.
 | an attribute name | The attribute's value on the latest row. |
 
 A relational phenotype is promoted only if its [`relationship.cardinality`](#relationship) gives
-a source one target on any date (`one_to_one` or `many_to_one`, R59); its column shows the target
-(`value`, such as the practice code) while the relationship holds on the as-of date, and null once it
-has ended. Not on a hidden phenotype (it is not presented). `dpengine validate` refuses either, an
+a source one target on any date (`one_to_one` or `many_to_one`, R59) and it emits one
+`relationship_type` (the generated cardinality test fails otherwise); its column shows the target
+(`value`, such as the practice code) while the relationship holds on the as-of date (started on or
+before it, ended on or after it), and null otherwise. Not on a hidden phenotype (it is not presented). `dpengine validate` refuses either, an
 unknown column and a repeated one.
 Changed in stage F5: the status-only values `status_value`, `presumed_start` and
 `clinically_first_dated` became `value`, `valid_from` and no equivalent.
@@ -371,8 +374,8 @@ row, and a generated test checks it.
 | `one_to_many` | many targets | one source | (a mother and her babies) | no target with two sources on one date | no |
 | `many_to_many` | many targets | many sources | patient on several caseloads | nothing | no |
 
-Two rows overlap when one starts on or before the other's `end_date` (included; a null end is open)
-and the other starts on or before its. Rows with the same target do not break a side of one.
+Two rows overlap when one starts on or before the other's `end_date` (included; a null start or end
+is open) and the other starts on or before its. Rows with the same target do not break a side of one.
 
 ```yaml
 relationship: {cardinality: many_to_one}   # one practice per patient on any date

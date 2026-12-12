@@ -15,6 +15,7 @@ from .generate import (
     PMI_COLUMNS,
     hand_written_view_files,
     planned_views,
+    pmi_filled_columns,
     removed_production_views,
 )
 from .organisations import check_subscribers, load_organisations
@@ -79,9 +80,14 @@ def _check_pmi(d: Definition, where: str) -> list[str]:
         )
     if d.visibility == "hidden":
         errs.append(f"{where}: pmi: a hidden phenotype is not presented, so it is not promoted")
-    allowed = list(PMI_COLUMNS) + [a["name"] for a in d.attributes]
+    filled = pmi_filled_columns(d.output_type)
+    allowed = filled + [a["name"] for a in d.attributes]
     for c in d.pmi_columns:
-        if c not in allowed:
+        if c in PMI_COLUMNS and c not in filled:
+            errs.append(
+                f"{where}: pmi.columns '{c}': a {d.output_type} PMI column never fills it (use {filled})"
+            )
+        elif c not in allowed:
             errs.append(f"{where}: pmi.columns '{c}' is not one of {allowed}")
     dupes = sorted({c for c in d.pmi_columns if d.pmi_columns.count(c) > 1})
     if dupes:

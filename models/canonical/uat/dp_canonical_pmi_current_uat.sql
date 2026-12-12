@@ -24,6 +24,7 @@ p1 as (
   where data_point_id = 'pds.registered_practice'
     and definition_version = 1
     and entity_type = 'patient'
+    and cast(valid_from as date) <= cast('{{ var('dp_as_of_date') }}' as date)
     and (valid_to is null or cast(valid_to as date) >= cast('{{ var('dp_as_of_date') }}' as date))
 ),
 p2 as (

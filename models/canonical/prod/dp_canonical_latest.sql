@@ -25,7 +25,7 @@ with rows_ as (
     definition_lifecycle,
     definition_role,
     definition_visibility,
-    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key order by presumed_start desc, data_point_key desc) as rn_latest
+    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key order by presumed_start desc nulls last, data_point_key desc) as rn_latest
   from {{ ref('dp_canonical_status') }}
 
   union all
@@ -79,8 +79,9 @@ with rows_ as (
     definition_lifecycle,
     definition_role,
     definition_visibility,
-    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key, relationship_type order by start_date desc, data_point_key desc) as rn_latest
+    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key, relationship_type order by start_date desc nulls last, data_point_key desc) as rn_latest
   from {{ ref('dp_canonical_relational') }}
+  where start_date <= cast('{{ var('dp_as_of_date') }}' as date)
 
   union all
 
@@ -106,7 +107,7 @@ with rows_ as (
     definition_lifecycle,
     definition_role,
     definition_visibility,
-    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key order by valid_from desc, data_point_key desc) as rn_latest
+    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key order by valid_from desc nulls last, data_point_key desc) as rn_latest
   from {{ ref('dp_canonical_accounting') }}
   where valid_to is null
 
@@ -134,7 +135,7 @@ with rows_ as (
     definition_lifecycle,
     definition_role,
     definition_visibility,
-    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key order by valid_from desc, data_point_key desc) as rn_latest
+    row_number() over (partition by data_point_id, definition_version, entity_type, entity_key order by valid_from desc nulls last, data_point_key desc) as rn_latest
   from {{ ref('dp_canonical_constellation') }}
 )
 

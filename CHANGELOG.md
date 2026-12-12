@@ -29,6 +29,13 @@
   `value` is its ratio as recorded, `numerator/denominator` (`dp_ratio_text`,
   `tests/test_ratio_text.sql`). `tests/test_no_patient_targets.sql` refuses patient targets until
   `target_entity_key` is remapped (known gap 25). OQ68 resolved; OQ69 keeps two choices.
+- Stage F5, review fixes. Every latest order puts null dates last (Snowflake puts them first by
+  default). A relationship starting after the as-of date is not the latest, and the PMI shows one only
+  while it holds (started and not ended). A promoted relational phenotype must emit one relationship
+  type (checked in its generated cardinality test), and that test treats an undated start as open
+  (`dp_near()`). The default `pmi.columns` is `[value_number, valid_from]` for measurement and
+  accounting; validate refuses a PMI column the type never fills. `dp_ratio_text` rounds fractions
+  to six places and never casts a value beyond 1e15 to bigint.
 - Accounting at scale, second review pass. Patients with periods but no events left in the store
   (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
   their periods; the store rule is inclusive, like the hook. Validation: the hook must be

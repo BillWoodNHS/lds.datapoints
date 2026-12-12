@@ -92,7 +92,7 @@ def test_latest_picks_by_type():
         for t in ("status", "measurement", "relational", "accounting", "constellation")
     }
     # status: the latest period, open or ended
-    assert "order by presumed_start desc, data_point_key desc" in parts["status"]
+    assert "order by presumed_start desc nulls last, data_point_key desc" in parts["status"]
     # measurement: measured_at, then recorded_at (nulls last on both engines), then the key
     assert (
         "order by measured_at desc nulls last, recorded_at desc nulls last, data_point_key desc"
@@ -101,10 +101,29 @@ def test_latest_picks_by_type():
     # relational: the latest of each relationship_type
     assert "relationship_type" in parts["relational"].split("order by")[0].rsplit("partition by", 1)[1]
     # constellation: the latest row
-    assert "order by valid_from desc, data_point_key desc" in parts["constellation"]
+    assert "order by valid_from desc nulls last, data_point_key desc" in parts["constellation"]
     # accounting: the period holding at the end of the as-of date (valid_to null), or none
     assert "where valid_to is null" in parts["accounting"]
     assert "where valid_to is null" not in parts["status"]
+
+
+def test_every_latest_order_puts_nulls_last():
+    # Snowflake puts nulls first in a descending order, DuckDB last: say it, for every date
+    sql = _out(ROOT)[LATEST]
+    for order in sql.split("order by ")[1:-1]:
+        order = order.split(")")[0]
+        for term in order.split(","):
+            if "data_point_key" not in term:
+                assert term.strip().endswith("desc nulls last"), term
+
+
+def test_a_relationship_not_yet_started_is_not_the_latest():
+    sql = _out(ROOT)[LATEST]
+    relational = next(p for p in sql.split("union all") if "ref('dp_canonical_relational')" in p)
+    assert "where start_date <= cast('{{ var('dp_as_of_date') }}' as date)" in relational
+    pmi = _out(ROOT)[PMI]
+    practice = pmi[pmi.index("data_point_id = 'pds.registered_practice'") :].split("\n),")[0]
+    assert "cast(valid_from as date) <= cast('{{ var('dp_as_of_date') }}' as date)" in practice
 
 
 def test_latest_maps_each_type_to_the_summary_columns():
@@ -166,15 +185,29 @@ def test_a_status_column_shows_only_an_open_period():
     assert "valid_to is null" not in weight
 
 
-def test_the_default_columns_are_value_and_valid_from(project):
+def test_the_default_columns_are_the_value_the_type_gives_and_valid_from(project):
     _set(project, SMOKING, pmi={"promote": True})
     sql = _out(project)[PMI]
     assert "value as lifestyle_smoking__value" in sql
     assert "valid_from as lifestyle_smoking__valid_from" in sql
+    # accounting and measurement give a number, not text
     _set(project, AE, pmi={"promote": True})
+    _set(project, WEIGHT, pmi={"promote": True})
     sql = _out(project)[PMI]
-    assert "value as urgent_care_ae_attendances_12m__value" in sql
-    assert "valid_from as urgent_care_ae_attendances_12m__valid_from" in sql
+    assert "value_number as urgent_care_ae_attendances_12m__value_number" in sql
+    assert "urgent_care_ae_attendances_12m__value," not in sql
+    assert "value_number as clinical_body_weight__value_number" in sql
+    assert validate_project(project) == []
+
+
+@pytest.mark.parametrize(
+    ("rel", "column"),
+    [(AE, "value"), (REGISTER, "value_number"), (PRACTICE, "value_number"), (REGISTER, "value_unit")],
+)
+def test_a_column_the_type_never_fills_is_refused(project, rel, column):
+    _set(project, rel, pmi={"promote": True, "columns": [column]})
+    errors = validate_project(project)
+    assert any("pmi.columns" in e and column in e and "never" in e for e in errors)
 
 
 def test_an_accounting_column_is_zero_where_no_period_holds():
@@ -238,7 +271,7 @@ def test_a_relational_phenotype_with_one_target_at_a_time_is_promoted():
     # pds.registered_practice declares many_to_one: one practice per patient on any date
     sql = _out(ROOT)[PMI]
     assert "value as pds_registered_practice__value" in sql
-    practice = sql[sql.index("data_point_id = 'pds.registered_practice'") :].split(")\n")[0]
+    practice = sql[sql.index("data_point_id = 'pds.registered_practice'") :].split("\n),")[0]
     # current state only, as for status: a relationship ended before the as-of date is null
     assert (
         "valid_to is null or cast(valid_to as date) >= cast('{{ var('dp_as_of_date') }}' as date)" in practice
@@ -287,6 +320,19 @@ def test_a_target_side_of_one_is_checked_on_every_date():
     assert "a.target_entity_key <> b.target_entity_key" in sql
     assert "a.start_date <= b.end_date and b.start_date <= a.end_date" in sql
     assert "two sources at once" not in sql
+    # an undated start is open too, so an undated row still overlaps
+    assert "coalesce(start_date, {{ dp_near() }}) as start_date" in sql
+
+
+def test_a_promoted_relational_phenotype_emits_one_relationship_type():
+    # cardinality is per relationship type; the PMI has one column set per phenotype (one row each)
+    sql = _out(ROOT)[CARDINALITY_TEST]
+    assert "more than one relationship_type, but promoted to the PMI" in sql
+
+
+def test_an_unpromoted_relational_phenotype_may_emit_several_types(project):
+    _set(project, PRACTICE, pmi={"promote": False})
+    assert "promoted to the PMI" not in _out(project)[CARDINALITY_TEST]
 
 
 @pytest.mark.parametrize(

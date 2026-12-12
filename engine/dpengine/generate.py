@@ -376,6 +376,12 @@ def render_cardinality_tests(defs: list[Definition]) -> dict[str, str]:
                 f"  and {differ}\n"
                 "  and a.start_date <= b.end_date and b.start_date <= a.end_date\n"
             )
+        if d.pmi_promote:  # the PMI gives a phenotype one column set: one relationship type
+            checks.append(
+                "select 'more than one relationship_type, but promoted to the PMI' as problem,\n"
+                "  min(relationship_type), min(data_point_key), max(data_point_key)\n"
+                "from r\nhaving count(distinct relationship_type) > 1\n"
+            )
         if not checks:
             continue
         problems = " or ".join(
@@ -390,8 +396,10 @@ def render_cardinality_tests(defs: list[Definition]) -> dict[str, str]:
             HEADER_SQL
             + f"-- {d.id} v{d.version} is {d.cardinality} (relationship.cardinality, R59): no {problems},\n"
             + "-- in rows of one relationship type that overlap on any date.\n"
+            + "-- An undated start or end is open, so an undated row overlaps every row.\n"
             + "with r as (\n  select data_point_key, entity_type, entity_key, target_entity_type, target_entity_key,\n"
-            + "    relationship_type, start_date, coalesce(end_date, {{ dp_far() }}) as end_date\n"
+            + "    relationship_type, coalesce(start_date, {{ dp_near() }}) as start_date,\n"
+            + "    coalesce(end_date, {{ dp_far() }}) as end_date\n"
             + f"  from {{{{ ref({_q(d.name)}) }}}}\n)\n"
             + "union all\n".join(checks)
         )
@@ -809,17 +817,28 @@ LATEST_VALUES: dict[str, dict[str, str]] = {
 # rows that may be latest at all. Explicit `nulls last`: Snowflake puts nulls first in a descending
 # order, DuckDB last.
 LATEST_ORDER = {
-    "status": "presumed_start desc, data_point_key desc",
+    "status": "presumed_start desc nulls last, data_point_key desc",
     "measurement": "measured_at desc nulls last, recorded_at desc nulls last, data_point_key desc",
-    "relational": "start_date desc, data_point_key desc",
-    "accounting": "valid_from desc, data_point_key desc",
-    "constellation": "valid_from desc, data_point_key desc",
+    "relational": "start_date desc nulls last, data_point_key desc",
+    "accounting": "valid_from desc nulls last, data_point_key desc",
+    "constellation": "valid_from desc nulls last, data_point_key desc",
 }
 LATEST_PARTITION_EXTRA = {"relational": ", relationship_type"}  # the latest of each relationship type
-LATEST_WHERE = {"accounting": "where valid_to is null"}  # the period holding at the as-of date, or none
+_AS_OF = "cast('{{ var('dp_as_of_date') }}' as date)"
+LATEST_WHERE = {
+    "accounting": "where valid_to is null",  # the period holding at the as-of date, or none
+    "relational": f"where start_date <= {_AS_OF}",  # a relationship not yet started is not the latest
+}
 # The PMI's columns (pmi.columns) are these, or the phenotype's declared attributes.
 PMI_COLUMNS = ("value_kind", "value", "value_number", "value_unit", "valid_from", "valid_to")
 CANONICAL_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
+
+
+def pmi_filled_columns(type_: str) -> list[str]:
+    """The latest-shape columns a PMI column of a type can show: those the type gives, less a status
+    end (a status column shows only an open period)."""
+    values = LATEST_VALUES.get(type_, {})
+    return [c for c in PMI_COLUMNS if c in values and not (type_ == "status" and c == "valid_to")]
 
 
 def _suffix(stream: str) -> str:
@@ -942,8 +961,8 @@ def render_pmi(defs: list[Definition], stream: str) -> str:
         # date (its end date is included)
         open_only = {
             "status": "\n    and valid_to is null",
-            "relational": "\n    and (valid_to is null or cast(valid_to as date) >= "
-            "cast('{{ var('dp_as_of_date') }}' as date))",
+            "relational": f"\n    and cast(valid_from as date) <= {_AS_OF}"
+            f"\n    and (valid_to is null or cast(valid_to as date) >= {_AS_OF})",
         }.get(d.output_type, "")
         ctes.append(
             f"p{i} as (\n  select\n    entity_key,\n    {inner}\n"
