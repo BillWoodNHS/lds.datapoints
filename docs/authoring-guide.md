@@ -239,8 +239,10 @@ Add `incremental: true` to the `accounting` block and filter on the source's loa
 `where loaded_at >= {{ dp_since() }}`. Each build then reads only the rows loaded since the last
 one (those at the last load's instant again, which the engine drops as duplicates), and the engine
 rebuilds only the patients they touch. Use it when a full rebuild is too slow. Emit one row per
-source record: an incremental definition may not use `group by`, so it never rolls up. A day's
-roll-up read incrementally would hold only that day's new records and replace the stored day. The worked example is
+source record: an incremental definition may not use `group by`, `select distinct`, `qualify`,
+`having` or a window, so it never rolls up; a roll-up read incrementally would hold only the new
+records and replace the stored one. Give the load column as `lds_first_seen`
+(`cast(loaded_at as timestamp) as lds_first_seen`), so the engine's watermark is the column you filter on. The worked example is
 `urgent_care.ae_attendances_12m` v2; the rules and assumptions are in
 [accounting at scale](design/accounting-at-scale.md). To give a definition more compute, set
 [`compute`](reference/definition.md#compute) (`xs` to `2xl`): the smallest class that builds in time. Reference:

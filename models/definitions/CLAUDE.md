@@ -79,5 +79,5 @@ Folders follow the owner, not the provenance (`docs/olaf-crosswalk.md`):
 - `meta.dp.compute` (`xs` to `2xl`) chooses a warehouse size class; never name a warehouse.
 - Never use the bare phrase "first detected": use `clinically_first_dated`, `recorded_date` or
   `lds_first_seen`.
-- Wrap `dbt.dateadd(...)` in `cast(... as date)`.
+- Wrap `dbt.dateadd(...)` in `cast(... as date)`, or `cast(... as timestamp)` for a timestamp (`event_at`).
 - Synthetic data only. Never paste real patient data into fixtures, comments or prompts.

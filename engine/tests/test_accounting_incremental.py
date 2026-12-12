@@ -109,6 +109,81 @@ def test_an_incremental_definition_emits_one_row_per_record(project):
     assert any("group by" in e and "incremental" in e for e in validate_project(project))
 
 
+@pytest.mark.parametrize(
+    "roll_up",
+    [
+        "select distinct",
+        "qualify row_number() over (partition by patient_id order by id) = 1",
+        "having count(*) > 0",
+    ],
+)
+def test_no_other_form_of_roll_up_either(project, roll_up):
+    sql = project / V2_SQL
+    text = sql.read_text()
+    if roll_up.startswith("select distinct"):
+        text = text.replace("select\n", "select distinct\n", 1)
+    else:
+        text = text.replace(
+            "where loaded_at >= {{ dp_since() }}", "where loaded_at >= {{ dp_since() }}\n" + roll_up
+        )
+    sql.write_text(text)
+    assert any("one row per source record" in e for e in validate_project(project))
+
+
+def test_group_by_in_a_string_is_not_a_roll_up(project):
+    sql = project / V2_SQL
+    text = sql.read_text().replace(
+        "  'observed' as derivation,", "  'observed' as derivation,\n  'no group by here' as note,", 1
+    )
+    sql.write_text(text)
+    errs = validate_project(project)
+    assert not any("one row per source record" in e for e in errs), errs
+
+
+def test_a_commented_out_hook_is_no_hook(project):
+    sql = project / V2_SQL
+    sql.write_text(
+        sql.read_text().replace(
+            "where loaded_at >= {{ dp_since() }}", "-- where loaded_at >= {{ dp_since() }}"
+        )
+    )
+    assert any("needs the hook" in e for e in validate_project(project))
+
+
+def test_the_hook_filters_the_column_that_gives_lds_first_seen(project):
+    """dp_since() is the newest lds_first_seen stored: the hook must filter that same column."""
+    sql = project / V2_SQL
+    sql.write_text(
+        sql.read_text().replace(
+            "where loaded_at >= {{ dp_since() }}", "where arrival_date >= {{ dp_since() }}"
+        )
+    )
+    assert any("lds_first_seen" in e and "dp_since()" in e for e in validate_project(project))
+
+
+def test_the_hook_is_inclusive(project):
+    sql = project / V2_SQL
+    sql.write_text(
+        sql.read_text().replace("where loaded_at >= {{ dp_since() }}", "where loaded_at > {{ dp_since() }}")
+    )
+    assert any(">=" in e for e in validate_project(project))
+
+
+@pytest.mark.parametrize("internal", ["__events", "__periods_build"])
+def test_a_definition_reads_another_through_its_periods_only(project, internal):
+    nel = (
+        project
+        / "models/definitions/nel/segmentation/nel_segmentation_diabetes_frequent_ae/nel_segmentation_diabetes_frequent_ae.sql"
+    )
+    nel.write_text(
+        nel.read_text().replace(
+            "ref('urgent_care_ae_attendances_12m__periods')",
+            f"ref('urgent_care_ae_attendances_12m_v2{internal}')",
+        )
+    )
+    assert any("engine's own" in e for e in validate_project(project))
+
+
 def test_a_comment_mentioning_group_by_is_not_a_roll_up(project):
     sql = project / V2_SQL
     sql.write_text("-- no group by here: one row per record\n" + sql.read_text())

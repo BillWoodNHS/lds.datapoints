@@ -50,7 +50,8 @@ YAML, run `make generate` before building.
 7. **No `departure_of_entity` in canonical data;** only `dp_present` applies it, per subscriber.
 8. **A subscriber may opt out of any phenotype visible to it** (R37), in its own file; an opt-out
    hides only that phenotype's rows (R40).
-9. **Portable SQL** for DuckDB and Snowflake: wrap `dbt.dateadd` in `cast(... as date)`, prefer
+9. **Portable SQL** for DuckDB and Snowflake: wrap `dbt.dateadd` in `cast(... as date)` (or
+   `cast(... as timestamp)` where the value is a timestamp, as in accounting periods), prefer
    `dbt.listagg`.
 10. **Untrusted SQL:** do not widen what PR checks can reach. No secrets in PR workflows,
     `pull_request` never `pull_request_target`, no new paths a partner can write.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The incremental hook for accounting (docs/design/accounting-at-scale.md), built four times on DuckDB
+# The incremental hook for accounting (docs/design/accounting-at-scale.md), built five times on DuckDB
 # in its own database (target/incremental.duckdb). urgent_care.ae_attendances_12m v2 is incremental;
 # v1, built in full each time, is what it must equal (tests/test_accounting_incremental_agrees.sql).
 #   1. as of 2025-06-01, with only the ECDS rows loaded before then;
@@ -11,7 +11,10 @@
 #      store's new rows find it), and windows ending between the two as-of dates for patients with no
 #      new rows (p2, p27);
 #   4. as of 2025-06-01 again: the as-of date moves back, and patients whose events are all later
-#      (p1, p5, p7) must lose every period.
+#      (p1, p5, p7) must lose every period;
+#   5. p2's attendances deleted from the source: a full refresh of the definition and its store (the
+#      store refuses one alone), then the periods incrementally: p2, which still has periods after
+#      build 4, must lose them.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,13 +22,15 @@ DBT="dbt --no-send-anonymous-usage-stats"
 export DP_DUCKDB_PATH=target/incremental.duckdb
 FULL=data/synthetic/ecds/attendances.csv
 PART=target/incremental_attendances.csv
+DELETED=target/incremental_attendances_without_p2.csv
 CUTOFF="2025-06-01"
 V2=urgent_care_ae_attendances_12m_v2
 mkdir -p target
-rm -f "$DP_DUCKDB_PATH" "$PART"
+rm -f "$DP_DUCKDB_PATH" "$PART" "$DELETED"
 
 # the rows loaded before the cutoff (loaded_at is the 4th column)
 awk -F, -v c="$CUTOFF" 'NR == 1 || $4 < c' "$FULL" > "$PART"
+awk -F, 'NR == 1 || $2 != "p2"' "$FULL" > "$DELETED"
 last_load=$(awk -F, 'NR > 1 { print $4 }' "$PART" | sort | tail -1)
 expected_delta=$(awk -F, -v l="$last_load" 'NR > 1 && $4 >= l' "$FULL" | wc -l | tr -d ' ')
 
@@ -62,4 +67,9 @@ compare
 echo "== build 4: the as-of date moves back to $CUTOFF"
 compare --vars "{dp_as_of_date: '$CUTOFF'}"
 
-echo "OK: build 2 read $delta rows; builds 3 and 4 equal full builds"
+echo "== build 5: p2 deleted from the source; the definition and store refreshed, the periods incremental"
+$DBT run --profiles-dir . --target dev --full-refresh -s "$V2" "${V2}__events" \
+  --vars "{dp_ecds_attendances_csv: '$DELETED'}"
+compare --vars "{dp_ecds_attendances_csv: '$DELETED'}"
+
+echo "OK: build 2 read $delta rows; builds 3, 4 and 5 equal full builds"

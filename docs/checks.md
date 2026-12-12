@@ -20,7 +20,7 @@ make scope            # one owner per change, with a CHANGELOG entry (BASE=origi
 | | `make check` | `dpengine generate --check` (generated files current) and `dpengine validate` ([what it checks](#-what-dpengine-validate-checks)) | `manifest-schema`, `generated-fresh`, `file-allowlist` |
 | | `make build` | `dbt build --full-refresh` on DuckDB as `nel` (from scratch every time: no incremental state or stale seed carried over) (contracts, unit and data tests, expected-results seeds, generated key tests: `data_point_key` with `definition_version` unique in every canonical table, the key alone in production), then `dpengine validate --manifest`: declared `sources` and `inputs` equal what the SQL uses | `pr-build`, `dbt-parse-compare` |
 | | `make build-sel` | The same build presented as `sel` (opt-outs, departure closure from the other side) | `pr-build` |
-| | `make build-incremental` | `scripts/check-incremental.sh`: builds the incremental accounting example four times in its own database (`target/incremental.duckdb`, through `DP_DUCKDB_PATH`; the ECDS file through the var `dp_ecds_attendances_csv`), incrementally after a skipped periods build and with the as-of date moving forward and back, and compares its periods with a full build each time ([accounting at scale](design/accounting-at-scale.md)) | `pr-build` |
+| | `make build-incremental` | `scripts/check-incremental.sh`: builds the incremental accounting example five times in its own database (`target/incremental.duckdb`, through `DP_DUCKDB_PATH`; the ECDS file through the var `dp_ecds_attendances_csv`), incrementally after a skipped periods build and with the as-of date moving forward and back, after rows are deleted from the source (the definition and store refreshed in full), and compares its periods with a full build each time ([accounting at scale](design/accounting-at-scale.md)) | `pr-build` |
 | `scope` | `make scope` | One owner per change and a `CHANGELOG.md` entry (below) | `changelog` |
 | `dependency-review` | | Fails on dependencies with known moderate-or-worse vulnerabilities | |
 | `codeql` (separate workflow) | | Static analysis of the engine and of the workflows | |
@@ -42,8 +42,11 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
   follow the owner), `supersedes` (LDS-owned only, naming an existing ICB phenotype), no
   hand-written convergence SQL, one released version per id. An accounting definition declares
   `meta.dp.accounting`; `accounting.incremental: true` and the hook `{{ dp_since() }}` in its SQL go
-  together, only on accounting definitions, and an incremental definition has no `group by`
-  ([accounting at scale](design/accounting-at-scale.md)).
+  together, only on accounting definitions; the hook is `col >= {{ dp_since() }}` where `col` gives
+  `lds_first_seen`, and an incremental definition does not roll up (`group by`, `select distinct`,
+  `qualify`, `having`, a window, `dp_lineage_json()`; comments and strings ignored)
+  ([accounting at scale](design/accounting-at-scale.md)). No definition may `ref()` the engine's own
+  models (`__steps`, `__events`, `__periods_build`).
 - **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal
   the `dp_value_set()` calls and respect ownership; value set provenance.
 - **Status groups:** schema, folder, owner, values named by rules, one rule per transition, remaps

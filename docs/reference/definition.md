@@ -402,9 +402,12 @@ The unit of the answer (`attendances`, `bed_days`). Written to `tally_unit`. Req
 
 Whether the definition reads only the source rows loaded since the last build. Optional; default
 `false`. With `true`, the SQL must filter on the source's load column with the hook, and only then,
-and emit one row per source record (no `group by`):
+compare with `>=` on a column the definition also gives as `lds_first_seen`, and emit one row per
+source record (no `group by`, `select distinct`, `qualify`, `having`, window or `dp_lineage_json()`):
 
 ```sql
+cast(loaded_at as timestamp) as lds_first_seen,
+...
 where loaded_at >= {{ dp_since() }}
 ```
 

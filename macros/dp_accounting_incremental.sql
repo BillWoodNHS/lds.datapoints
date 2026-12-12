@@ -53,11 +53,14 @@
   on a full refresh. Otherwise only for the patients whose periods can have changed, each rebuilt from
   all its events in the store:
     1. patients with rows in the definition's model: new, late or re-read in this build;
-    2. patients with rows in the store newer than the store's newest row when the periods were last
-       built (dp_store_seen): rows stored by a build whose periods failed or were not selected;
+    2. patients with rows in the store as new as, or newer than, the store's newest row when the
+       periods were last built (dp_store_seen; inclusive, like dp_since()): rows stored by a build
+       whose periods failed or were not selected;
     3. patients with an event arriving or leaving its window between the as-of instant their periods
        were last built for (dp_as_of_end, per patient) and this build's, in either direction; and
-       patients in the store with no row here yet.
+       patients in the store with no row here yet;
+    4. patients with periods here and no events left in the store (a full refresh of the definition
+       and its store after rows were deleted from the source): they keep only a marker.
   Every rebuilt patient also gets one marker row (is_rebuild_marker), so delete+insert clears its old
   periods even when it now has none (the as-of date moved back before all its events). A patient
   touched by none of these has exactly the periods it had. dp_as_of_end, dp_store_seen and
@@ -72,7 +75,7 @@
     select entity_type, entity_key from {{ ref(events_model) }}
     union
     select entity_type, entity_key from {{ ref(store_model) }}
-    where lds_first_seen > (select max(dp_store_seen) from {{ this }})
+    where lds_first_seen >= (select max(dp_store_seen) from {{ this }})
     union
     select s.entity_type, s.entity_key
     from {{ ref(store_model) }} as s
@@ -87,6 +90,12 @@
         and cast(s.event_at as timestamp) < greatest(b.prev_end, {{ as_of_end }}))
       or ({{ leave_at }} >= least(b.prev_end, {{ as_of_end }})
         and {{ leave_at }} < greatest(b.prev_end, {{ as_of_end }}))
+    union
+    select b.entity_type, b.entity_key
+    from {{ this }} as b
+    left join (select distinct entity_type, entity_key from {{ ref(store_model) }}) as s
+      on s.entity_type = b.entity_type and s.entity_key = b.entity_key
+    where not b.is_rebuild_marker and s.entity_key is null
   {%- endset -%}
 {%- else -%}
   {%- set touched -%}select distinct entity_type, entity_key from {{ ref(store_model) }}{%- endset -%}

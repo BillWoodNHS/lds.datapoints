@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Accounting at scale, second review pass. Patients with periods but no events left in the store
+  (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
+  their periods; the store rule is inclusive, like the hook. Validation: the hook must be
+  `col >= {{ dp_since() }}` with `col` giving `lds_first_seen`; an incremental definition may not roll
+  up by `select distinct`, `qualify`, `having`, a window or `dp_lineage_json()` as well as `group by`;
+  comments and string literals are ignored when finding the hook or a roll-up; no definition may
+  `ref()` the engine's own models (`__steps`, `__events`, `__periods_build`). The agreement test runs
+  only on `dev` and `pr`. `scripts/check-incremental.sh` gains build 5 (p2 deleted from the source).
+  Rule 9 allows `cast(... as timestamp)` around `dbt.dateadd` for timestamps.
 - Accounting at scale, review fixes. Incremental hook: the bound is inclusive
   (`where loaded_at >= {{ dp_since() }}`), so rows committed at the last load's instant are not
   missed; an incremental definition may not `group by` (a roll-up read incrementally replaced the

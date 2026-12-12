@@ -38,11 +38,96 @@ from .value_sets import load_value_sets
 _SCHEMA = json.loads(Path(__file__).with_name("dp_meta.schema.json").read_text())
 _VALIDATOR = Draft202012Validator(_SCHEMA)
 
-# the incremental hook in a definition's SQL: dp_since( anywhere inside a {{ }} expression
-_DP_SINCE_RE = re.compile(r"\{\{[^}]*\bdp_since\s*\(", re.DOTALL)
-# a roll-up, outside comments: refused in an incremental definition
-_GROUP_BY_RE = re.compile(r"\bgroup\s+by\b", re.IGNORECASE)
-_SQL_COMMENT_RE = re.compile(r"--[^\n]*|/\*.*?\*/|\{#.*?#\}", re.DOTALL)
+# The incremental hook (docs/design/accounting-at-scale.md). Read with comments and string literals
+# blanked: dp_since( anywhere inside {{ }} or {% %}; the column it bounds; roll-ups of any form.
+_SQL_COMMENT_RE = re.compile(r"\{#.*?#\}|--[^\n]*|/\*.*?\*/", re.DOTALL)
+_SQL_STRING_RE = re.compile(r"'(?:[^']|'')*'")
+_DP_SINCE_RE = re.compile(r"\{[{%][^}]*\bdp_since\s*\(", re.DOTALL)
+_HOOK_RE = re.compile(r"([\w.]+)\s*(>=|>)\s*\{\{-?\s*dp_since\s*\(\s*\)[^}]*\}\}")
+_ROLL_UP_RE = re.compile(
+    r"\bgroup\s+by\b|\bselect\s+distinct\b|\bqualify\b|\bhaving\b|\bover\s*\(|\bdp_lineage_json\s*\(",
+    re.IGNORECASE,
+)
+_REF_RE = re.compile(r"\bref\(\s*['\"]([^'\"]+)['\"]\s*\)")
+
+
+def _sql_code(d: Definition) -> str:
+    """The definition's SQL without comments, and with string literals blanked."""
+    if not d.sql_path.exists():
+        return ""
+    text = _SQL_COMMENT_RE.sub(" ", d.sql_path.read_text())
+    out, last = [], 0  # blank string literals outside Jinja only: ref('x') keeps its name
+    for m in _SQL_STRING_RE.finditer(text):
+        inside_jinja = text.rfind("{{", 0, m.start()) > text.rfind("}}", 0, m.start())
+        out.append(text[last : m.start()] + (m.group(0) if inside_jinja else "''"))
+        last = m.end()
+    return "".join(out) + text[last:]
+
+
+def _check_incremental(d: Definition, where: str) -> list[str]:
+    """The flag and the hook together, only on accounting; one row per source record; the hook
+    inclusive, on the column that gives lds_first_seen (dp_since() is the newest stored)."""
+    code = _sql_code(d)
+    uses_since = _DP_SINCE_RE.search(code) is not None
+    if uses_since and d.type != "accounting":
+        return [f"{where}: dp_since() is only for accounting phenotypes (accounting.incremental: true)"]
+    if uses_since and d.accounting.get("incremental") is not True:
+        return [f"{where}: the SQL reads dp_since(): declare accounting.incremental: true"]
+    if d.accounting.get("incremental") is not True:
+        return []
+    if not uses_since:
+        return [
+            f"{where}: accounting.incremental: true needs the hook in the SQL: where loaded_at >= {{{{ dp_since() }}}}"
+        ]
+    errs = []
+    if _ROLL_UP_RE.search(code):
+        errs.append(
+            f"{where}: an incremental definition emits one row per source record (no group by, distinct, "
+            "qualify, having, window functions or dp_lineage_json): a roll-up read incrementally holds "
+            "only the new records and would replace the stored row"
+        )
+    hook = _HOOK_RE.search(code)
+    if hook is None:
+        errs.append(f"{where}: write the hook as a comparison: where <load column> >= {{{{ dp_since() }}}}")
+        return errs
+    column, op = hook.group(1), hook.group(2)
+    if op != ">=":
+        errs.append(
+            f"{where}: the hook is inclusive: {column} >= {{{{ dp_since() }}}} (rows loaded at the last "
+            "load's instant are read again; the event store keeps one of each)"
+        )
+    bare = re.escape(column.split(".")[-1])
+    qualified = re.escape(column)
+    first_seen = re.compile(
+        rf"(?:cast\(\s*(?:{qualified}|{bare})\s+as\s+timestamp\s*\)|\b(?:{qualified}|{bare}))\s+as\s+lds_first_seen\b",
+        re.IGNORECASE,
+    )
+    if not first_seen.search(code):
+        errs.append(
+            f"{where}: dp_since() is the newest lds_first_seen stored, so the column the hook filters "
+            f"({column}) must give lds_first_seen: cast({column} as timestamp) as lds_first_seen"
+        )
+    return errs
+
+
+def _check_internal_refs(defs: list[Definition]) -> list[str]:
+    """A definition reads another data point through its output model, never the engine's own models
+    (status steps, an incremental store or periods build table, which holds rebuild markers)."""
+    internal = {}
+    for d in defs:
+        for name in (d.steps_model, d.events_store_model, d.periods_build_model):
+            if name and name != d.output_model:
+                internal[name] = d
+    errs = []
+    for d in defs:
+        for name in _REF_RE.findall(_sql_code(d)):
+            if name in internal:
+                owner = internal[name]
+                errs.append(
+                    f"{d.yml_path.parent.name} [{d.name}]: ref('{name}') reads one of the engine's own models; "
+                    f"read {owner.id} v{owner.version} through ref('{owner.output_model}')"
+                )
+    return errs
 
 
 def validate_project(root: Path, manifest_path: Path | None = None) -> list[str]:
@@ -82,6 +167,7 @@ def check_project(root: Path, manifest_path: Path | None = None) -> tuple[list[s
     errors += _check_governance(root, by_id)
     errors += _check_superseded_ids(by_id)
     errors += _check_views(root, defs)
+    errors += _check_internal_refs(defs)
     errors += guards.check_definition_files(root, {d.name for d in defs})
     groups, group_errors = load_status_groups(root)
     errors += group_errors
@@ -163,25 +249,7 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
         )
     if d.type != "accounting" and "accounting" in d.dp:
         errs.append(f"{where}: meta.dp.accounting is only for accounting phenotypes")
-    # The incremental hook (docs/design/accounting-at-scale.md): declared and used together
-    uses_since = d.sql_path.exists() and _DP_SINCE_RE.search(d.sql_path.read_text()) is not None
-    if uses_since and d.type != "accounting":
-        errs.append(f"{where}: dp_since() is only for accounting phenotypes (accounting.incremental: true)")
-    elif uses_since and d.accounting.get("incremental") is not True:
-        errs.append(f"{where}: the SQL reads dp_since(): declare accounting.incremental: true")
-    elif d.accounting.get("incremental") is True and not uses_since:
-        errs.append(
-            f"{where}: accounting.incremental: true needs the hook in the SQL: where loaded_at >= {{{{ dp_since() }}}}"
-        )
-    if (
-        d.incremental
-        and d.sql_path.exists()
-        and _GROUP_BY_RE.search(_SQL_COMMENT_RE.sub(" ", d.sql_path.read_text()))
-    ):
-        errs.append(
-            f"{where}: an incremental definition emits one row per source record, without group by: a "
-            "roll-up read incrementally holds only the new records and would replace the stored row"
-        )
+    errs += _check_incremental(d, where)
     if d.own_view and d.visibility != "visible":
         errs.append(
             f"{where}: present.own_view has no effect on a hidden phenotype, which is never presented"

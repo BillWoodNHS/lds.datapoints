@@ -65,18 +65,25 @@ On an incremental build the periods are rebuilt, from all their events, for the 
 periods can have changed, and only them:
 
 1. patients with rows in the definition's model: new, late (an old date, loaded now) or re-read;
-2. patients with rows in the store newer than the store's newest row when the periods were last built:
-   rows a build stored while its periods build failed or was not selected;
+2. patients with rows in the store loaded at or after the store's newest row when the periods were
+   last built (inclusive, like the hook): rows a build stored while its periods build failed or was
+   not selected;
 3. patients with an event arriving or leaving its window between the as-of instant their own periods
-   were last built for and this build's, in either direction; and patients with no row yet.
+   were last built for and this build's, in either direction; and patients with no row yet;
+4. patients with periods but no events left in the store: their source rows were deleted and the
+   definition and store refreshed in full while the periods were built incrementally.
 
 Each rebuilt patient also gets a marker row, so delete and insert clears its old periods even when it
 now has none (the as-of date moved back before all its events). Any other patient's periods are
 exactly as they were.
 
 **Rules the engine enforces:** the flag and the hook go together, only on accounting definitions;
-an incremental definition emits one row per source record, without `group by`, because a day's
-roll-up read incrementally holds only that day's new records and would replace the stored day; the
+the hook is a `>=` comparison on a column the definition also gives as `lds_first_seen`
+(`cast(loaded_at as timestamp) as lds_first_seen`); an incremental definition emits one row per
+source record, without `group by`, `select distinct`, `qualify`, `having`, a window (`over (`) or
+`dp_lineage_json()`, because a roll-up read incrementally holds only the new records and would
+replace the stored one (comments and string literals are ignored when looking for these); no
+definition may `ref()` the engine's own models (`__steps`, `__events`, `__periods_build`); the
 event store refuses a full refresh that does not also rebuild its definition, since its only input
 is the last load. `make build` and `make build-sel` run with `--full-refresh`, so local builds never
 carry incremental state.
@@ -89,11 +96,13 @@ earlier `loaded_at` than rows already read; a row deleted from the source leaves
 full refresh, run on a schedule.
 
 **Worked example:** `urgent_care.ae_attendances_12m` v2 (draft), the same as v1 with the hook.
-`make build-incremental` (`scripts/check-incremental.sh`) builds it four times and compares it with v1
+`make build-incremental` (`scripts/check-incremental.sh`) builds it five times and compares it with v1
 built in full: as of 2025-06-01 with only the rows loaded by then; with every row, the store only (a
 skipped periods build); the periods as of the project's as-of date (late attendances for p6 and p25,
 windows closing for p2 and p27 with no new rows); and as of 2025-06-01 again (p1, p5 and p7 lose every
-period). Switching off any one of the three rules, or the markers, fails it.
+period); then with p2's attendances deleted from the source, the definition and store refreshed in
+full and the periods built incrementally (p2 loses every period). Switching off any one of the four
+rules, or the markers, fails it.
 
 ## Not done
 
