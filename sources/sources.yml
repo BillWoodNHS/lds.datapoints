@@ -4,6 +4,9 @@ version: 2
 # data/synthetic via dbt-duckdb's external_location, so analysts can build and test without Snowflake.
 sources:
   - name: olids
+    description: >-
+      PLACEHOLDER: the conformed layer's OLIDS schema (R79, R80; docs/design/conformed-layer.md), not raw
+      OLIDS. The synthetic CSVs stand in for its output.
     tables:
       - name: observation
         meta: {external_location: "data/synthetic/olids/observation.csv"}

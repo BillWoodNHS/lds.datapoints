@@ -3,7 +3,7 @@
 **Status: adopted, December 2026 (R63 to R76).** This page assesses the dbt models that analysts in
 WNL ICB write today, to decide which become phenotypes here, and of which type. The choices it
 needed are recorded as decisions R63 to R76 ([open questions](../open-questions.md)); OQ77 is still
-open. Each batch of phenotypes it proposes is its own pull request (stage G2 onwards).
+open. Stage G2 corrected section 5 against the OLIDS schema: see [the conformed layer](conformed-layer.md) (R79, R80). Each batch of phenotypes it proposes is its own pull request (stage G2 onwards).
 
 **Source.** `wnl-icb-analytics/dbt-analytics`, public (OGL v3 and MIT, Crown copyright), read at
 commit `e46c97e` (12 December 2026). Every model in its `modelling` and `reporting` layers is listed,
@@ -39,8 +39,9 @@ assessment, checked against the models' SQL.
   are decided too (R71).
 - **Sources.** WNL reads OLIDS and the commissioning datasets from a database it calls `DATA_LAKE`.
   The OLIDS tables there are LDS's own (`LDS_SOURCE_RECORD_ID`, `LDS_IS_DELETED`,
-  `LDS_TRANSFORM_DATETIME`), so their table and column names are ours. Our synthetic sources use
-  placeholder names that differ from them (section 5): stage G2 aligns them.
+  `LDS_TRANSFORM_DATETIME`), so their table and column names are ours. OLIDS leaves mapping codes
+  to SNOMED to its consumers, so this repository reads a conformed layer over it, its own project
+  (section 5; R79).
 
 ## 2. How WNL builds a register, and how it maps here
 
@@ -74,7 +75,7 @@ shapes. Each maps to something the engine has, except age:
 
 The proposed ids follow our naming (domain, then concept; a `_gp` component for GP evidence). The
 domain names are a proposal for the owner. Every family below needs OLIDS sources beyond
-`olids.observation` (stage G2): `medication_order`, `medication_statement`, `patient`, `person`,
+`olids.observation`, in the conformed layer's contract (R79): `medication_order`, `medication_statement`, `patient`, `person`,
 `patient_person`, `episode_of_care`, `appointment`.
 
 ### 3.1 Registers: status (49)
@@ -171,9 +172,9 @@ quality reports are about services, not patients: not phenotypes.
 | Gap | WNL | Proposal | Decision |
 | --- | --- | --- | --- |
 | **Age conditions** | 13 registers set an age at the reference date (or at death): 5+, 16+, 17+, 18+, 50 to 74, 75+, under 18, under 14; WNL ages people from an approximate birth date (the middle of the birth month) | No date of birth is stored (R63). Flags and bands only (R67), from the GP date of birth, else PDS's taken as mid-month and flagged approximate (R68); age in whole years in the PMI (R69); a guard (R70). An internal age phenotype, never published, read by each register's constellation; an age takes effect from the 1st of the month after the birthday (R72; warning: users will want more exactness) | R63, R67 to R75 |
-| **Date-quality rules** | A clinical date later than its recorded date becomes the recorded date; a missing clinical date becomes 1900-01-01; recorded dates before 1900 are migration placeholders (`observation_clinical_date`) | Decided (R64): the same rule, in the engine as `dp_clinical_date()` until a cleaning and modelling layer exists; the guard allows it | R64 |
+| **Date-quality rules** | A clinical date later than its recorded date becomes the recorded date; a missing clinical date becomes 1900-01-01; recorded dates before 1900 are migration placeholders (`observation_clinical_date`) | Decided (R64): the same rule, in the conformed layer (R79), which publishes the corrected date | R64, R79 |
 | **"Known by" history** | `pit_*` registers count a record at a date only once both its clinical date and its recorded date are on or before it | As-known reproducibility is open (known gaps, item 9; OQ63). WNL's rule is a worked answer to compare | OQ63 |
-| **Patient key** | WNL keys everything by OLIDS `person_id` (one person across practices), read through `patient_person` | Decided (R65): `sk_patient_id`, LDS's pseudonym of the NHS number, from the OLIDS person record (being added) | R65 |
+| **Patient key** | WNL keys everything by OLIDS `person_id` (one person across practices), read through `patient_person` | Decided (R65): `sk_patient_id`, LDS's pseudonym of the NHS number, from OLIDS `PATIENT` (corrected in G2), applied by the conformed layer | R65, R79 |
 | **Paired measurements** | Blood pressure pairs systolic and diastolic within one reading by `parent_observation_id` (99.7%), falling back to the date; one reading per day, the lowest systolic | Decided (R76): one measurement as a fraction, systolic over diastolic, every reading kept; named PMI columns | R76 |
 | **Evidence summaries** | Every register: first and last diagnosis dates, last resolved date, codes | Engine-made summaries (OQ60): WNL's models confirm the need | OQ60 |
 | **Population on a date** | `*_by_month` models apply registration and life status at each month end | The current patients exist only for `dp_as_of_date` (stage F5). History plus the entitlement timeline answers it, but no generated object does | [Future opportunity](../future-opportunities.md) |
@@ -181,19 +182,28 @@ quality reports are about services, not patients: not phenotypes.
 ## 5. Sources (input to stage G2)
 
 WNL's source files are generated from the warehouse (`models/sources/auto_*.yml`) and name every
-table and column. Those under `DATA_LAKE.OLIDS` are LDS outputs. Ours differ:
+table and column. Those under `DATA_LAKE.OLIDS` are LDS outputs.
 
-| Our placeholder (`sources/sources.yml`, `data/synthetic/`) | OLIDS (`DATA_LAKE.OLIDS`) |
+**Corrected in stage G2.** G1 took the OLIDS column names below from WNL's source files. The OLIDS
+schema (`NHSISL/LondonDataService.docs`) shows that `MAPPED_CONCEPT_CODE` and the unit columns are
+WNL's own: OLIDS holds each code as the source system's concept (`OBSERVATION_SOURCE_CONCEPT_ID`,
+read through `CONCEPT` and mapped through `CONCEPT_MAP`), and `SK_PATIENT_ID` is on `PATIENT`. So
+the definitions here read a conformed layer, not OLIDS itself, and keep their column names (R79,
+R80); [the conformed layer](conformed-layer.md) gives the contract and where each column comes from.
+
+| Our name (the conformed contract, R80) | OLIDS (`DATA_LAKE.OLIDS`) |
 | --- | --- |
-| `olids.observation.snomed_code` | `OBSERVATION.MAPPED_CONCEPT_CODE` (also `SOURCE_CODE`, `MAPPED_CONCEPT_ID`) |
+| `olids.observation.snomed_code` | `OBSERVATION.OBSERVATION_SOURCE_CONCEPT_ID`, mapped to SNOMED (OQ78) |
 | `olids.observation.recorded_date` | `OBSERVATION.DATE_RECORDED` |
-| `olids.observation.result_unit` | `OBSERVATION.RESULT_UNIT_CODE`, `RESULT_UNIT_DISPLAY` |
-| `olids.observation.loaded_at` | `OBSERVATION.LDS_TRANSFORM_DATETIME`, if it is the load metadata for `lds_first_seen` (OQ77) |
-| (none) | `LDS_IS_DELETED`, `PARENT_OBSERVATION_ID`, `PERSON_ID`, `IS_GP2GP_COPY` |
+| `olids.observation.result_unit` | `OBSERVATION.RESULT_VALUE_UNITS_SOURCE_CONCEPT_ID` |
+| `olids.observation.loaded_at` | `SOURCE_EXTRACTION_DATE` or `LDS_TRANSFORM_DATETIME` (OQ77) |
+| `olids.observation.patient_id` | `PATIENT.SK_PATIENT_ID` (R65, OQ79) |
+| (not in the contract yet) | `LDS_IS_DELETED`, `IS_CONFIDENTIAL` (OQ80), `PARENT_OBSERVATION_ID` (R76), `PERSON_ID`, `AGE_AT_EVENT` (OQ81) |
 
 The commissioning sources (`DATA_LAKE.SUS_UNIFIED_APC`, `_OP`, `_ECDS`, `PDS`, `DEATHS`, `CSDS`,
 `MHSDS`) are nested tables (`spell.episodes.clinical_coding.diagnosis.icd`). They are the tables LDS
-emits today and will emit from the new ingestion engine (R71): stage G2 uses these names.
+emits today and will emit from the new ingestion engine (R71): the conformed layer flattens them
+(R79).
 
 ## 6. What exists here already
 
@@ -213,9 +223,10 @@ figures.
 
 ## 7. Proposed order (stage G2 onwards)
 
-1. **G2, sources:** OLIDS tables under their real names, with synthetic data; `sk_patient_id` as the
-   patient key (R65); `dp_clinical_date()` (R64). Commissioning sources under
-   the names LDS emits (R71).
+1. **G2, sources (done as a decision, R79 and R80):** a conformed layer, its own project, maps OLIDS
+   to SNOMED, applies the date rule (R64) and the key (R65), and later flattens the commissioning
+   tables (R71); definitions here read its contract under their current names
+   ([conformed-layer.md](conformed-layer.md)).
 2. **G3, foundations:** age flags and bands and the PMI age (R67 to R75): the internal age phenotype in a
    transient table, the age bands, the PMI age and the guard; ethnicity; the type 1 opt-out
    status (R66); the medication groups the QOF registers need (asthma, epilepsy).

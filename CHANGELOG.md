@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- Stage G2, as a decision (docs only; no definition, source or engine change). The OLIDS schema
+  (`NHSISL/LondonDataService.docs`) holds each code as the source system's concept and leaves
+  mapping to SNOMED to the consumer, so a rename to OLIDS's names was not enough. R79: a conformed
+  layer, its own project, maps OLIDS to SNOMED, applies the clinical date rule (R64, now amended: no
+  `dp_clinical_date()` in dpengine) and the patient key (R65), drops deleted and test records, and
+  later flattens the commissioning tables (R71); this repository reads it by `source()` only. R80:
+  its `olids.observation` contract keeps the names the definitions read, so no frozen version
+  changes. R65 corrected: `SK_PATIENT_ID` is on OLIDS `PATIENT`, not `PERSON`. New open questions:
+  which concept map (OQ78), the key's column name (OQ79), confidential and spine-sensitive rows
+  (OQ80), and OLIDS's own age columns and opt-out table for stage G3 (OQ81); OQ77 adds
+  `SOURCE_EXTRACTION_DATE`. New page `docs/design/conformed-layer.md`; the WNL assessment's
+  section 5 corrected; the `olids` source described as the conformed layer's schema.
 - Homelessness no longer expires (R77, was OQ76): new `social.homeless.gp` version 2, released, and
   version 1 retired. Version 2 has no 365-day expiry; a housed record ends the period. Real codes from
   Pathway's suggested housing fields (R78): `social.homeless` version 2 (unstable housing or
