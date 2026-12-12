@@ -10,8 +10,9 @@
   layer exists), R65 (`sk_patient_id` from the OLIDS person record is the patient key) and R66
   (opt-outs apply by purpose of use; the type 1 opt-out is built as a status phenotype), R67 to
   R70 (ages as flags and bands only, from the GP date of birth or PDS's mid-month, whole years in the
-  PMI, a guard) and R71 (commissioning sources are the tables LDS emits). Open questions OQ70 (band
-  dates that do not reveal a birthday) and OQ73 (how blood pressure holds the diastolic, from OQ60); the synthetic OLIDS and commissioning names and `sk_patient_id`
+  PMI, a guard) and R71 (commissioning sources are the tables LDS emits). Open questions OQ70 (an
+  internal, never-stored age phenotype; band dates that do not reveal a birthday) and OQ73 (blood
+  pressure as a fraction, numerator and denominator in the PMI under names of their own; from OQ60); the synthetic OLIDS and commissioning names and `sk_patient_id`
   are listed as placeholders; the population on any date and a cleaning and modelling layer are future
   opportunities. Docs only: no engine or definition change.
 - Stage F5: latest data points and the PMI built from them (R49 to R51). New generated models
