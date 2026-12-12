@@ -173,6 +173,24 @@
       "enum": ["xs", "s", "m", "l", "xl", "2xl"],
       "description": "The warehouse size class its models run on. The platform maps each class to a warehouse per environment; without one, the build's default warehouse. How it is run, not what it computes: outside the approval hash."
     },
+    "relationship": {
+      "type": "object",
+      "description": "Relational phenotypes only (required there): how many targets a source entity may have, and how many sources a target may have, on any one date, per relationship_type. A side of one is checked by a generated test; only a target side of one may be promoted to the PMI. Outside the approval hash.",
+      "required": [
+        "cardinality"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cardinality": {
+          "enum": [
+            "one_to_one",
+            "many_to_one",
+            "one_to_many",
+            "many_to_many"
+          ]
+        }
+      }
+    },
     "accounting": {
       "type": "object",
       "description": "Accounting phenotypes only (stage F4, R53 to R56): what is tallied, over which rolling window. The definition emits events; the engine builds the periods over which the answer holds.",

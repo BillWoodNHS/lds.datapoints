@@ -172,6 +172,23 @@ class Definition:
         return well_formed_attributes(self.dp.get("attributes"))
 
     @property
+    def cardinality(self) -> str | None:
+        """`relationship.cardinality` of a relational phenotype: one_to_one, many_to_one, one_to_many
+        or many_to_many (sources to targets, on any one date)."""
+        rel = self.dp.get("relationship")
+        return rel.get("cardinality") if isinstance(rel, dict) else None
+
+    @property
+    def has_one_target(self) -> bool:
+        """At most one target per source entity on any date: one_to_one or many_to_one."""
+        return self.cardinality in ("one_to_one", "many_to_one")
+
+    @property
+    def has_one_source(self) -> bool:
+        """At most one source entity per target on any date: one_to_one or one_to_many."""
+        return self.cardinality in ("one_to_one", "one_to_many")
+
+    @property
     def pmi_promote(self) -> bool:
         """`pmi.promote`: a column (or several) in the PMI (stage F5, R51)."""
         pmi = self.dp.get("pmi")

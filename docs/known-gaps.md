@@ -96,6 +96,10 @@ As built in v0 ([concepts/status-resolution.md](concepts/status-resolution.md), 
     that the source filter prunes micro-partitions. Each incremental build scans the store and the
     periods table to find the patients to rebuild. A row deleted from the source stays in the store
     until a full refresh (OQ67).
+25. `target_entity_key` is not remapped at presentation, in `dp_relational` or `dp_latest`: a target
+    that is a patient would reach subscribers as its core pseudonym. Until `dp_present` remaps it
+    (with the subscriber's key set, as `entity_key`), `tests/test_no_patient_targets.sql` refuses any
+    relational row whose `target_entity_type` is `patient` (R62).
 
 ## 🧊 Frozen versions and approvals
 

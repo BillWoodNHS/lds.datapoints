@@ -22,6 +22,8 @@ models:
           lifecycle: released
           role: standalone
           visibility: visible   # visible | hidden (hidden: building block only)
+          relationship: {cardinality: many_to_one}   # one practice per patient on any date; many patients per practice
+          pmi: {promote: true}   # the practice the patient is registered with on the as-of date, and since when
           sources: [pds.patient_practice_history]
     columns:
       - name: data_point_key

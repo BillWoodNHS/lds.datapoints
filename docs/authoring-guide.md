@@ -25,7 +25,7 @@ Shared Analytics Framework ([olaf-crosswalk.md](olaf-crosswalk.md),
 | --- | --- | --- | --- |
 | `status` | What was true, from when to when? (smoking status, CKD stage, homeless) | `lifestyle.smoking.gp` (assertions), `renal.ckd_stage.gp` (ordered) | [status columns](reference/columns.md#-status-type-status-and-status-convergences) |
 | `measurement` | A value measured at a time (body weight, HbA1c) | `clinical.body_weight` | [measurement](reference/columns.md#-measurement) |
-| `relational` | A relationship from when to when (registered with a practice) | `pds.registered_practice` | [relational](reference/columns.md#-relational) |
+| `relational` | A relationship from when to when (registered with a practice); declare its [cardinality](reference/definition.md#relationship): can a patient have more than one target on a date? | `pds.registered_practice` (`many_to_one`) | [relational](reference/columns.md#-relational) |
 | `accounting` | A count or sum over a rolling window, as periods; the SQL emits events (A&E attendances in the past 12 months) | `urgent_care.ae_attendances_12m` | [accounting](reference/columns.md#-accounting) |
 | `constellation` | A result from several different data points (diabetes and frequent A&E) | `nel.segmentation.diabetes_frequent_ae`, `gstt.diabetes.weight_recorded` | [constellation](reference/columns.md#-constellation) |
 | `convergence` | One status across sources (the diabetes register) | `qof.diabetes.register` (`any_of`), `renal.ckd_register` (`pooled`) | the status contract; the engine writes the SQL ([convergence](concepts/convergence.md)) |

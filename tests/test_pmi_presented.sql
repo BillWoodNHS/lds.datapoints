@@ -3,13 +3,16 @@
 -- period has ended, and the PMI is current state only. qof.diabetes.gp is null for every sel patient
 -- (sel opts out) and shown for nel's. p4 (nel) has no register period: those columns are null. p2
 -- (sel) has no A&E period holding: its count is 0, not null (no period means zero). p26 (dead) has no
--- row.
-{% set cols = "entity_key, clinical_body_weight__value_number, clinical_body_weight__value_unit, clinical_body_weight__valid_from, qof_diabetes_gp__value, qof_diabetes_register__value, qof_diabetes_register__valid_from, renal_ckd_register__value, renal_ckd_register__valid_from, urgent_care_ae_attendances_12m__value_number, urgent_care_ae_attendances_12m__valid_from" %}
+-- row. Each patient's practice on the as-of date comes from pds.registered_practice (many_to_one,
+-- R59): p2's is B001, since joining SEL.
+{% set cols = "entity_key, clinical_body_weight__value_number, clinical_body_weight__value_unit, clinical_body_weight__valid_from, pds_registered_practice__value, pds_registered_practice__valid_from, qof_diabetes_gp__value, qof_diabetes_register__value, qof_diabetes_register__valid_from, renal_ckd_register__value, renal_ckd_register__valid_from, urgent_care_ae_attendances_12m__value_number, urgent_care_ae_attendances_12m__valid_from" %}
 with actual as (
   select entity_key,
          round(clinical_body_weight__value_number, 6) as clinical_body_weight__value_number,
          clinical_body_weight__value_unit,
          cast(clinical_body_weight__valid_from as date) as clinical_body_weight__valid_from,
+         pds_registered_practice__value,
+         cast(pds_registered_practice__valid_from as date) as pds_registered_practice__valid_from,
          qof_diabetes_gp__value,
          qof_diabetes_register__value,
          cast(qof_diabetes_register__valid_from as date) as qof_diabetes_register__valid_from,

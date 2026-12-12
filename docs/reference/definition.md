@@ -213,7 +213,7 @@ phenotype, or may not see it under the use filter, sees its columns null.
 
 | `columns` value | Meaning |
 | --- | --- |
-| `value` | The value as text: `status_value` (status), `result_value` (constellation). |
+| `value` | The value as text: `status_value` (status), the ratio as recorded such as `6/9` (measurement, R60), `target_entity_key` (relational), `result_value` (constellation). |
 | `value_number` | The value as a number: `std_value` (measurement), `tally_value` (accounting), `result_score` (constellation). |
 | `value_unit` | Its unit: `std_unit`, `tally_unit`. |
 | `value_kind` | What the value is: the status group, `measurement_type`, `measure` or `result_kind`. |
@@ -221,8 +221,11 @@ phenotype, or may not see it under the use filter, sees its columns null.
 | `valid_to` | When it stops holding; null while it holds (always null for a status column). |
 | an attribute name | The attribute's value on the latest row. |
 
-Not on a relational phenotype (its latest is one row per relationship type: OQ68) or a hidden one
-(it is not presented). `dpengine validate` refuses either, an unknown column and a repeated one.
+A relational phenotype is promoted only if its [`relationship.cardinality`](#relationship) gives
+a source one target on any date (`one_to_one` or `many_to_one`, R59); its column shows the target
+(`value`, such as the practice code) while the relationship holds on the as-of date, and null once it
+has ended. Not on a hidden phenotype (it is not presented). `dpengine validate` refuses either, an
+unknown column and a repeated one.
 Changed in stage F5: the status-only values `status_value`, `presumed_start` and
 `clinically_first_dated` became `value`, `valid_from` and no equivalent.
 
@@ -350,6 +353,33 @@ resolution (`recursive`); from the last evidence it can often run in one pass
   Otherwise not used by the build.
 - `expiry_days`: a number of days, or null. Checked for shape only; it does **not** expire anything.
 - `direction`: free text describing which way the status moves. Checked for shape only.
+
+## 🔗 Relational settings (`type: relational`)
+
+### `relationship`
+
+Required on a relational phenotype; refused on any other. Outside the approval hash: it changes no
+row, and a generated test checks it.
+
+- `cardinality` (required): how many targets a source entity (the patient, `entity_key`) may have,
+  and how many sources a target may have, **on any one date**, within one `relationship_type` (R59).
+
+| `cardinality` | A source has | A target has | Example | Checked by `tests/generated/test_<model>__cardinality.sql` | In the PMI |
+| --- | --- | --- | --- | --- | --- |
+| `many_to_one` | one target | many sources | patient registered with a practice; patient resident in an LSOA | no source with two targets on one date | yes |
+| `one_to_one` | one target | one source | (a spouse) | both | yes |
+| `one_to_many` | many targets | one source | (a mother and her babies) | no target with two sources on one date | no |
+| `many_to_many` | many targets | many sources | patient on several caseloads | nothing | no |
+
+Two rows overlap when one starts on or before the other's `end_date` (included; a null end is open)
+and the other starts on or before its. Rows with the same target do not break a side of one.
+
+```yaml
+relationship: {cardinality: many_to_one}   # one practice per patient on any date
+```
+
+A target that is a patient (`target_entity_type: patient`) is refused by
+`tests/test_no_patient_targets.sql` until presentation remaps it ([known gaps](../known-gaps.md), 25).
 
 ## 🧮 Accounting settings (`type: accounting`)
 

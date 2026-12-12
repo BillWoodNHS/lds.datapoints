@@ -83,6 +83,13 @@ def new_definition(
         )
     if type_ == "constellation":
         extra = "          inputs: [change.me.input_definition]\n"
+    if type_ == "relational":
+        extra = (
+            "          relationship:\n"
+            "            # On any one date: one_to_one | many_to_one (patient to practice) | one_to_many | many_to_many.\n"
+            "            # many_to_many promises nothing: narrow it where a patient has one target at a time.\n"
+            "            cardinality: many_to_many\n"
+        )
     if type_ == "accounting":
         extra = (
             "          accounting:\n"

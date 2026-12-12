@@ -19,6 +19,16 @@
   OQ69 (the latest shape's choices). In `dp_pmi` an accounting count is 0 (with its measure and unit)
   for a current patient with no period holding, as no period means zero; null only where the
   subscriber may not see the phenotype (owner's decision).
+- Relationship cardinality (R59 to R62, the owner's decisions on OQ68 and OQ69). **Breaking:** a
+  relational phenotype declares `meta.dp.relationship.cardinality` (`one_to_one`, `many_to_one`,
+  `one_to_many`, `many_to_many`: sources to targets on any one date, per relationship type), outside
+  the approval hash; `pds.registered_practice` is `many_to_one`. `generate` writes
+  `tests/generated/test_<model>__cardinality.sql` for each side of one. A relational phenotype with
+  one target per patient may be promoted to the PMI, showing the target while the relationship holds
+  on the as-of date (the worked example promotes the registered practice). A measurement's latest
+  `value` is its ratio as recorded, `numerator/denominator` (`dp_ratio_text`,
+  `tests/test_ratio_text.sql`). `tests/test_no_patient_targets.sql` refuses patient targets until
+  `target_entity_key` is remapped (known gap 25). OQ68 resolved; OQ69 keeps two choices.
 - Accounting at scale, second review pass. Patients with periods but no events left in the store
   (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
   their periods; the store rule is inclusive, like the hook. Validation: the hook must be

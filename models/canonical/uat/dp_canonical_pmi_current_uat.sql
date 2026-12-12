@@ -18,6 +18,17 @@ p0 as (
 p1 as (
   select
     entity_key,
+    value as pds_registered_practice__value,
+    valid_from as pds_registered_practice__valid_from
+  from {{ ref('dp_canonical_latest_uat') }}
+  where data_point_id = 'pds.registered_practice'
+    and definition_version = 1
+    and entity_type = 'patient'
+    and (valid_to is null or cast(valid_to as date) >= cast('{{ var('dp_as_of_date') }}' as date))
+),
+p2 as (
+  select
+    entity_key,
     value as qof_diabetes_gp__value
   from {{ ref('dp_canonical_latest_uat') }}
   where data_point_id = 'qof.diabetes.gp'
@@ -25,7 +36,7 @@ p1 as (
     and entity_type = 'patient'
     and valid_to is null
 ),
-p2 as (
+p3 as (
   select
     entity_key,
     value as qof_diabetes_register__value,
@@ -36,7 +47,7 @@ p2 as (
     and entity_type = 'patient'
     and valid_to is null
 ),
-p3 as (
+p4 as (
   select
     entity_key,
     value as renal_ckd_register__value,
@@ -47,7 +58,7 @@ p3 as (
     and entity_type = 'patient'
     and valid_to is null
 ),
-p4 as (
+p5 as (
   select
     entity_key,
     value_number as urgent_care_ae_attendances_12m__value_number,
@@ -67,6 +78,8 @@ entities as (
   select entity_key from p3
   union
   select entity_key from p4
+  union
+  select entity_key from p5
 )
 
 select
@@ -75,17 +88,20 @@ select
   p0.clinical_body_weight__value_unit,
   p0.clinical_body_weight__valid_from,
   p0.clinical_body_weight__is_converted_from_imperial,
-  p1.qof_diabetes_gp__value,
-  p2.qof_diabetes_register__value,
-  p2.qof_diabetes_register__valid_from,
-  p3.renal_ckd_register__value,
-  p3.renal_ckd_register__valid_from,
-  p4.urgent_care_ae_attendances_12m__value_number,
-  p4.urgent_care_ae_attendances_12m__valid_from
+  p1.pds_registered_practice__value,
+  p1.pds_registered_practice__valid_from,
+  p2.qof_diabetes_gp__value,
+  p3.qof_diabetes_register__value,
+  p3.qof_diabetes_register__valid_from,
+  p4.renal_ckd_register__value,
+  p4.renal_ckd_register__valid_from,
+  p5.urgent_care_ae_attendances_12m__value_number,
+  p5.urgent_care_ae_attendances_12m__valid_from
 from entities e
 left join p0 on p0.entity_key = e.entity_key
 left join p1 on p1.entity_key = e.entity_key
 left join p2 on p2.entity_key = e.entity_key
 left join p3 on p3.entity_key = e.entity_key
 left join p4 on p4.entity_key = e.entity_key
+left join p5 on p5.entity_key = e.entity_key
 order by e.entity_key

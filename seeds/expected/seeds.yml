@@ -138,6 +138,8 @@ seeds:
         clinical_body_weight__value_number: double
         clinical_body_weight__value_unit: varchar
         clinical_body_weight__valid_from: date
+        pds_registered_practice__value: varchar
+        pds_registered_practice__valid_from: date
         qof_diabetes_gp__value: varchar
         qof_diabetes_register__value: varchar
         qof_diabetes_register__valid_from: date

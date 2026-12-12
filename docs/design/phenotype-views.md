@@ -277,11 +277,13 @@ latest period only while it is open, and is null once it has ended; `dp_latest` 
 ended period with its end date. Other types show their latest row as `dp_latest` does.
 
 **As built (F5):** `pmi.columns` names columns of the latest shape (`value`, `value_number`,
-`valid_from`, ...) or declared attributes, for any type but relational (OQ68). Each stream promotes
+`valid_from`, ...) or declared attributes. A relational phenotype is promoted only with one target per
+source on any date (`relationship.cardinality`, R59), and shows it while it holds. Each stream promotes
 the version it builds. `dp_canonical_pmi_current` and `_uat` hold one row per patient with a promoted
 value; `dp_pmi` and `dp_pmi_uat` one row per current patient, with a phenotype's columns null where
 the subscriber opted out of it or may not see it under the use filter. Worked example: the diabetes
-and CKD registers, `qof.diabetes.gp`, body weight and A&E attendances are promoted. The CKD register
+and CKD registers, `qof.diabetes.gp`, body weight, A&E attendances (0 where no period holds, R61) and
+the registered practice (`many_to_one`) are promoted. The CKD register
 is null for p2 and p3 (ended); `qof.diabetes.gp` is null for every SEL patient (opted out)
 (`tests/test_pmi_presented.sql`, `tests/test_optout_hides_only_its_phenotype.sql`).
 

@@ -61,3 +61,16 @@
   from _g
   group by {{ partition_by }}, _grp
 {% endmacro %}
+
+{#
+  A ratio as recorded (stage F5, R60): "6/9" (Snellen acuity), "1/64" (a titre). Whole numbers
+  without a decimal point, the same on DuckDB and Snowflake; null unless both parts are present.
+#}
+{% macro dp_ratio_text(numerator, denominator) -%}
+  case when {{ numerator }} is null or {{ denominator }} is null then null
+       else {{ dp__number_text(numerator) }} || '/' || {{ dp__number_text(denominator) }} end
+{%- endmacro %}
+
+{% macro dp__number_text(x) -%}
+  case when {{ x }} = floor({{ x }}) then cast(cast({{ x }} as bigint) as varchar) else cast({{ x }} as varchar) end
+{%- endmacro %}

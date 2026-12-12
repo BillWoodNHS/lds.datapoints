@@ -209,7 +209,7 @@ def test_each_stream_promotes_the_version_it_builds(project):
 
 
 def test_no_promotion_leaves_an_empty_pmi(project):
-    for rel in (WEIGHT, WEIGHT_V2, REGISTER, CKD, AE, QOF_GP):
+    for rel in (WEIGHT, WEIGHT_V2, REGISTER, CKD, AE, QOF_GP, PRACTICE):
         _edit_dp(project, rel, lambda dp: dp.pop("pmi", None))
     sql = _out(project)[PMI]
     assert "where 1 = 0" in sql
@@ -234,10 +234,82 @@ def test_an_unknown_pmi_column_is_refused(project):
     assert any("pmi.columns" in e and "status_value" in e for e in errors)
 
 
-def test_a_relational_phenotype_is_not_promoted(project):
-    _set(project, PRACTICE, pmi={"promote": True})
+def test_a_relational_phenotype_with_one_target_at_a_time_is_promoted():
+    # pds.registered_practice declares many_to_one: one practice per patient on any date
+    sql = _out(ROOT)[PMI]
+    assert "value as pds_registered_practice__value" in sql
+    practice = sql[sql.index("data_point_id = 'pds.registered_practice'") :].split(")\n")[0]
+    # current state only, as for status: a relationship ended before the as-of date is null
+    assert (
+        "valid_to is null or cast(valid_to as date) >= cast('{{ var('dp_as_of_date') }}' as date)" in practice
+    )
+
+
+@pytest.mark.parametrize("cardinality", ["one_to_many", "many_to_many"])
+def test_a_relational_phenotype_with_many_targets_is_not_promoted(project, cardinality):
+    _set(project, PRACTICE, relationship={"cardinality": cardinality})
     errors = validate_project(project)
-    assert any("pmi" in e and "relational" in e for e in errors)
+    assert any("pmi" in e and cardinality in e for e in errors)
+
+
+@pytest.mark.parametrize("cardinality", ["one_to_one", "many_to_one"])
+def test_a_relational_phenotype_with_one_target_may_be_promoted(project, cardinality):
+    _set(project, PRACTICE, relationship={"cardinality": cardinality})
+    assert validate_project(project) == []
+
+
+# --------------------------------------------------------------------------- relationship cardinality
+def test_a_relational_phenotype_declares_its_cardinality(project):
+    _edit_dp(project, PRACTICE, lambda dp: (dp.pop("relationship"), dp.pop("pmi")))
+    errors = validate_project(project)
+    assert any("relationship.cardinality" in e for e in errors)
+
+
+def test_only_a_relational_phenotype_declares_a_relationship(project):
+    _set(project, WEIGHT, relationship={"cardinality": "many_to_one"})
+    errors = validate_project(project)
+    assert any("relationship" in e and "only for relational" in e for e in errors)
+
+
+def test_cardinality_is_outside_the_approval_hash():
+    from dpengine.assurance import _NOT_LOGIC
+
+    assert "relationship" in _NOT_LOGIC
+
+
+CARDINALITY_TEST = "tests/generated/test_pds_registered_practice__cardinality.sql"
+
+
+def test_a_target_side_of_one_is_checked_on_every_date():
+    sql = _out(ROOT)[CARDINALITY_TEST]  # many_to_one
+    assert "ref('pds_registered_practice')" in sql
+    assert "two targets at once" in sql
+    assert "a.target_entity_key <> b.target_entity_key" in sql
+    assert "a.start_date <= b.end_date and b.start_date <= a.end_date" in sql
+    assert "two sources at once" not in sql
+
+
+@pytest.mark.parametrize(
+    ("cardinality", "targets", "sources"),
+    [("one_to_one", True, True), ("one_to_many", False, True), ("many_to_one", True, False)],
+)
+def test_each_side_of_one_gets_its_check(project, cardinality, targets, sources):
+    _set(project, PRACTICE, relationship={"cardinality": cardinality}, pmi={"promote": False})
+    sql = _out(project)[CARDINALITY_TEST]
+    assert ("two targets at once" in sql) == targets
+    assert ("two sources at once" in sql) == sources
+
+
+def test_many_to_many_gets_no_check(project):
+    _set(project, PRACTICE, relationship={"cardinality": "many_to_many"}, pmi={"promote": False})
+    assert CARDINALITY_TEST not in _out(project)
+
+
+# --------------------------------------------------------------------------- a measurement's ratio
+def test_a_measurement_ratio_is_given_as_recorded_text():
+    sql = _out(ROOT)[LATEST]
+    measurement = next(p for p in sql.split("union all") if "ref('dp_canonical_measurement')" in p)
+    assert "{{ dp_ratio_text('numerator', 'denominator') }} as value" in measurement
 
 
 def test_a_hidden_phenotype_is_not_promoted(project):

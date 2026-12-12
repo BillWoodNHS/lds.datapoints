@@ -41,7 +41,7 @@ with rows_ as (
     confidence,
     lds_first_seen,
     measurement_type as value_kind,
-    cast(null as varchar) as value,
+    {{ dp_ratio_text('numerator', 'denominator') }} as value,
     std_value as value_number,
     std_unit as value_unit,
     measured_at as valid_from,

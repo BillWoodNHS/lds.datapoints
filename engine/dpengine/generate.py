@@ -342,6 +342,62 @@ def render_assertion_tests(defs: list[Definition]) -> dict[str, str]:
     return out
 
 
+def render_cardinality_tests(defs: list[Definition]) -> dict[str, str]:
+    """tests/generated/test_<model>__cardinality.sql for each relational phenotype version with a side
+    of one (R59): rows of one relationship type that overlap on any date (end dates included, an open
+    end is open) may not give a source two targets, or a target two sources."""
+    out: dict[str, str] = {}
+    for d in sorted(defs, key=lambda d: (d.id, d.version)):
+        if d.output_type != "relational" or not (d.has_one_target or d.has_one_source):
+            continue
+        checks = []
+        for one, side, other, problem in (
+            (d.has_one_target, "entity", "target", "a source with two targets at once"),
+            (d.has_one_source, "target", "entity", "a target with two sources at once"),
+        ):
+            if not one:
+                continue
+            same = (
+                "a.entity_type = b.entity_type and a.entity_key = b.entity_key"
+                if side == "entity"
+                else "a.target_entity_type = b.target_entity_type and a.target_entity_key = b.target_entity_key"
+            )
+            differ = (
+                "(a.target_entity_key <> b.target_entity_key or a.target_entity_type <> b.target_entity_type)"
+                if other == "target"
+                else "(a.entity_key <> b.entity_key or a.entity_type <> b.entity_type)"
+            )
+            checks.append(
+                f"select {_q(problem)} as problem, a.relationship_type, a.data_point_key, "
+                "b.data_point_key as other_key\n"
+                f"from r as a\njoin r as b\n  on {same}\n"
+                "  and a.relationship_type = b.relationship_type\n"
+                "  and a.data_point_key < b.data_point_key\n"
+                f"  and {differ}\n"
+                "  and a.start_date <= b.end_date and b.start_date <= a.end_date\n"
+            )
+        if not checks:
+            continue
+        problems = " or ".join(
+            p
+            for one, p in (
+                (d.has_one_target, "two targets at once"),
+                (d.has_one_source, "two sources at once"),
+            )
+            if one
+        )
+        out[f"test_{d.name}__cardinality.sql"] = (
+            HEADER_SQL
+            + f"-- {d.id} v{d.version} is {d.cardinality} (relationship.cardinality, R59): no {problems},\n"
+            + "-- in rows of one relationship type that overlap on any date.\n"
+            + "with r as (\n  select data_point_key, entity_type, entity_key, target_entity_type, target_entity_key,\n"
+            + "    relationship_type, start_date, coalesce(end_date, {{ dp_far() }}) as end_date\n"
+            + f"  from {{{{ ref({_q(d.name)}) }}}}\n)\n"
+            + "union all\n".join(checks)
+        )
+    return out
+
+
 def render_attribute_tests(defs: list[Definition]) -> dict[str, str]:
     """tests/generated/test_<model>__attribute_values.sql for each phenotype version with an attribute
     that lists its permitted `values`: rows holding any other value fail."""
@@ -722,6 +778,7 @@ LATEST_VALUES: dict[str, dict[str, str]] = {
     },
     "measurement": {
         "value_kind": "measurement_type",
+        "value": "{{ dp_ratio_text('numerator', 'denominator') }}",  # as recorded: 6/9, 1/64 (R60)
         "value_number": "std_value",
         "value_unit": "std_unit",
         "valid_from": "measured_at",
@@ -881,7 +938,13 @@ def render_pmi(defs: list[Definition], stream: str) -> str:
     ctes, joins, selects, entities = [], [], [], []
     for i, (d, cols) in enumerate(promoted):
         inner = ",\n    ".join(f"{expr} as {name}" for name, expr in cols)
-        open_only = "\n    and valid_to is null" if d.output_type == "status" else ""
+        # current state only: a status period while open; a relationship while it holds on the as-of
+        # date (its end date is included)
+        open_only = {
+            "status": "\n    and valid_to is null",
+            "relational": "\n    and (valid_to is null or cast(valid_to as date) >= "
+            "cast('{{ var('dp_as_of_date') }}' as date))",
+        }.get(d.output_type, "")
         ctes.append(
             f"p{i} as (\n  select\n    entity_key,\n    {inner}\n"
             f"  from {{{{ ref('dp_canonical_latest{s}') }}}}\n"
@@ -1151,6 +1214,7 @@ def render_all(root: Path) -> dict[Path, str]:
         **render_key_tests(),
         **render_attribute_tests(defs),
         **render_assertion_tests(defs),
+        **render_cardinality_tests(defs),
     }.items():
         out[root / TESTS_GENERATED_DIR / name] = text
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
@@ -1177,6 +1241,7 @@ def _stale_pages(root: Path, out: dict[Path, str]) -> list[Path]:
         (root / record.PAGES_DIR, "*.md"),
         (root / TESTS_GENERATED_DIR, "*__attribute_values.sql"),
         (root / TESTS_GENERATED_DIR, "*__one_assertion_per_record.sql"),
+        (root / TESTS_GENERATED_DIR, "*__cardinality.sql"),
     ):
         if base.exists():
             stale += [p for p in base.glob(pattern) if p not in out]

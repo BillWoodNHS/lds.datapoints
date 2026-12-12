@@ -66,14 +66,17 @@ def _sql_code(d: Definition) -> str:
 
 
 def _check_pmi(d: Definition, where: str) -> list[str]:
-    """`pmi` (stage F5, R51): columns of the latest shape or declared attributes, each once; not on a
-    relational phenotype (the latest of each relationship type is more than one row: OQ68) nor a
-    hidden one (it is not presented)."""
+    """`pmi` (stage F5, R51): columns of the latest shape or declared attributes, each once; a
+    relational phenotype only with one target per source on any date (R59); not a hidden one (it is
+    not presented)."""
     if not d.pmi_promote:
         return []
     errs = []
-    if d.output_type == "relational":
-        errs.append(f"{where}: pmi: a relational phenotype is not promoted to the PMI (OQ68)")
+    if d.output_type == "relational" and not d.has_one_target:
+        errs.append(
+            f"{where}: pmi: a relational phenotype is promoted only with one target per source on any "
+            f"date (relationship.cardinality one_to_one or many_to_one), not {d.cardinality} (R59)"
+        )
     if d.visibility == "hidden":
         errs.append(f"{where}: pmi: a hidden phenotype is not presented, so it is not promoted")
     allowed = list(PMI_COLUMNS) + [a["name"] for a in d.attributes]
@@ -273,6 +276,13 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
         errs.append(f"{where}: meta.dp.accounting is only for accounting phenotypes")
     errs += _check_incremental(d, where)
     errs += _check_pmi(d, where)
+    if d.output_type == "relational" and d.type != "convergence" and not d.cardinality:
+        errs.append(
+            f"{where}: a relational phenotype declares meta.dp.relationship.cardinality "
+            "(one_to_one, many_to_one, one_to_many or many_to_many)"
+        )
+    if d.output_type != "relational" and "relationship" in d.dp:
+        errs.append(f"{where}: meta.dp.relationship is only for relational phenotypes")
     if d.own_view and d.visibility != "visible":
         errs.append(
             f"{where}: present.own_view has no effect on a hidden phenotype, which is never presented"

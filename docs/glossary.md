@@ -111,6 +111,10 @@ with `presumed_start`, `presumed_end` (null = open) and `end_reason`.
 **Phenotype.** The rule that produces data points: a dbt model plus its `meta.dp` settings. The
 repository used to call it a definition; both words appear. *OLAF:* phenotype.
 
+**Cardinality** (of a relationship). How many targets a patient may have, and how many patients a
+target, on any one date: `many_to_one` for a registered practice. *Technical:*
+`relationship.cardinality` on a relational phenotype (R59).
+
 **Latest data point.** A current patient's latest value of a phenotype: the latest period, measurement
 or row, by type (R50). *Technical:* `dp_canonical_latest`, presented as `dp_latest`.
 
