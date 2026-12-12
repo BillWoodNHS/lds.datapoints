@@ -11,9 +11,10 @@
   (opt-outs apply by purpose of use; the type 1 opt-out is built as a status phenotype), R67 to
   R70 (ages as flags and bands only, from the GP date of birth or PDS's mid-month, whole years in the
   PMI, a guard) and R71 (commissioning sources are the tables LDS emits). R72 (an age must not let a date of birth be worked out: ages take effect
-  from the 1st of the month after the birthday; a warning in known gaps). Open questions OQ70 (an
-  internal, never-published age phenotype: short-lived transient table or unpublished table) and OQ73 (blood
-  pressure as a fraction, numerator and denominator in the PMI under names of their own; from OQ60); the synthetic OLIDS and commissioning names and `sk_patient_id`
+  from the 1st of the month after the birthday; a warning in known gaps). R73 (age is an internal phenotype in a transient
+  table with no retention, dropped after each refresh; the options considered), R74 (only allowed
+  constellations read it), R75 (age bands of any whole years or months) and R76 (blood pressure as a
+  fraction, with named PMI columns); the synthetic OLIDS and commissioning names and `sk_patient_id`
   are listed as placeholders; the population on any date and a cleaning and modelling layer are future
   opportunities. Docs only: no engine or definition change.
 - Stage F5: latest data points and the PMI built from them (R49 to R51). New generated models

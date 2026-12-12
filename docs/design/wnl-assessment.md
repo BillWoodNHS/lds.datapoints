@@ -2,7 +2,7 @@
 
 **Status: proposal, December 2026.** This page assesses the dbt models that analysts in WNL ICB write
 today, to decide which become phenotypes here, and of which type. It decides nothing by itself. The
-choices it needed are recorded as decisions R63 to R72 and open questions OQ70 and OQ73 ([open questions](../open-questions.md)), and each
+choices it needed are recorded as decisions R63 to R76 ([open questions](../open-questions.md)), and each
 batch of phenotypes it proposes is its own pull request (stage G3 onwards).
 
 **Source.** `wnl-icb-analytics/dbt-analytics`, public (OGL v3 and MIT, Crown copyright), read at
@@ -49,7 +49,7 @@ WNL's CKD register, typical of all of them:
 | Code clusters (`get_observations("'CKD_COD', 'CKD1AND2_COD', 'CKDRES_COD'", source='PCD')`), from a combined code set reference: PCD refsets, ECL, OpenCodelists, UKHSA (versioned) | Picks the observations, by cluster | Value sets (`dp_value_set()`, pinned versions; R7, OQ29). The PCD cluster ids are the natural value-set ids; UKHSA's versioned clusters match our pinned versions |
 | `include_history=true` (`snomed_history_predecessors`) | Adds retired SNOMED codes that map to the cluster's current codes | Part of building a value set (the ontology project, R7), not of a definition |
 | `int_ckd_diagnoses_all`: one row per observation, with flags per cluster | The evidence | A status definition emitting assertions: `renal.ckd_register_gp` |
-| `calculate_ckd_register`: stage 3 to 5 code; not downstaged (a later stage 1 to 2 code); not resolved (a later resolved code); same-day codes do not remove it; age 18 or over | The register rule | The status engine's ending rules: a resolved code is a terminating event, downstaging a regression (status-endings.md). **The age condition has no home here** (OQ70) |
+| `calculate_ckd_register`: stage 3 to 5 code; not downstaged (a later stage 1 to 2 code); not resolved (a later resolved code); same-day codes do not remove it; age 18 or over | The register rule | The status engine's ending rules: a resolved code is a terminating event, downstaging a regression (status-endings.md). the age condition comes from an internal age phenotype (R73) |
 | `fct_person_ckd_register` (today), `_by_month`, `pit_ckd_register` (at each month end, as known then) | The register at one date, or at each month end | History: the register's periods, read on any date, and `dp_latest`. "As known then" is not built (OQ63) |
 | `earliest_diagnosis_date`, `latest_diagnosis_date`, `latest_resolved_date` | An evidence summary | Engine-made evidence summaries: not built (OQ60) |
 
@@ -66,7 +66,7 @@ shapes. Each maps to something the engine has, except age:
 | From a measurement | Obesity (latest valid BMI 30 or over, 27.5 for some ethnic groups), obesity 2 (BMI in 12 months) | Constellation over the BMI measurement and ethnicity |
 | Combined rules over dates | COPD (spirometry within -93 to +186 days of diagnosis after 2023-04-01), osteoporosis (fracture, DXA, by age band) | Constellation, or a hand-written status definition reading the sources |
 | Union of registers | CVD (CHD or stroke and TIA), NDH and GDM | Convergence (`any_of`) or constellation |
-| **Age at the reference date** | Asthma 5+, RA 16+, diabetes 17+, CKD, depression, epilepsy, obesity, NDH and AKI 18+, osteoporosis 50 to 74 and 75+; children's asthma under 18; learning disability under 14 | **Not built** (OQ70) |
+| **Age at the reference date** | Asthma 5+, RA 16+, diabetes 17+, CKD, depression, epilepsy, obesity, NDH and AKI 18+, osteoporosis 50 to 74 and 75+; children's asthma under 18; learning disability under 14 | Constellation over an internal age phenotype, never published (R73 to R75; not built yet) |
 
 ## 3. The catalogue, by family
 
@@ -79,7 +79,7 @@ domain names are a proposal for the owner. Every family below needs OLIDS source
 
 | WNL | Proposed id | Notes |
 | --- | --- | --- |
-| QOF: asthma, AF, cancer, CHD, CKD, COPD, CVD, dementia, depression, diabetes, epilepsy, heart failure, hypertension, learning disability, NDH and GDM, obesity, obesity 2, osteoporosis, PAD, palliative care, RA, SMI, stroke and TIA (23) | `qof.<condition>.register`, with a `_gp` component as now (`qof.diabetes.register`, `renal.ckd_register`) | Diabetes and CKD exist (section 6). The rest need age (OQ70); asthma and epilepsy a treatment status; obesity, COPD and osteoporosis a constellation |
+| QOF: asthma, AF, cancer, CHD, CKD, COPD, CVD, dementia, depression, diabetes, epilepsy, heart failure, hypertension, learning disability, NDH and GDM, obesity, obesity 2, osteoporosis, PAD, palliative care, RA, SMI, stroke and TIA (23) | `qof.<condition>.register`, with a `_gp` component as now (`qof.diabetes.register`, `renal.ckd_register`) | Diabetes and CKD exist (section 6). The rest need age (R73 to R75); asthma and epilepsy a treatment status; obesity, COPD and osteoporosis a constellation |
 | Others: ADHD, AKI, anxiety, autism, cerebral palsy, chronic liver disease, children's asthma, familial hypercholesterolaemia, frailty, gestational diabetes, hypothyroidism, learning disability under 14, MND, MS, NAFLD, NDH, osteoarthritis, Parkinson's, sickle cell, thalassaemia, and the NICE variants (26) | `<domain>.<condition>` (for example `neuro.parkinsons`, `mental_health.anxiety`) | Mostly terminal diagnoses: the simplest to build |
 | Diagnoses with no register: Down's syndrome, dyslipidaemia, haemorrhagic stroke, liver and pancreatitis, malabsorption, MI, obstructive sleep apnoea, subclinical hypothyroidism, VTE | As above | Inputs to indicators and risk scores |
 
@@ -97,7 +97,8 @@ scores; lithium level; time in therapeutic range.
 - WNL's categories (`hba1c_category`, `bmi_category`, `is_hypertensive_range`) are another phenotype
   in disguise ([phenotype views](phenotype-views.md)): a constellation, or a status threshold over a
   measurement ([future opportunity](../future-opportunities.md)).
-- Blood pressure is a pair (OQ73).
+- Blood pressure is one measurement written as a fraction, with the systolic and diastolic as
+  named PMI columns (R76).
 
 ### 3.3 Medications: "on treatment" status (35)
 
@@ -135,7 +136,7 @@ advice and interventions (smoking, alcohol, weight), "declined" and "unsuitable"
 | Registrations (`int_patient_registrations`) | Relational: `pds.registered_practice` exists; an OLIDS registration point from `episode_of_care` would be a second source |
 | Geography (LSOA, ward, borough) | Relational: patient to LSOA, `many_to_one` |
 | Deceased | Exists (`demographics.deceased`, a convergence of five sources) |
-| Age, date of birth (`dim_person_age`, `dim_person_birth_death`) | No date of birth (R63): age-band statuses built from the month and year of birth (OQ70) |
+| Age, date of birth (`dim_person_age`, `dim_person_birth_death`) | No date of birth (R63): an internal age phenotype (R73), whole-year age in the PMI (R69) |
 | Type 1 opt-out, national data opt-out, secondary use allowed | Opt-outs apply by purpose of use, at the subscription or after it (R66). The type 1 opt-out is built as a status phenotype; nothing applies it yet |
 
 ### 3.6 Indicators, programmes and segments: constellation (about 150 indicators)
@@ -165,11 +166,11 @@ quality reports are about services, not patients: not phenotypes.
 
 | Gap | WNL | Proposal | Decision |
 | --- | --- | --- | --- |
-| **Age conditions** | 13 registers set an age at the reference date (or at death): 5+, 16+, 17+, 18+, 50 to 74, 75+, under 18, under 14; WNL ages people from an approximate birth date (the middle of the birth month) | No date of birth is stored (R63). Flags and bands only (R67), from the GP date of birth, else PDS's taken as mid-month and flagged approximate (R68); age in whole years in the PMI (R69); a guard (R70). An internal age phenotype, never published, read by each register's constellation; an age takes effect from the 1st of the month after the birthday (R72; warning: users will want more exactness) | OQ70, R72 |
+| **Age conditions** | 13 registers set an age at the reference date (or at death): 5+, 16+, 17+, 18+, 50 to 74, 75+, under 18, under 14; WNL ages people from an approximate birth date (the middle of the birth month) | No date of birth is stored (R63). Flags and bands only (R67), from the GP date of birth, else PDS's taken as mid-month and flagged approximate (R68); age in whole years in the PMI (R69); a guard (R70). An internal age phenotype, never published, read by each register's constellation; an age takes effect from the 1st of the month after the birthday (R72; warning: users will want more exactness) | R72 to R75 |
 | **Date-quality rules** | A clinical date later than its recorded date becomes the recorded date; a missing clinical date becomes 1900-01-01; recorded dates before 1900 are migration placeholders (`observation_clinical_date`) | Decided (R64): the same rule, in the engine as `dp_clinical_date()` until a cleaning and modelling layer exists; the guard allows it | R64 |
 | **"Known by" history** | `pit_*` registers count a record at a date only once both its clinical date and its recorded date are on or before it | As-known reproducibility is open (known gaps, item 9; OQ63). WNL's rule is a worked answer to compare | OQ63 |
 | **Patient key** | WNL keys everything by OLIDS `person_id` (one person across practices), read through `patient_person` | Decided (R65): `sk_patient_id`, LDS's pseudonym of the NHS number, from the OLIDS person record (being added) | R65 |
-| **Paired measurements** | Blood pressure pairs systolic and diastolic within one reading by `parent_observation_id` (99.7%), falling back to the date; one reading per day, the lowest systolic | A systolic measurement with the diastolic as a declared attribute of the same reading, built today; or a paired measurement type ([future opportunity](../future-opportunities.md)) | OQ73 |
+| **Paired measurements** | Blood pressure pairs systolic and diastolic within one reading by `parent_observation_id` (99.7%), falling back to the date; one reading per day, the lowest systolic | Decided (R76): one measurement as a fraction, systolic over diastolic, every reading kept; named PMI columns | R76 |
 | **Evidence summaries** | Every register: first and last diagnosis dates, last resolved date, codes | Engine-made summaries (OQ60): WNL's models confirm the need | OQ60 |
 | **Population on a date** | `*_by_month` models apply registration and life status at each month end | The current patients exist only for `dp_as_of_date` (stage F5). History plus the entitlement timeline answers it, but no generated object does | [Future opportunity](../future-opportunities.md) |
 
@@ -211,12 +212,13 @@ figures.
 1. **G2, sources:** OLIDS tables under their real names, with synthetic data; `sk_patient_id` as the
    patient key (R65); `dp_clinical_date()` (R64). Commissioning sources under
    the names LDS emits (R71).
-2. **G3, foundations:** age flags and bands and the PMI age (R67 to R70, OQ70), with the guard; ethnicity; the type 1 opt-out
+2. **G3, foundations:** age flags and bands and the PMI age (R67 to R75): the internal age phenotype in a
+   transient table, the age bands, the PMI age and the guard; ethnicity; the type 1 opt-out
    status (R66); the medication groups the QOF registers need (asthma, epilepsy).
 3. **G4, QOF registers:** the 21 not built, each with a worked example, checked against WNL's rules
    above. WNL compares its registers with published QOF figures: that comparison is the acceptance
    test (OLAF assurance).
-4. **G5, measurements** (HbA1c, blood pressure after OQ73, BMI, cholesterol, eGFR, ACR) and the
+4. **G5, measurements** (HbA1c, blood pressure (R76, with named PMI columns), BMI, cholesterol, eGFR, ACR) and the
    recorded events the first indicators need.
 5. **G6, a first set of NICE indicators** as constellations, to prove the pattern.
 
