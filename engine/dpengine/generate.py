@@ -342,6 +342,72 @@ def render_assertion_tests(defs: list[Definition]) -> dict[str, str]:
     return out
 
 
+def render_cardinality_tests(defs: list[Definition]) -> dict[str, str]:
+    """tests/generated/test_<model>__cardinality.sql for each relational phenotype version with a side
+    of one (R59): rows of one relationship type that overlap on any date (end dates included, an open
+    end is open) may not give a source two targets, or a target two sources."""
+    out: dict[str, str] = {}
+    for d in sorted(defs, key=lambda d: (d.id, d.version)):
+        if d.output_type != "relational" or not (d.has_one_target or d.has_one_source):
+            continue
+        checks = []
+        for one, side, other, problem in (
+            (d.has_one_target, "entity", "target", "a source with two targets at once"),
+            (d.has_one_source, "target", "entity", "a target with two sources at once"),
+        ):
+            if not one:
+                continue
+            same = (
+                "a.entity_type = b.entity_type and a.entity_key = b.entity_key"
+                if side == "entity"
+                else "a.target_entity_type is not distinct from b.target_entity_type"
+                " and a.target_entity_key is not distinct from b.target_entity_key"
+            )
+            differ = (
+                "(a.target_entity_key is distinct from b.target_entity_key"
+                " or a.target_entity_type is distinct from b.target_entity_type)"
+                if other == "target"
+                else "(a.entity_key is distinct from b.entity_key or a.entity_type is distinct from b.entity_type)"
+            )
+            checks.append(
+                f"select {_q(problem)} as problem, a.relationship_type, a.data_point_key, "
+                "b.data_point_key as other_key\n"
+                f"from r as a\njoin r as b\n  on {same}\n"
+                "  and a.relationship_type is not distinct from b.relationship_type\n"
+                "  and a.data_point_key < b.data_point_key\n"
+                f"  and {differ}\n"
+                "  and a.start_date <= b.end_date and b.start_date <= a.end_date\n"
+            )
+        if d.pmi_promote:  # the PMI gives a phenotype one column set: one relationship type
+            checks.append(
+                "select 'more than one relationship_type, but promoted to the PMI' as problem,\n"
+                "  min(relationship_type), min(data_point_key), max(data_point_key)\n"
+                "from r\nhaving count(distinct relationship_type) > 1\n"
+            )
+        if not checks:
+            continue
+        problems = " or ".join(
+            p
+            for one, p in (
+                (d.has_one_target, "two targets at once"),
+                (d.has_one_source, "two sources at once"),
+            )
+            if one
+        )
+        out[f"test_{d.name}__cardinality.sql"] = (
+            HEADER_SQL
+            + f"-- {d.id} v{d.version} is {d.cardinality} (relationship.cardinality, R59): no {problems},\n"
+            + "-- in rows of one relationship type that overlap on any date.\n"
+            + "-- An undated start or end is open, so an undated row overlaps every row.\n"
+            + "with r as (\n  select data_point_key, entity_type, entity_key, target_entity_type, target_entity_key,\n"
+            + "    relationship_type, coalesce(start_date, {{ dp_near() }}) as start_date,\n"
+            + "    coalesce(end_date, {{ dp_far() }}) as end_date\n"
+            + f"  from {{{{ ref({_q(d.name)}) }}}}\n)\n"
+            + "union all\n".join(checks)
+        )
+    return out
+
+
 def render_attribute_tests(defs: list[Definition]) -> dict[str, str]:
     """tests/generated/test_<model>__attribute_values.sql for each phenotype version with an attribute
     that lists its permitted `values`: rows holding any other value fail."""
@@ -709,33 +775,226 @@ def render_status_steps_union(defs: list[Definition]) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# PMI (current-only wide table, status definitions only in v0)
+# Latest data points and the PMI (stage F5, R49 to R51)
 # --------------------------------------------------------------------------- #
-def render_pmi(defs: list[Definition]) -> str:
-    promoted = [
-        d
-        for d in sorted(defs, key=lambda d: d.id)
-        if d.is_released and d.output_type == "status" and d.dp.get("pmi", {}).get("promote")
-    ]
-    head = HEADER_SQL + "{{ config(schema='dp_canonical') }}\n\n"
+# What each type gives the summary columns of the latest shape (contracts.yml `latest`); a column
+# not listed is a typed null. valid_from and valid_to are timestamps for every type.
+LATEST_VALUES: dict[str, dict[str, str]] = {
+    "status": {
+        "value_kind": "status_group",
+        "value": "status_value",
+        "valid_from": "cast(presumed_start as timestamp)",
+        "valid_to": "cast(presumed_end as timestamp)",
+    },
+    "measurement": {
+        "value_kind": "measurement_type",
+        "value": "{{ dp_ratio_text('numerator', 'denominator') }}",  # as recorded: 6/9, 1/64 (R60)
+        "value_number": "std_value",
+        "value_unit": "std_unit",
+        "valid_from": "measured_at",
+    },
+    "relational": {
+        "value_kind": "relationship_type",
+        "value": "target_entity_key",
+        "value_unit": "target_entity_type",
+        "valid_from": "cast(start_date as timestamp)",
+        "valid_to": "cast(end_date as timestamp)",
+    },
+    "accounting": {
+        "value_kind": "measure",
+        "value_number": "tally_value",
+        "value_unit": "tally_unit",
+        "valid_from": "valid_from",
+        "valid_to": "valid_to",
+    },
+    "constellation": {
+        "value_kind": "result_kind",
+        "value": "result_value",
+        "value_number": "result_score",
+        "valid_from": "cast(valid_from as timestamp)",
+        "valid_to": "cast(valid_to as timestamp)",
+    },
+}
+# Latest, by type (R50): the order that puts the latest row first, within each partition; and the
+# rows that may be latest at all. Explicit `nulls last`: Snowflake puts nulls first in a descending
+# order, DuckDB last.
+LATEST_ORDER = {
+    "status": "presumed_start desc nulls last, data_point_key desc",
+    "measurement": "measured_at desc nulls last, recorded_at desc nulls last, data_point_key desc",
+    # the relationship holding on the as-of date first: a later row that has ended must not hide it
+    "relational": "case when end_date is null or end_date >= cast('{{ var('dp_as_of_date') }}' as date) "
+    "then 0 else 1 end, start_date desc nulls last, data_point_key desc",
+    "accounting": "valid_from desc nulls last, data_point_key desc",
+    "constellation": "valid_from desc nulls last, data_point_key desc",
+}
+LATEST_PARTITION_EXTRA = {"relational": ", relationship_type"}  # the latest of each relationship type
+_AS_OF = "cast('{{ var('dp_as_of_date') }}' as date)"
+LATEST_WHERE = {
+    "accounting": "where valid_to is null",  # the period holding at the as-of date, or none
+    # a relationship not yet started is not the latest; an undated start is open
+    "relational": f"where (start_date is null or start_date <= {_AS_OF})",
+}
+# The PMI's columns (pmi.columns) are these, or the phenotype's declared attributes.
+PMI_COLUMNS = ("value_kind", "value", "value_number", "value_unit", "valid_from", "valid_to")
+CANONICAL_TYPES = ("status", "measurement", "relational", "accounting", "constellation")
+
+
+# A relationship or a constellation result holding on the as-of date: started (or undated) and not
+# ended before it (an end date is the last day it holds).
+_HOLDS_ON_AS_OF = (
+    f"\n    and (valid_from is null or cast(valid_from as date) <= {_AS_OF})"
+    f"\n    and (valid_to is null or cast(valid_to as date) >= {_AS_OF})"
+)
+
+
+def pmi_filled_columns(type_: str) -> list[str]:
+    """The latest-shape columns a PMI column of a type can show: those the type gives, less a status
+    end (a status column shows only an open period)."""
+    values = LATEST_VALUES.get(type_, {})
+    return [c for c in PMI_COLUMNS if c in values and not (type_ == "status" and c == "valid_to")]
+
+
+def _suffix(stream: str) -> str:
+    return "" if stream == "prod" else "_uat"
+
+
+def _canonical_schema(stream: str) -> str:
+    return "dp_canonical" if stream == "prod" else "dp_canonical_uat"
+
+
+def render_canonical_latest(stream: str) -> str:
+    """dp_canonical_latest[_uat]: each entity's latest data point per phenotype version (R50), in the
+    one shape of contracts.yml `latest`, from the canonical tables of the stream. Rebuilt each run."""
+    s = _suffix(stream)
+    shape = [c for c in contracts.latest_columns() if c["name"] != "attributes"]
+    meta = [m["name"] for m in contracts.canonical_metadata()]
+    parts = []
+    for t in CANONICAL_TYPES:
+        values = LATEST_VALUES[t]
+        cols = []
+        for c in shape:
+            n = c["name"]
+            if n == "data_point_type":
+                cols.append(f"{_q(t)} as data_point_type")
+            elif n in values:
+                expr = values[n]
+                cols.append(expr if expr == n else f"{expr} as {n}")
+            elif n in PMI_COLUMNS:
+                cols.append(f"cast(null as {c['data_type']}) as {n}")
+            else:
+                cols.append(n)
+        cols += ["attributes", *meta]
+        partition = "data_point_id, definition_version, entity_type, entity_key" + LATEST_PARTITION_EXTRA.get(
+            t, ""
+        )
+        where = f"\n  {LATEST_WHERE[t]}" if t in LATEST_WHERE else ""
+        parts.append(
+            "  select\n    "
+            + ",\n    ".join(cols)
+            + f",\n    row_number() over (partition by {partition} order by {LATEST_ORDER[t]}) as rn_latest"
+            + f"\n  from {{{{ ref('dp_canonical_{t}{s}') }}}}{where}"
+        )
+    names = ",\n  ".join([c["name"] for c in shape] + ["attributes", *meta])
+    return (
+        HEADER_SQL
+        + f"{{{{ config(schema='{_canonical_schema(stream)}') }}}}\n"
+        + "-- Each entity's latest data point per phenotype version (stage F5, R50). dp_latest presents it.\n\n"
+        + "with rows_ as (\n"
+        + "\n\n  union all\n\n".join(parts)
+        + f"\n)\n\nselect\n  {names}\nfrom rows_\nwhere rn_latest = 1\norder by data_point_id, entity_key\n"
+    )
+
+
+def render_current_patients(defs: list[Definition], platform: dict, stream: str = "prod") -> str:
+    """dp_canonical_current_patients[_uat]: who is in each commissioner's sphere at the as-of date and
+    not dead by then (R49), from the entitlement timeline and the death point's version built in the
+    stream (production: released; UAT: the latest UAT or released). An undated death is a death."""
+    death_id = platform.get("death_point")
+    built = [d for d in _stream_defs(defs, stream) if d.id == death_id]
+    death = built[-1] if built else None  # sorted by version: the latest built in the stream
+    s = _suffix(stream)
+    dead = (
+        "\n  and not exists (\n"
+        f"    select 1 from {{{{ ref('dp_canonical_status{s}') }}}} d\n"
+        f"    where d.data_point_id = {_q(death.id)}\n"
+        f"      and d.definition_version = {death.version}\n"
+        "      and d.entity_type = 'patient' and d.entity_key = t.entity_key\n"
+        f"      and (d.presumed_start is null or d.presumed_start <= {_AS_OF})\n  )"
+        if death
+        else ""
+    )
+    who = (
+        f"the death point {death.id} v{death.version}"
+        if death
+        else "no death point (governance/platform.yml)"
+    )
+    return (
+        HEADER_SQL
+        + f"{{{{ config(schema='{_canonical_schema(stream)}') }}}}\n"
+        + f"-- Current patients (stage F5, R49): in the commissioner's sphere at the as-of date, alive by\n-- {who}.\n"
+        + "select distinct\n  t.entity_key,\n  t.commissioner_id\n"
+        + "from {{ ref('dp_entitlement_timeline') }} t\n"
+        + f"where t.start_date <= {_AS_OF}\n"
+        + f"  and (t.end_date is null or t.end_date >= {_AS_OF})"
+        + dead
+        + "\n"
+    )
+
+
+def pmi_promoted(defs: list[Definition], stream: str) -> list[tuple[Definition, list[tuple[str, str]]]]:
+    """Each phenotype the stream promotes, at the version it builds (the latest there), with its PMI
+    columns as (output name, expression over dp_canonical_latest)."""
+    latest: dict[str, Definition] = {}
+    for d in _stream_defs(defs, stream):  # sorted by id, then version: the last one wins
+        latest[d.id] = d
+    out = []
+    for d in latest.values():
+        if not d.pmi_promote:
+            continue
+        types = {a["name"]: a["data_type"] for a in d.attributes}
+        alias = d.id.replace(".", "_")
+        cols = []
+        for c in d.pmi_columns:
+            expr = (
+                c
+                if c in PMI_COLUMNS
+                else f"{{{{ dp_attr('attributes', {_q(c)}, {_q(types.get(c, 'varchar'))}) }}}}"
+            )
+            cols.append((f"{alias}__{c}", expr))
+        out.append((d, cols))
+    return out
+
+
+def render_pmi(defs: list[Definition], stream: str) -> str:
+    """dp_canonical_pmi_current[_uat]: one row per entity with a promoted value, a column per promoted
+    phenotype's `pmi.columns`, built only from dp_canonical_latest (R51). A status column shows the
+    latest period only while it is open. dp_pmi presents it to the subscriber's current patients."""
+    s = _suffix(stream)
+    promoted = pmi_promoted(defs, stream)
+    head = HEADER_SQL + f"{{{{ config(schema='{_canonical_schema(stream)}') }}}}\n"
+    head += "-- The PMI (stage F5, R51): built only from the latest data points.\n\n"
     if not promoted:
         return head + "select\n  cast(null as varchar) as entity_key\nwhere 1 = 0\n"
-
-    ctes, joins, selects, entity_unions = [], [], [], []
-    for i, d in enumerate(promoted):
-        alias = d.id.replace(".", "_")
-        cols = d.dp["pmi"].get("columns") or ["status_value", "presumed_start"]
-        inner = ",\n    ".join(f"{c} as {alias}__{c}" for c in cols)
+    ctes, joins, selects, entities = [], [], [], []
+    for i, (d, cols) in enumerate(promoted):
+        inner = ",\n    ".join(f"{expr} as {name}" for name, expr in cols)
+        # current state only: a status period while open; a relationship while it holds on the as-of
+        # date (its end date is included)
+        open_only = {
+            "status": "\n    and valid_to is null",
+            "relational": _HOLDS_ON_AS_OF,
+            "constellation": _HOLDS_ON_AS_OF,
+        }.get(d.output_type, "")
         ctes.append(
-            f"p{i} as (\n  select entity_key,\n    {inner}\n  from (\n"
-            f"    select *, row_number() over (partition by entity_key order by presumed_start desc) as rn\n"
-            f"    from {{{{ ref('dp_canonical_status') }}}}\n"
-            f"    where data_point_id = {_q(d.id)} and presumed_end is null\n  ) x\n  where rn = 1\n)"
+            f"p{i} as (\n  select\n    entity_key,\n    {inner}\n"
+            f"  from {{{{ ref('dp_canonical_latest{s}') }}}}\n"
+            f"  where data_point_id = {_q(d.id)}\n    and definition_version = {d.version}\n"
+            f"    and entity_type = 'patient'{open_only}\n)"
         )
-        entity_unions.append(f"select entity_key from p{i}")
+        entities.append(f"select entity_key from p{i}")
         joins.append(f"left join p{i} on p{i}.entity_key = e.entity_key")
-        selects += [f"p{i}.{alias}__{c}" for c in cols]
-    ctes.append("entities as (\n  " + "\n  union\n  ".join(entity_unions) + "\n)")
+        selects += [f"p{i}.{name}" for name, _ in cols]
+    ctes.append("entities as (\n  " + "\n  union\n  ".join(entities) + "\n)")
     return (
         head
         + "with\n"
@@ -744,7 +1003,42 @@ def render_pmi(defs: list[Definition]) -> str:
         + ",\n  ".join(selects)
         + "\nfrom entities e\n"
         + "\n".join(joins)
-        + "\n"
+        + "\norder by e.entity_key\n"
+    )
+
+
+def _pmi_fill(d: Definition, cols: list[tuple[str, str]]) -> dict[str, str]:
+    """What a current patient with no row shows, as SQL: for accounting, no period is a count of zero
+    (contracts.yml), so value_number is 0, with the measure and its unit. Null for every other type."""
+    if d.output_type != "accounting":
+        return {}
+    acc = d.accounting
+    known = {
+        "value_number": "0",
+        "value_unit": _q(acc.get("tally_unit")),
+        "value_kind": _q(acc.get("measure")),
+    }
+    alias = d.id.replace(".", "_") + "__"
+    return {n: known[n[len(alias) :]] for n, _ in cols if n[len(alias) :] in known}
+
+
+def render_pmi_columns(defs: list[Definition]) -> str:
+    """macros/generated/dp_pmi_columns.sql: per stream, each promoted phenotype version and its PMI
+    columns, so dp_present_pmi can blank a phenotype a subscriber may not see (opt-out, use filter), and
+    what each column shows for a current patient with no row (`fill`: an accounting count of zero)."""
+    rules = {
+        stream: [
+            {"id": d.id, "version": d.version, "columns": [n for n, _ in cols], "fill": _pmi_fill(d, cols)}
+            for d, cols in pmi_promoted(defs, stream)
+        ]
+        for stream in ("prod", "uat")
+    }
+    return (
+        HEADER_JINJA
+        + "{# The PMI's columns by promoted phenotype version, per stream (stage F5, R51). #}\n"
+        + "{% macro dp_pmi_columns() %}\n"
+        + f"  {{{{ return({rules!r}) }}}}\n"
+        + "{% endmacro %}\n"
     )
 
 
@@ -923,7 +1217,15 @@ def render_all(root: Path) -> dict[Path, str]:
     for t in BASE_TYPES:
         out[root / f"models/canonical/prod/dp_canonical_{t}.sql"] = render_canonical(defs, t, "prod")
         out[root / f"models/canonical/uat/dp_canonical_{t}_uat.sql"] = render_canonical(defs, t, "uat")
-    out[root / "models/canonical/prod/dp_canonical_pmi_current.sql"] = render_pmi(defs)
+    out[root / "macros/generated/dp_pmi_columns.sql"] = render_pmi_columns(defs)
+    for stream in ("prod", "uat"):
+        out[root / f"models/canonical/{stream}/dp_canonical_current_patients{_suffix(stream)}.sql"] = (
+            render_current_patients(defs, load_platform(root), stream)
+        )
+    for stream, folder in (("prod", "prod"), ("uat", "uat")):
+        s = _suffix(stream)
+        out[root / f"models/canonical/{folder}/dp_canonical_latest{s}.sql"] = render_canonical_latest(stream)
+        out[root / f"models/canonical/{folder}/dp_canonical_pmi_current{s}.sql"] = render_pmi(defs, stream)
     groups, group_errors = load_status_groups(root)
     if group_errors:
         raise ValueError("Cannot generate: " + "; ".join(group_errors))
@@ -953,6 +1255,7 @@ def render_all(root: Path) -> dict[Path, str]:
         **render_key_tests(),
         **render_attribute_tests(defs),
         **render_assertion_tests(defs),
+        **render_cardinality_tests(defs),
     }.items():
         out[root / TESTS_GENERATED_DIR / name] = text
     out[root / "models/generated/dp_status_steps.sql"] = render_status_steps_union(defs)
@@ -979,6 +1282,7 @@ def _stale_pages(root: Path, out: dict[Path, str]) -> list[Path]:
         (root / record.PAGES_DIR, "*.md"),
         (root / TESTS_GENERATED_DIR, "*__attribute_values.sql"),
         (root / TESTS_GENERATED_DIR, "*__one_assertion_per_record.sql"),
+        (root / TESTS_GENERATED_DIR, "*__cardinality.sql"),
     ):
         if base.exists():
             stale += [p for p in base.glob(pattern) if p not in out]

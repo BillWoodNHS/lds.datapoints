@@ -172,6 +172,40 @@ class Definition:
         return well_formed_attributes(self.dp.get("attributes"))
 
     @property
+    def cardinality(self) -> str | None:
+        """`relationship.cardinality` of a relational phenotype: one_to_one, many_to_one, one_to_many
+        or many_to_many (sources to targets, on any one date)."""
+        rel = self.dp.get("relationship")
+        return rel.get("cardinality") if isinstance(rel, dict) else None
+
+    @property
+    def has_one_target(self) -> bool:
+        """At most one target per source entity on any date: one_to_one or many_to_one."""
+        return self.cardinality in ("one_to_one", "many_to_one")
+
+    @property
+    def has_one_source(self) -> bool:
+        """At most one source entity per target on any date: one_to_one or one_to_many."""
+        return self.cardinality in ("one_to_one", "one_to_many")
+
+    @property
+    def pmi_promote(self) -> bool:
+        """`pmi.promote`: a column (or several) in the PMI (stage F5, R51)."""
+        pmi = self.dp.get("pmi")
+        return isinstance(pmi, dict) and pmi.get("promote") is True
+
+    @property
+    def pmi_columns(self) -> list[str]:
+        """`pmi.columns`, by default the value the type gives (a number for measurement and accounting,
+        text for the rest) and when it started to hold."""
+        pmi = self.dp.get("pmi") if isinstance(self.dp.get("pmi"), dict) else {}
+        cols = pmi.get("columns")
+        if isinstance(cols, list) and cols:
+            return [c for c in cols if isinstance(c, str)]
+        number = self.output_type in ("measurement", "accounting")
+        return ["value_number" if number else "value", "valid_from"]
+
+    @property
     def compute(self) -> str | None:
         """The warehouse size class it runs on (xs to 2xl), or None for the platform's default."""
         return self.dp.get("compute")

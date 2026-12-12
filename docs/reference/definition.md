@@ -197,18 +197,41 @@ approval hash.
 
 ### `pmi`
 
-Promote a status phenotype into the PMI, the one-row-per-patient summary table (`dp_canonical_pmi_current`). Optional.
-Only released status phenotypes are promoted.
+Promote a phenotype into the PMI, one row per current patient (stage F5, R51). Optional. Each stream
+promotes the version it builds: production the released version, UAT the latest UAT or released
+version, and only if that version sets `pmi`. The PMI is built only from the patient's latest data
+point ([`dp_latest`](../concepts/presentation.md#-latest-data-points-and-the-pmi)); a status column
+shows the latest period only while it is open, and is null once it has ended. An accounting column
+shows 0 when no period holds at the as-of date (no period means a count of zero), with its measure and
+unit in `value_kind` and `value_unit`; its `valid_from` is then null. A subscriber that opted out of the
+phenotype, or may not see it under the use filter, sees its columns null.
 
 - `promote` (required in the block): `true` to add it.
-- `columns`: which columns of the patient's latest open period to add, each as
-  `<id_underscored>__<column>`. Default `[status_value, presumed_start]`.
+- `columns`: which columns to add, each named `<id_underscored>__<column>`. Default
+  `[value_number, valid_from]` for measurement and accounting, `[value, valid_from]` for the rest.
+  Each is one of the latest shape's columns below that the type fills, or the name of one of the
+  phenotype's declared [attributes](#attributes). A column the type never fills (`value` on
+  accounting, `value_number` on status, `valid_to` on status) is refused.
 
 | `columns` value | Meaning |
 | --- | --- |
-| `status_value` | The value of the patient's latest open period. |
-| `presumed_start` | When that period started. |
-| `clinically_first_dated` | The earliest clinical date of the evidence behind it. |
+| `value` | The value as text: `status_value` (status), the ratio as recorded such as `6/9` (measurement, R60), `target_entity_key` (relational), `result_value` (constellation). |
+| `value_number` | The value as a number: `std_value` (measurement), `tally_value` (accounting), `result_score` (constellation). |
+| `value_unit` | Its unit: `std_unit`, `tally_unit`. |
+| `value_kind` | What the value is: the status group, `measurement_type`, `measure` or `result_kind`. |
+| `valid_from` | When the value started to hold: `presumed_start`, `measured_at`, `valid_from`. |
+| `valid_to` | When it stops holding; null while it holds (always null for a status column). |
+| an attribute name | The attribute's value on the latest row. |
+
+A relational phenotype is promoted only if its [`relationship.cardinality`](#relationship) gives
+a source one target on any date (`one_to_one` or `many_to_one`, R59) and it emits one
+`relationship_type` (the generated cardinality test fails otherwise); its column shows the target
+(`value`, such as the practice code) while the relationship holds on the as-of date (started on or
+before it, or undated; ended on or after it), and null otherwise. A constellation column likewise
+shows a result only while it holds. Not on a hidden phenotype (it is not presented). `dpengine validate` refuses either, an
+unknown column and a repeated one.
+Changed in stage F5: the status-only values `status_value`, `presumed_start` and
+`clinically_first_dated` became `value`, `valid_from` and no equivalent.
 
 ## 📥 What it reads
 
@@ -334,6 +357,33 @@ resolution (`recursive`); from the last evidence it can often run in one pass
   Otherwise not used by the build.
 - `expiry_days`: a number of days, or null. Checked for shape only; it does **not** expire anything.
 - `direction`: free text describing which way the status moves. Checked for shape only.
+
+## 🔗 Relational settings (`type: relational`)
+
+### `relationship`
+
+Required on a relational phenotype; refused on any other. Outside the approval hash: it changes no
+row, and a generated test checks it.
+
+- `cardinality` (required): how many targets a source entity (the patient, `entity_key`) may have,
+  and how many sources a target may have, **on any one date**, within one `relationship_type` (R59).
+
+| `cardinality` | A source has | A target has | Example | Checked by `tests/generated/test_<model>__cardinality.sql` | In the PMI |
+| --- | --- | --- | --- | --- | --- |
+| `many_to_one` | one target | many sources | patient registered with a practice; patient resident in an LSOA | no source with two targets on one date | yes |
+| `one_to_one` | one target | one source | (a spouse) | both | yes |
+| `one_to_many` | many targets | one source | (a mother and her babies) | no target with two sources on one date | no |
+| `many_to_many` | many targets | many sources | patient on several caseloads | nothing | no |
+
+Two rows overlap when one starts on or before the other's `end_date` (included; a null start or end
+is open) and the other starts on or before its. Rows with the same target do not break a side of one.
+
+```yaml
+relationship: {cardinality: many_to_one}   # one practice per patient on any date
+```
+
+A target that is a patient (`target_entity_type: patient`) is refused by
+`tests/test_no_patient_targets.sql` until presentation remaps it ([known gaps](../known-gaps.md), 25).
 
 ## 🧮 Accounting settings (`type: accounting`)
 

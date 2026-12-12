@@ -12,8 +12,10 @@ from jsonschema import Draft202012Validator
 from . import assurance, contracts, guards, record
 from .generate import (
     PHENOTYPES_DIR,
+    PMI_COLUMNS,
     hand_written_view_files,
     planned_views,
+    pmi_filled_columns,
     removed_production_views,
 )
 from .organisations import check_subscribers, load_organisations
@@ -62,6 +64,35 @@ def _sql_code(d: Definition) -> str:
         out.append(text[last : m.start()] + (m.group(0) if inside_jinja else "''"))
         last = m.end()
     return "".join(out) + text[last:]
+
+
+def _check_pmi(d: Definition, where: str) -> list[str]:
+    """`pmi` (stage F5, R51): columns of the latest shape or declared attributes, each once; a
+    relational phenotype only with one target per source on any date (R59); not a hidden one (it is
+    not presented)."""
+    if not d.pmi_promote:
+        return []
+    errs = []
+    if d.output_type == "relational" and not d.has_one_target:
+        errs.append(
+            f"{where}: pmi: a relational phenotype is promoted only with one target per source on any "
+            f"date (relationship.cardinality one_to_one or many_to_one), not {d.cardinality} (R59)"
+        )
+    if d.visibility == "hidden":
+        errs.append(f"{where}: pmi: a hidden phenotype is not presented, so it is not promoted")
+    filled = pmi_filled_columns(d.output_type)
+    allowed = filled + [a["name"] for a in d.attributes]
+    for c in d.pmi_columns:
+        if c in PMI_COLUMNS and c not in filled:
+            errs.append(
+                f"{where}: pmi.columns '{c}': a {d.output_type} PMI column never fills it (use {filled})"
+            )
+        elif c not in allowed:
+            errs.append(f"{where}: pmi.columns '{c}' is not one of {allowed}")
+    dupes = sorted({c for c in d.pmi_columns if d.pmi_columns.count(c) > 1})
+    if dupes:
+        errs.append(f"{where}: pmi.columns lists {dupes} more than once")
+    return errs
 
 
 def _check_incremental(d: Definition, where: str) -> list[str]:
@@ -250,6 +281,14 @@ def _check_definition(root: Path, d: Definition) -> list[str]:
     if d.type != "accounting" and "accounting" in d.dp:
         errs.append(f"{where}: meta.dp.accounting is only for accounting phenotypes")
     errs += _check_incremental(d, where)
+    errs += _check_pmi(d, where)
+    if d.output_type == "relational" and d.type != "convergence" and not d.cardinality:
+        errs.append(
+            f"{where}: a relational phenotype declares meta.dp.relationship.cardinality "
+            "(one_to_one, many_to_one, one_to_many or many_to_many)"
+        )
+    if d.output_type != "relational" and "relationship" in d.dp:
+        errs.append(f"{where}: meta.dp.relationship is only for relational phenotypes")
     if d.own_view and d.visibility != "visible":
         errs.append(
             f"{where}: present.own_view has no effect on a hidden phenotype, which is never presented"

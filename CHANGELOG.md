@@ -1,6 +1,49 @@
 # Changelog
 
 ## Unreleased
+- Stage F5: latest data points and the PMI built from them (R49 to R51). New generated models
+  `dp_canonical_current_patients` (in the commissioner's sphere at the as-of date, and alive),
+  `dp_canonical_latest` and `_uat` (each patient's latest data point per phenotype version, by type, in
+  one shape: `contracts.yml` `latest`), and `dp_canonical_pmi_current` and `_uat`, now built only from
+  the latest rows (a status column only while open); new secure views `dp_latest`, `dp_pmi` and their
+  `_uat` (`macros/dp_latest.sql`), current patients only, with opt-outs, the use filter and the key
+  remap. **Breaking for `pmi`:** any type but relational may be promoted, and `pmi.columns` takes
+  `value`, `value_number`, `value_unit`, `value_kind`, `valid_from`, `valid_to` or a declared attribute,
+  default `[value, valid_from]`; the status-only `status_value`, `presumed_start` and
+  `clinically_first_dated` are gone (no definition used them). Promoted in the worked example:
+  `qof.diabetes.register`, `qof.diabetes.gp`, `renal.ckd_register`, `clinical.body_weight` (v1 and the
+  v2 attribute) and `urgent_care.ae_attendances_12m` v1 (`pmi` is outside the approval hash). Synthetic
+  p26 is registered with a NEL practice, so death removes a current patient. New expected seeds
+  `expected_current_patients`, `expected_latest_presented`, `expected_pmi_presented` and their tests;
+  the opt-out test covers `dp_latest` and `dp_pmi`. Closes known gap 6. OQ68 (relational in the PMI),
+  OQ69 (the latest shape's choices). In `dp_pmi` an accounting count is 0 (with its measure and unit)
+  for a current patient with no period holding, as no period means zero; null only where the
+  subscriber may not see the phenotype (owner's decision).
+- Relationship cardinality (R59 to R62, the owner's decisions on OQ68 and OQ69). **Breaking:** a
+  relational phenotype declares `meta.dp.relationship.cardinality` (`one_to_one`, `many_to_one`,
+  `one_to_many`, `many_to_many`: sources to targets on any one date, per relationship type), outside
+  the approval hash; `pds.registered_practice` is `many_to_one`. `generate` writes
+  `tests/generated/test_<model>__cardinality.sql` for each side of one. A relational phenotype with
+  one target per patient may be promoted to the PMI, showing the target while the relationship holds
+  on the as-of date (the worked example promotes the registered practice). A measurement's latest
+  `value` is its ratio as recorded, `numerator/denominator` (`dp_ratio_text`,
+  `tests/test_ratio_text.sql`). `tests/test_no_patient_targets.sql` refuses patient targets until
+  `target_entity_key` is remapped (known gap 25). OQ68 resolved; OQ69 keeps two choices.
+- Stage F5, review fixes. Every latest order puts null dates last (Snowflake puts them first by
+  default). A relationship starting after the as-of date is not the latest, and the PMI shows one only
+  while it holds (started and not ended). A promoted relational phenotype must emit one relationship
+  type (checked in its generated cardinality test), and that test treats an undated start as open
+  (`dp_near()`). The default `pmi.columns` is `[value_number, valid_from]` for measurement and
+  accounting; validate refuses a PMI column the type never fills. `dp_ratio_text` rounds fractions
+  to six places and never casts a value beyond 1e15 to bigint.
+- Stage F5, second review pass. `dp_pmi` works out which promoted phenotypes a subscriber may see in a
+  CTE (Snowflake allows IN and EXISTS subqueries only in WHERE); the opt-out test likewise. A
+  relationship with no start date is open (it may be the latest, and holds in the PMI), and one
+  holding on the as-of date comes before a later one that has ended. A promoted constellation shows
+  a result only while it holds. An undated death counts. The cardinality test compares null keys and
+  relationship types null-safely. New `dp_canonical_current_patients_uat` (the death point's UAT
+  stream version), read by `dp_latest_uat` and `dp_pmi_uat`. The contract describes the measurement
+  `value`.
 - Accounting at scale, second review pass. Patients with periods but no events left in the store
   (rows deleted from the source, the definition and store refreshed in full) are rebuilt and lose
   their periods; the store rule is inclusive, like the hook. Validation: the hook must be

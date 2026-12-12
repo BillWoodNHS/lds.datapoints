@@ -19,6 +19,7 @@ models:
           lifecycle: released
           role: standalone
           visibility: visible   # visible | hidden (hidden: building block only)
+          pmi: {promote: true, columns: [value_number, valid_from]}   # the count holding at the as-of date
           sources: [ecds.attendances]
           compute: s            # warehouse size class (xs to 2xl): how it is run, not what it computes
           accounting:

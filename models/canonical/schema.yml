@@ -51,3 +51,25 @@ models:
     columns: *keys
   - name: dp_canonical_constellation_uat
     columns: *keys
+  # Stage F5: one latest row per phenotype version and entity (the key alone in production: one
+  # version per id), and one PMI row per entity.
+  - name: dp_canonical_latest
+    columns:
+      - name: data_point_key
+        data_tests: [not_null, unique]
+      - name: entity_key
+        data_tests: [not_null]
+  - name: dp_canonical_latest_uat
+    columns:
+      - name: data_point_key
+        data_tests: [not_null]
+      - name: entity_key
+        data_tests: [not_null]
+  - name: dp_canonical_pmi_current
+    columns:
+      - name: entity_key
+        data_tests: [not_null, unique]
+  - name: dp_canonical_pmi_current_uat
+    columns:
+      - name: entity_key
+        data_tests: [not_null, unique]

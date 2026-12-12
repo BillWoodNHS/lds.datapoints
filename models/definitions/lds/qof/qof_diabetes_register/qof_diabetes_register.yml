@@ -28,6 +28,7 @@ models:
           lifecycle: released
           role: standalone
           visibility: visible   # visible | hidden (hidden: building block only)
+          pmi: {promote: true}   # value and valid_from: the open register period, and since when
           converges: status
           converge:
             components:

@@ -31,6 +31,11 @@ def definition_columns(type_: str) -> list[dict]:
     return contract_columns(type_)
 
 
+def latest_columns() -> list[dict]:
+    """dp_canonical_latest and dp_latest (stage F5): one shape for every type, then `attributes`."""
+    return list(_DOC["latest"]) + [{"name": "attributes", "data_type": "variant"}]
+
+
 def canonical_metadata() -> list[dict]:
     return list(_DOC["canonical_metadata"])
 

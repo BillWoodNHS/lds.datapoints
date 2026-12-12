@@ -46,7 +46,12 @@ tables test that lineage is not null, and that `end_reason` never holds `departu
   `lds_first_seen`, and an incremental definition does not roll up (`group by`, `select distinct`,
   `qualify`, `having`, a window, `dp_lineage_json()`; comments and strings ignored)
   ([accounting at scale](design/accounting-at-scale.md)). No definition may `ref()` the engine's own
-  models (`__steps`, `__events`, `__periods_build`).
+  models (`__steps`, `__events`, `__periods_build`). `pmi.columns` names columns of the latest shape
+  or declared attributes, each once; `pmi.promote` is refused on hidden phenotypes, and on relational
+  ones whose cardinality allows a patient several targets ([reference](reference/definition.md#pmi)).
+  A relational phenotype declares `relationship.cardinality`; `generate` writes
+  `tests/generated/test_<model>__cardinality.sql` for each side of one (R59), and
+  `tests/test_no_patient_targets.sql` refuses patient targets until they are remapped (R62).
 - **Value sets:** file shape, folder, owner (an organisation), versions; `terminology` pins equal
   the `dp_value_set()` calls and respect ownership; value set provenance.
 - **Status groups:** schema, folder, owner, values named by rules, one rule per transition, remaps

@@ -24,6 +24,9 @@
 {# The far-future sentinel used internally to treat open intervals as ending at +infinity. #}
 {% macro dp_far() %}cast('9999-12-31' as date){% endmacro %}
 
+{# Before any date a record could hold: an undated start is open. #}
+{% macro dp_near() %}cast('0001-01-01' as date){% endmacro %}
+
 {#
   Merge overlapping or adjacent intervals per partition.
     source_sql   : a SELECT returning the partition columns, a start and a (nullable) end
@@ -61,3 +64,19 @@
   from _g
   group by {{ partition_by }}, _grp
 {% endmacro %}
+
+{#
+  A ratio as recorded (stage F5, R60): "6/9" (Snellen acuity), "1/64" (a titre). Whole numbers
+  without a decimal point, others rounded to six places, the same on DuckDB and Snowflake; null
+  unless both parts are present. A whole number beyond 1e15 (or inf) is not cast to bigint, which
+  would fail the build.
+#}
+{% macro dp_ratio_text(numerator, denominator) -%}
+  case when {{ numerator }} is null or {{ denominator }} is null then null
+       else {{ dp__number_text(numerator) }} || '/' || {{ dp__number_text(denominator) }} end
+{%- endmacro %}
+
+{% macro dp__number_text(x) -%}
+  case when abs({{ x }}) < 1e15 and {{ x }} = floor({{ x }}) then cast(cast({{ x }} as bigint) as varchar)
+       else cast(round({{ x }}, 6) as varchar) end
+{%- endmacro %}

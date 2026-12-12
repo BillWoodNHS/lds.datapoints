@@ -83,7 +83,7 @@ lists every check and guardrail.
 ## 🧭 How it fits together
 - `models/definitions/` : what contributors write: one folder per phenotype, under its owner: `lds/<domain>/<id>/` (shared by every subscriber) or `<icb>/<domain>/<id>/`. Each carries an OLAF `provenance` (national, london, local) and a `lifecycle` (draft, uat, released, retired). Domains are listed in the generated `docs/catalogue.md`. A SQL model plus a `meta.dp` block in the YAML.
 - `status_groups/` : status groups (values, order, terminal values, implausible-evidence rules). `seeds/value_sets/` : interim value sets.
-- `engine/` : `dpengine`, validates phenotype definitions and generates the registry, canonical unions, convergence SQL, status resolution, opt-outs, PMI.
+- `engine/` : `dpengine`, validates phenotype definitions and generates the registry, canonical unions, convergence SQL, status resolution, opt-outs, latest data points and the PMI.
 - `macros/` : contracts (generated), helpers, `dp_value_set`, `dp_resolve_status` (status periods from evidence), `dp_converge_status`, `dp_present`.
 - `models/canonical/` : one table per type, prod and uat streams. `models/presented/` : per-subscriber secure views.
 - `governance/` : partner organisations, subscribers, subscriber-owned opt-outs, approving authorities and their approvals (`assurance/`), amendments to frozen versions, platform settings (`platform.yml`) and quorum rules. Every setting is in `docs/reference/governance.md`.

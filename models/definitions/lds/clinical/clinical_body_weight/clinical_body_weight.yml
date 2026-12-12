@@ -16,6 +16,7 @@ models:
           lifecycle: released
           role: standalone
           visibility: visible   # visible | hidden (hidden: building block only)
+          pmi: {promote: true, columns: [value_number, value_unit, valid_from]}
           sources: [olids.observation]
     columns:
       - name: data_point_key

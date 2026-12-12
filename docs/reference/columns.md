@@ -90,7 +90,10 @@ test on every canonical status table rejects any other value.
 | `target_entity_key` | varchar | Its key. The patient is `entity_key`: the relationship runs from the patient to the target. |
 | `relationship_type` | varchar | The relationship (`registered_with`). |
 | `start_date` | date | When it started. |
-| `end_date` | date | When it ended. Null while it continues. |
+| `end_date` | date | When it ended (the last day it held). Null while it continues. |
+
+A relational phenotype declares its [cardinality](definition.md#relationship): whether a patient may
+have more than one target, and a target more than one patient, on any date.
 
 ## 🧮 Accounting
 
@@ -139,6 +142,26 @@ One row per thing to count: the envelope, then these two columns, and nothing el
 | `score` | A number: `result_score` holds it. | A risk score. |
 
 The build does not check these values yet (`docs/known-gaps.md`).
+
+## 🕐 Latest: `dp_latest` and `dp_canonical_latest`
+
+Stage F5 (R49, R50): each current patient's latest data point per phenotype version, in one shape for
+every type (`contracts.yml`, `latest`). The envelope without `lineage_evidence`, then:
+
+| Column | Type | Status | Measurement | Relational | Accounting | Constellation |
+| --- | --- | --- | --- | --- | --- | --- |
+| `data_point_type` | varchar | `status` | `measurement` | `relational` | `accounting` | `constellation` |
+| `value_kind` | varchar | `status_group` | `measurement_type` | `relationship_type` | `measure` | `result_kind` |
+| `value` | varchar | `status_value` | the ratio as recorded, `numerator/denominator` (`6/9`, `1/64`), or null | `target_entity_key` | null | `result_value` |
+| `value_number` | double | null | `std_value` | null | `tally_value` | `result_score` |
+| `value_unit` | varchar | null | `std_unit` | `target_entity_type` | `tally_unit` | null |
+| `valid_from` | timestamp | `presumed_start` | `measured_at` | `start_date` | `valid_from` | `valid_from` |
+| `valid_to` | timestamp | `presumed_end` | null | `end_date` | `valid_to` (null) | `valid_to` |
+| **latest row** | | latest `presumed_start`, open or ended | latest `measured_at`, then `recorded_at` | of each `relationship_type`: one holding on the as-of date first, then the latest `start_date` on or before it (an undated start counts as open) | the period holding at the end of the as-of date, or none | latest `valid_from` |
+
+Then `attributes` and the registry columns. Ties go to the higher `data_point_key`; a null date comes
+last, on DuckDB and Snowflake alike. The PMI's columns
+are named from this shape ([`pmi`](definition.md#pmi)).
 
 ## 🔧 Columns the engine adds
 

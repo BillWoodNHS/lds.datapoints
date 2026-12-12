@@ -1,0 +1,8 @@
+subscriber_id,entity_key,clinical_body_weight__value_number,clinical_body_weight__value_unit,clinical_body_weight__valid_from,pds_registered_practice__value,pds_registered_practice__valid_from,qof_diabetes_gp__value,qof_diabetes_register__value,qof_diabetes_register__valid_from,renal_ckd_register__value,renal_ckd_register__valid_from,urgent_care_ae_attendances_12m__value_number,urgent_care_ae_attendances_12m__valid_from
+nel,p1,85.0,kg,2025-02-02,A001,2010-01-01,register,register,2018-03-01,,,3.0,2026-09-09
+nel,p4,79.832257,kg,2025-06-06,A001,2011-01-01,,,,,,5.0,2026-05-05
+nel,p5,70.0,kg,2025-08-08,A002,2013-01-01,,register,2023-02-01,,,3.0,2026-07-07
+nel,p6,,,,A001,2012-01-01,register,register,2021-04-01,,,1.0,2026-03-01
+sel,p2,,,,B001,2023-01-01,,register,2019-01-15,,,0.0,
+sel,p3,63.956524,kg,2024-01-15,B001,2023-07-01,,register,2022-09-09,,,1.0,2026-05-05
+sel,p7,,,,B001,2014-01-01,,register,2021-05-01,,,2.0,2026-08-08
