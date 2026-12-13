@@ -1,9 +1,12 @@
 version: 2
 
-# In production these are the LDS Snowflake schemas. On the DuckDB dev target each table is a CSV in
+# In production these are the LDS Snowflake schemas; `olids` is the conformed layer's (R79), not raw OLIDS. On the DuckDB dev target each table is a CSV in
 # data/synthetic via dbt-duckdb's external_location, so analysts can build and test without Snowflake.
 sources:
   - name: olids
+    description: >-
+      PLACEHOLDER: the conformed layer's tables, olids_final.conformed (R79 to R81;
+      docs/design/conformed-layer.md), not raw OLIDS. The synthetic CSVs stand in for its output.
     tables:
       - name: observation
         meta: {external_location: "data/synthetic/olids/observation.csv"}
@@ -44,4 +47,5 @@ sources:
       - name: practice_icb
         meta: {external_location: "data/synthetic/reference/practice_icb.csv"}
       - name: lsoa_icb
+        description: Not read until an LSOA-to-ICB mapping is established; residence takes PDS's commissioner meanwhile (R83).
         meta: {external_location: "data/synthetic/reference/lsoa_icb.csv"}

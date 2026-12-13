@@ -48,7 +48,10 @@ flowchart LR
 ```
 
 1. **Sources.** Data arrives in Snowflake from OLIDS (GP records) and commissioning datasets
-   (SUS, community, mental health). A definition reads them only through dbt's `source()`.
+   (SUS, community, mental health). A separate project, the **conformed layer**, makes OLIDS ready
+   first: SNOMED codes, corrected clinical dates, one patient key
+   ([design/conformed-layer.md](design/conformed-layer.md)). A definition reads sources only
+   through dbt's `source()`.
 2. **Definitions.** A partner writes a phenotype: one `select` that produces rows in the
    **column contract** for its **type** (status, measurement, relational, accounting or
    constellation). A status definition usually writes **assertions**: one row per record that

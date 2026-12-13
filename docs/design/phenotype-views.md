@@ -333,8 +333,9 @@ Stage G starts on its own branch, from the end of stage F or once stage F is mer
 
 - an assessment of WNL's models: which become phenotypes here, and of which type (**G1, done:**
   [wnl-assessment.md](wnl-assessment.md), which also proposes the order of what follows);
-- source definitions for OLIDS and the commissioning datasets (SUS APC, SUS OP, ECDS) taken from
-  WNL's repository.
+- source definitions for OLIDS and the commissioning datasets (SUS APC, SUS OP, ECDS) (**G2,
+  decided:** they come from a conformed layer, its own project; [conformed-layer.md](conformed-layer.md),
+  R79 and R80).
 
 WNL's OLIDS tables are LDS's own outputs, read from a database WNL calls `DATA_LAKE`, so their
 object and column names are ours. The commissioning datasets there are the tables LDS emits too

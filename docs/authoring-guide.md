@@ -143,7 +143,8 @@ shape, and files other than `.sql`, `.yml`, `.md` and `fixtures/*.csv`. The full
 in `docs/checks.md`. SQL style is checked by sqlfluff (`sqlfluff fix <file>` fixes most of it).
 
 ## 💡 Rules of thumb
-- Contributing datasets: `source()`. Other data points: `ref()`, listed in `meta.dp.inputs` for constellations.
+- Contributing datasets: `source()`. OLIDS arrives conformed ([conformed layer](design/conformed-layer.md)): `snomed_code` is already SNOMED, `clinical_effective_date` already corrected (R64), `patient_id` is the patient key; do not repeat those rules.
+- Other data points: `ref()`, listed in `meta.dp.inputs` for constellations.
 - Populate `lineage_evidence` for every row. Outer array = alternative evidence sets; inner array = items that together evidence the point. `dp_lineage_json()` builds the aggregated form.
 - `lds_first_seen` comes from source load metadata, never from build time.
 - Status `end_reason` must never be `departure_of_entity`; that is applied at presentation, per subscriber.

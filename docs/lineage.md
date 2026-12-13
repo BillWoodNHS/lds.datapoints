@@ -68,5 +68,5 @@ fired.
   That version is fixed for a given `definition_version` of the reader (stage E), so a key and the
   reader's version always lead to one row.
 - v1 applies no source-based filtering to converged points (the IG decision on publication-based
-  allocation is deferred).
+  allocation is deferred: OQ82).
 - Lineage is not exposed in the presented views in v0 ([known-gaps.md](known-gaps.md)).

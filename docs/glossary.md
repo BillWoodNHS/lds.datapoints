@@ -54,6 +54,11 @@ produce. *Technical:* `engine/dpengine/contracts.yml`, enforced by dbt model con
 **Component.** A per-source phenotype that a convergence combines. *Technical:* `role: component`;
 it may be `visibility: hidden`.
 
+**Conformed layer.** Source data made ready for every consumer, in its own project: OLIDS codes
+mapped to SNOMED, clinical dates corrected (R64), rows keyed by `sk_patient_id` (R65), deleted and
+test records dropped. This repository reads it by `source()`. *Technical:* R79, R80;
+[design/conformed-layer.md](design/conformed-layer.md).
+
 **Constellation.** A phenotype built from other data points of different concepts (for example,
 diabetes and frequent A&E use). *Technical:* `type: constellation`, every `ref()` listed in
 `inputs`. *OLAF:* composite phenotype.
@@ -77,7 +82,7 @@ canonical row is unchanged. *See* [concepts/presentation.md](concepts/presentati
 
 **Entitlement.** Which patients a subscriber may see, and until when: those registered with a
 practice in, or resident in, its commissioner's area. *Technical:* `dp_entitlement_timeline`,
-from the dated PDS histories.
+from the dated PDS histories (residence: PDS's own commissioner, R83).
 
 **Evidence set.** One way of supporting a row in its lineage. *Technical:* `lineage_evidence` is
 an array of evidence sets (alternatives, any one enough), each an array of items (all needed).
