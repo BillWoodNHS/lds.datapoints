@@ -112,7 +112,9 @@ CSDS, MHSDS and deaths.
   and every dataset carries the same value under its own column name (in commissioning data, for
   example, "NHS number pseudo"). Conforming it is a rename to `patient_id`; no key mapping.
 - **PDS** holds practice and address relations as history (effective from and to) and the patient's
-  details as current state only, so the registration and residence periods conform directly.
+  details as current state only, so the registration and residence periods conform directly. An
+  address relation carries the LSOA and the commissioner PDS derives from the postcode, not the
+  postcode; which of the two the entitlement timeline maps from is OQ83.
 - **Allocation:** PDS and the commissioning datasets are ingested by lds.core.engine, which stamps
   each row's allocation. Their conformed tables can be read by this repository's build at once, but
   presented to subscribers only once the engine's derived-row macro exists.
