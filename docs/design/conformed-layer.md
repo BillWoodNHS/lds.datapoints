@@ -5,7 +5,10 @@ synthetic OLIDS sources to OLIDS's real names. Reading the OLIDS schema showed t
 enough: OLIDS holds each record's code as the source system's concept, and leaves mapping to SNOMED
 to the consumer. Mapping, the clinical date rule (R64), the patient key (R65) and the filtering of
 deleted and test records are work every consumer of OLIDS needs, not only this repository. So they
-belong in a **conformed layer**, its own project, and this repository reads that layer's output.
+belong in a **conformed layer**, its own project
+([`BillWoodNHS/lds.conformed`](https://github.com/BillWoodNHS/lds.conformed), private for now), and this
+repository reads that layer's output. Its `docs/contract.md` is the contract; section 4 below is
+what this repository needs from it.
 
 **Source.** The OLIDS schema documentation, `NHSISL/LondonDataService.docs`,
 `OLIDS/Documentation/Schema/` (read 12 December 2026).
