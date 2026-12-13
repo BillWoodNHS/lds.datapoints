@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- R82: `sk_patient_id` is the same value in every source, under differing column names, so the
+  conformed layer only renames it; PDS's practice and address histories conform directly into
+  periods. The conformed-layer page lists the other sources to conform (PDS, SUS APC, ECDS, CSDS,
+  MHSDS, deaths) and the proposed order.
 - Where the conformed layer delivers (R81): beside OLIDS in `olids_final`, tables in `conformed` (read
   here) and secure views in `conformed_pseudo` for subscribers, allocated exactly as OLIDS (its
   publisher lookup today, the engine's derived-row allocation later). Pseudonymised only. New

@@ -16,7 +16,7 @@ works today, start with [the overview](../overview.md) and the [concept pages](.
 | [phenotype-views.md](phenotype-views.md) | **Adopted (R45 to R52), stage F, F1 to F5 built:** declared attributes packed into a VARIANT in canonical, per-phenotype views, period attributes, `dp_latest` and the PMI built from it; how the deployed objects change; stage F's build plan |
 | [accounting-periods.md](accounting-periods.md) | **Adopted (R53 to R56), built in stage F4:** accounting phenotypes as rolling-window periods ("N on every date from A to B"), built by the engine from events |
 | [wnl-assessment.md](wnl-assessment.md) | **Adopted (R63 to R76), stage G1:** WNL ICB's dbt models assessed: about 380 phenotypes by type, how WNL's register rules map to the engine, what is not built (R63 to R76), source names, and the order for stage G2 onwards; every model in [wnl-inventory.csv](wnl-inventory.csv) |
-| [conformed-layer.md](conformed-layer.md) | **Adopted (R79 to R81), stage G2:** what OLIDS holds (source concepts, not SNOMED; `SK_PATIENT_ID` on `PATIENT`), why a conformed layer in its own project sits between OLIDS and this repository, and the column contract the definitions read |
+| [conformed-layer.md](conformed-layer.md) | **Adopted (R79 to R82), stage G2:** what OLIDS holds (source concepts, not SNOMED; `SK_PATIENT_ID` on `PATIENT`), why a conformed layer in its own project sits between OLIDS and this repository, and the column contract the definitions read |
 | [accounting-at-scale.md](accounting-at-scale.md) | **Built:** the daily roll-up pattern, warehouse size classes (`meta.dp.compute`) and the optional incremental hook (`dp_since()`) |
 
 **The repository is the source of truth for what is built.** Where it differs from these documents:

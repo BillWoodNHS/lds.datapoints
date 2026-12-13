@@ -1,6 +1,6 @@
 # The conformed layer: what this repository reads from OLIDS (stage G2)
 
-**Status: adopted, December 2026 (R79 to R81; R64 and R65 amended).** Stage G2 was to rename our
+**Status: adopted, December 2026 (R79 to R82; R64 and R65 amended).** Stage G2 was to rename our
 synthetic OLIDS sources to OLIDS's real names. Reading the OLIDS schema showed that a rename is not
 enough: OLIDS holds each record's code as the source system's concept, and leaves mapping to SNOMED
 to the consumer. Mapping, the clinical date rule (R64), the patient key (R65) and the filtering of
@@ -98,7 +98,26 @@ rule and the map change which rows qualify, not the logic. More OLIDS tables (`m
 `medication_statement`, `patient`, `episode_of_care`, `appointment`; the assessment, section 3)
 join the contract as the definitions that need them are written.
 
-## 5. What this changes here
+## 5. The other sources
+
+OLIDS is not the only source this repository needs conformed. PDS (the registration and residence
+periods behind the entitlement timeline, and deaths), SUS APC, SUS ECDS, CSDS, MHSDS and the
+civil registration of deaths are conformed in the same repository, each beside its own dataset;
+the reference mappings (`reference.practice_icb`, `lsoa_icb`) are not. lds.transform.conformed's
+`docs/datasets.md` lists each output, what reads it here, and the order proposed: OLIDS, then PDS
+(nothing is presented on real data without the entitlement timeline), then SUS APC and ECDS, then
+CSDS, MHSDS and deaths.
+
+- **The patient key is the same everywhere (R82):** `sk_patient_id` is issued to LDS by NHS England,
+  and every dataset carries the same value under its own column name (in commissioning data, for
+  example, "NHS number pseudo"). Conforming it is a rename to `patient_id`; no key mapping.
+- **PDS** holds practice and address relations as history (effective from and to) and the patient's
+  details as current state only, so the registration and residence periods conform directly.
+- **Allocation:** PDS and the commissioning datasets are ingested by lds.core.engine, which stamps
+  each row's allocation. Their conformed tables can be read by this repository's build at once, but
+  presented to subscribers only once the engine's derived-row macro exists.
+
+## 6. What this changes here
 
 - `dp_clinical_date()` is not built in dpengine: the rule lives in one place, the conformed layer
   (R79 amends R64). Definitions read the corrected `clinical_effective_date`.
