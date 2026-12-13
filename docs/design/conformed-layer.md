@@ -62,7 +62,9 @@ flattened there too.
 
 ## 4. The contract this repository needs (placeholder until the conformed layer confirms it)
 
-`olids.observation`, one row per OLIDS observation that is not deleted and not a test patient's (OQ80):
+`olids.observation`, one row per OLIDS observation that is not deleted, whose patient is neither deleted
+nor a test patient (confidential and spine-sensitive patients: OQ80), and whose concept maps to SNOMED
+(OQ78):
 
 | Column | Meaning | From OLIDS |
 | --- | --- | --- |

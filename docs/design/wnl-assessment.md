@@ -162,7 +162,7 @@ advice and interventions (smoking, alcohol, weight), "declined" and "unsuitable"
 
 The acute, community and mental health models (`int_sus_*`, `int_csds_*`, `int_mhsds_*`, about 90)
 are source modelling: encounters, diagnoses and procedures from SUS APC, OP, ECDS, CSDS and MHSDS.
-They become source definitions (stage G2), then evidence for status phenotypes (hospital diagnoses,
+Their sources are flattened by the conformed layer (R79), then they become evidence for status phenotypes (hospital diagnoses,
 as `qof.diabetes.sus` is) and accounting phenotypes (activity counts, as
 `urgent_care.ae_attendances_12m` is). Contract monitoring, cost indices, cancer waiting times and data
 quality reports are about services, not patients: not phenotypes.

@@ -1,6 +1,6 @@
 version: 2
 
-# In production these are the LDS Snowflake schemas. On the DuckDB dev target each table is a CSV in
+# In production these are the LDS Snowflake schemas; `olids` is the conformed layer's (R79), not raw OLIDS. On the DuckDB dev target each table is a CSV in
 # data/synthetic via dbt-duckdb's external_location, so analysts can build and test without Snowflake.
 sources:
   - name: olids

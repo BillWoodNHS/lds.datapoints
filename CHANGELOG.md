@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Stage G2, as a decision (docs only; no definition, source or engine change). The OLIDS schema
+- Stage G2, as a decision (docs only, and the `olids` source's description; no definition, source SQL or engine change). The OLIDS schema
   (`NHSISL/LondonDataService.docs`) holds each code as the source system's concept and leaves
   mapping to SNOMED to the consumer, so a rename to OLIDS's names was not enough. R79: a conformed
   layer, its own project, maps OLIDS to SNOMED, applies the clinical date rule (R64, now amended: no
