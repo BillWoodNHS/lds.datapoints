@@ -6,7 +6,7 @@ enough: OLIDS holds each record's code as the source system's concept, and leave
 to the consumer. Mapping, the clinical date rule (R64), the patient key (R65) and the filtering of
 deleted and test records are work every consumer of OLIDS needs, not only this repository. So they
 belong in a **conformed layer**, its own project
-([`BillWoodNHS/lds.conformed`](https://github.com/BillWoodNHS/lds.conformed), private for now), and this
+([`BillWoodNHS/lds.transform.conformed`](https://github.com/BillWoodNHS/lds.transform.conformed), private for now), and this
 repository reads that layer's output. Its `docs/contract.md` is the contract; section 4 below is
 what this repository needs from it.
 
@@ -66,7 +66,7 @@ lookup from `publisher_organisation_code` to the subscribers with an active shar
 their accounts; later by the engine's derived-row allocation (lds.core.engine Q39), developed in
 tandem. A database of its own was considered: allocation would then cross databases, and the
 control would be repeated. Pseudonymised only: this repository builds over pseudonymised data.
-The details, and what must be built first in which project, are in lds.conformed's
+The details, and what must be built first in which project, are in lds.transform.conformed's
 `docs/delivery.md`.
 
 Here, `sources/sources.yml` points `olids.*` at `olids_final.conformed` (the names follow OLIDS's
