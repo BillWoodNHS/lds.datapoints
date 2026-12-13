@@ -7,7 +7,7 @@ where they may live.
 
 | Placeholder | Where | Who confirms | Used for |
 | --- | --- | --- | --- |
-| The conformed layer's contract for `olids.observation` (`patient_id`, `clinical_effective_date`, `snomed_code`, `result_value`, `result_unit`, `recorded_date`, `loaded_at`; R80) | `sources/sources.yml`, `data/synthetic/olids/`; [conformed layer](design/conformed-layer.md), section 4 | LDS data engineering, when the conformed layer publishes it (R79; OQ77 to OQ80) | Every OLIDS definition |
+| The conformed layer's contract for `olids.observation` (`patient_id`, `clinical_effective_date`, `snomed_code`, `result_value`, `result_unit`, `recorded_date`, `loaded_at`; R80) | `sources/sources.yml` (`olids_final.conformed`, R81), `data/synthetic/olids/`; [conformed layer](design/conformed-layer.md), section 4 | LDS data engineering, when the conformed layer publishes it (R79; OQ77 to OQ80) | Every OLIDS definition |
 | `sk_patient_id` from OLIDS `PATIENT.SK_PATIENT_ID` as the value of `patient_id` | Conformed layer | LDS data engineering (R65, OQ79) | The patient entity key |
 | Commissioning source tables and columns (`sus.apc_spells`, `ecds.attendances`, `css.contacts`) | `sources/sources.yml`, `data/synthetic/` | LDS data engineering; the conformed layer flattens the tables LDS emits (R71, R79) | Hospital, A&E and community definitions |
 | `commissioner_id` (`NEL`, `NCL`, ...) | `governance/subscribers.yml` | LDS data engineering, with the PDS commissioning data | Joining subscribers to the entitlement timeline and `reference.practice_icb` / `lsoa_icb` |

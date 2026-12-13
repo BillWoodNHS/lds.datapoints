@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Where the conformed layer delivers (R81): beside OLIDS in `olids_final`, tables in `conformed` (read
+  here) and secure views in `conformed_pseudo` for subscribers, allocated exactly as OLIDS (its
+  publisher lookup today, the engine's derived-row allocation later). Pseudonymised only. New
+  OQ82: publication-based allocation of data points, deferred in the requirements and now tracked;
+  the conformed rows carry `publisher_organisation_code` to make it possible.
 - Stage G2, as a decision (docs only, and the `olids` source's description; no definition, source SQL or engine change). The OLIDS schema
   (`NHSISL/LondonDataService.docs`) holds each code as the source system's concept and leaves
   mapping to SNOMED to the consumer, so a rename to OLIDS's names was not enough. R79: a conformed

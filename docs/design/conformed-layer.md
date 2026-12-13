@@ -1,6 +1,6 @@
 # The conformed layer: what this repository reads from OLIDS (stage G2)
 
-**Status: adopted, December 2026 (R79, R80; R64 and R65 amended).** Stage G2 was to rename our
+**Status: adopted, December 2026 (R79 to R81; R64 and R65 amended).** Stage G2 was to rename our
 synthetic OLIDS sources to OLIDS's real names. Reading the OLIDS schema showed that a rename is not
 enough: OLIDS holds each record's code as the source system's concept, and leaves mapping to SNOMED
 to the consumer. Mapping, the clinical date rule (R64), the patient key (R65) and the filtering of
@@ -44,21 +44,35 @@ One project, not one per dataset: the rules are shared (the date rule applies to
 the key and the concept map to every table with a patient or a code), and the contract tests and
 deployment are one. A dataset moves out only if it gains a different owner.
 
-## 3. How the layers fit
+## 3. How the layers fit (R81)
 
 ```mermaid
 flowchart LR
-  raw["DATA_LAKE.OLIDS<br>(LDS outputs)"] --> conformed["conformed layer<br>(own project)"]
+  olids["OLIDS tables<br>(olids_final)"] --> conformed["olids_final.conformed<br>(conformed layer)"]
+  conformed --> pres["olids_final.conformed_pseudo<br>(secure views, allocated)"]
+  pres --> subs["subscribers"]
   conformed --> src["source('olids', ...)<br>here"]
   src --> defs["definitions"]
   defs --> engine["dpengine and dbt"]
 ```
 
-The conformed layer reads OLIDS and publishes one schema per source family, with a fixed column
-contract, built and tested in its own project. Here, `sources/sources.yml` points `olids.*` at that
-schema; on DuckDB the synthetic CSVs in `data/synthetic/olids/` stand in for its output, not for raw
-OLIDS. Later, the commissioning tables (R71, nested: `spell.episodes.clinical_coding...`) are
-flattened there too.
+OLIDS is its own dataset, built in `olids_final` by the OLIDS repositories (`olids_share`,
+`transform.emis_olids`, `transform.tpp_olids`, `transform.olids_enrichment`) and shared into each
+subscriber's account. The conformed layer is handcrafted dbt over it, and its outputs sit **beside
+it, in sibling schemas of the same database**: tables in `conformed`, read by pipelines such as this
+repository's build, and secure views in `conformed_pseudo`, shared to subscribers with OLIDS's own.
+They are presented to end consumers, so they are allocated exactly as OLIDS: today by the same
+lookup from `publisher_organisation_code` to the subscribers with an active sharing agreement and
+their accounts; later by the engine's derived-row allocation (lds.core.engine Q39), developed in
+tandem. A database of its own was considered: allocation would then cross databases, and the
+control would be repeated. Pseudonymised only: this repository builds over pseudonymised data.
+The details, and what must be built first in which project, are in lds.conformed's
+`docs/delivery.md`.
+
+Here, `sources/sources.yml` points `olids.*` at `olids_final.conformed` (the names follow OLIDS's
+until the standard naming pattern is agreed); on DuckDB the synthetic CSVs in `data/synthetic/olids/`
+stand in for it. Later, the commissioning tables (R71, nested:
+`spell.episodes.clinical_coding...`) are conformed beside their own datasets in the same way.
 
 ## 4. The contract this repository needs (placeholder until the conformed layer confirms it)
 
@@ -76,6 +90,7 @@ nor a test patient (confidential and spine-sensitive patients: OQ80), and whose 
 | `result_unit` | The unit's code | `RESULT_VALUE_UNITS_SOURCE_CONCEPT_ID`, `CONCEPT` |
 | `recorded_date` | When the record was entered | `DATE_RECORDED` (a timestamp in OLIDS) |
 | `loaded_at` | When LDS first received the record: `lds_first_seen` (rule 6) | `SOURCE_EXTRACTION_DATE` or `LDS_TRANSFORM_DATETIME` (OQ77) |
+| `publisher_organisation_code` | The publisher whose sharing agreements decide who may see the record (added by the conformed layer; not read here yet: OQ82) | `PUBLISHER_ORGANISATION_CODE` |
 
 These are the names the definitions read today, so the nine frozen OLIDS versions do not change
 (R80). On real data they compute what they were approved to compute, from cleaner input: the date
@@ -91,3 +106,8 @@ join the contract as the definitions that need them are written.
   contract above ([placeholders](../placeholders.md)).
 - Until the conformed layer ships, the synthetic data stands in for it, as it stood in for OLIDS
   before.
+- This repository reads the conformed tables, not the allocated views, and presents its data points
+  by its own entitlement (`dp_present`). Whether a subscriber may see a data point built from records
+  whose publisher has no sharing agreement with it is not yet decided: it was deferred as the IG
+  decision on publication-based allocation ([lineage](../lineage.md)), and is now OQ82. Record-level
+  lineage and the conformed rows' `id` and publisher make it possible later without a rebuild.
