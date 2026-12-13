@@ -82,7 +82,7 @@ canonical row is unchanged. *See* [concepts/presentation.md](concepts/presentati
 
 **Entitlement.** Which patients a subscriber may see, and until when: those registered with a
 practice in, or resident in, its commissioner's area. *Technical:* `dp_entitlement_timeline`,
-from the dated PDS histories.
+from the dated PDS histories (residence: PDS's own commissioner, R83).
 
 **Evidence set.** One way of supporting a row in its lineage. *Technical:* `lineage_evidence` is
 an array of evidence sets (alternatives, any one enough), each an array of items (all needed).

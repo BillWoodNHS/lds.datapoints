@@ -47,4 +47,5 @@ sources:
       - name: practice_icb
         meta: {external_location: "data/synthetic/reference/practice_icb.csv"}
       - name: lsoa_icb
+        description: Not read until an LSOA-to-ICB mapping is established; residence takes PDS's commissioner meanwhile (R83).
         meta: {external_location: "data/synthetic/reference/lsoa_icb.csv"}

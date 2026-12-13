@@ -1,6 +1,7 @@
 -- Stage F5, R49: current patients are in the commissioner's sphere at the as-of date (2026-12-01) and
 -- alive by then. p2, p3 and p25 left NEL before it; p26 is still registered with A001 (NEL) but died on
--- 2025-05-10 (demographics.deceased), so is current for no one.
+-- 2025-05-10 (demographics.deceased), so is current for no one. p35 lives in an LSOA the reference
+-- mapping puts in SEL, but PDS gives NCL as the commissioner: residence follows PDS (R83).
 with actual as (
   select entity_key, commissioner_id from {{ ref('dp_canonical_current_patients') }}
 ),

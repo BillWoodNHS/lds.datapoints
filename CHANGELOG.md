@@ -1,8 +1,11 @@
 # Changelog
 
 ## Unreleased
-- OQ83: PDS's address relations carry an LSOA and a commissioner derived from the postcode; should
-  the entitlement timeline's residence use PDS's commissioner or keep the current LSOA-to-ICB mapping?
+- R83 (was OQ83): residence in the entitlement timeline takes the commissioner PDS derives from the
+  postcode (`commissioner_code` on `pds.patient_lsoa_history`) in place of the current LSOA-to-ICB
+  mapping, until one is established. Registration is unchanged. Worked example: p35, in an LSOA the
+  mapping puts in SEL, is resident in NCL per PDS, so is NCL's current patient
+  (`expected_current_patients`). `reference.lsoa_icb` is no longer read.
 - R82: `sk_patient_id` is the same value in every source, under differing column names, so the
   conformed layer only renames it; PDS's practice and address histories conform directly into
   periods. The conformed-layer page lists the other sources to conform (PDS, SUS APC, ECDS, CSDS,
