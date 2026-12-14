@@ -26,8 +26,8 @@ sources:
     description: >-
       The conformed layer's PDS tables (R84): lds.transform.conformed's `patient_practice_history`,
       `patient_lsoa_history` and `person`, whose enforced contracts carry the columns read here.
-      PLACEHOLDER location: the `conformed` schema beside the engine-ingested PDS dataset (`lds_pds`
-      on the engine's naming; OQ84). The synthetic CSVs stand in for their output.
+      PLACEHOLDER location: the `conformed` schema beside PDS, in `data_store_registry` today (perhaps
+      `cds_pds` or `data_store_cds` later; OQ84). The synthetic CSVs stand in for their output.
     tables:
       - name: patient_practice_history
         description: Practice relations as periods (conformed contract; R82).
