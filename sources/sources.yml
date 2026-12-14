@@ -23,13 +23,20 @@ sources:
       - name: attendances
         meta: {external_location: "{{ var('dp_ecds_attendances_csv', 'data/synthetic/ecds/attendances.csv') }}"}  # var: scripts/check-incremental.sh
   - name: pds
+    description: >-
+      The conformed layer's PDS tables (R84): lds.transform.conformed's `patient_practice_history`,
+      `patient_lsoa_history` and `person`, whose enforced contracts carry the columns read here.
+      PLACEHOLDER location: the `conformed` schema beside PDS, in `data_store_registry` today (perhaps
+      `cds_pds` or `data_store_cds` later; OQ84). The synthetic CSVs stand in for their output.
     tables:
       - name: patient_practice_history
+        description: Practice relations as periods (conformed contract; R82).
         meta: {external_location: "data/synthetic/pds/patient_practice_history.csv"}
       - name: patient_lsoa_history
+        description: Address relations as periods, with PDS's LSOA and commissioner of residence on current boundaries (conformed D9; R83).
         meta: {external_location: "data/synthetic/pds/patient_lsoa_history.csv"}
       - name: person
-        description: PLACEHOLDER table and columns for the PDS date of death (docs/placeholders.md).
+        description: Each patient's current PDS details; date_of_death, and loaded_at when the current row first arrived with that date of death, not moved by later amendments to other columns (conformed contract).
         meta: {external_location: "data/synthetic/pds/person.csv"}
   - name: mhsds
     description: PLACEHOLDER table and columns for the Mental Health Services Data Set (docs/placeholders.md).
