@@ -114,8 +114,9 @@ CSDS, MHSDS and deaths.
 - **PDS** holds practice and address relations as history (effective from and to) and the patient's
   details as current state only, so the registration and residence periods conform directly. An
   address relation carries the LSOA and the commissioner PDS derives from the postcode, not the
-  postcode. The entitlement timeline takes PDS's commissioner, until an LSOA-to-ICB mapping is
-  established (R83).
+  postcode. The entitlement timeline takes PDS's commissioner (on current boundaries), until an
+  LSOA-to-ICB mapping is established (R83). `source('pds', ...)` reads the conformed tables (R84);
+  which account they are in, if commissioning data lands in its own accounts, is OQ84.
 - **Allocation:** PDS and the commissioning datasets are ingested by lds.core.engine, which stamps
   each row's allocation. Their conformed tables can be read by this repository's build at once, but
   presented to subscribers only once the engine's derived-row macro exists.

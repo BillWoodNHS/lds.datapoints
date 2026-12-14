@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- R84: `source('pds', ...)` reads lds.transform.conformed's PDS tables (`patient_practice_history`,
+  `patient_lsoa_history`, `person`), whose enforced contracts carry every column read here; `person`
+  is no longer a placeholder. R83 clarified: the commissioner is PDS's on current boundaries (the
+  conformed layer's D9). New OQ84: which account the conformed PDS tables are in, if commissioning
+  data is ingested into its own accounts. No behaviour change.
 - R83 (was OQ83): residence in the entitlement timeline takes the commissioner PDS derives from the
   postcode (`commissioner_code` on `pds.patient_lsoa_history`) in place of the current LSOA-to-ICB
   mapping, until one is established. Registration is unchanged. Worked example: p35, in an LSOA the
