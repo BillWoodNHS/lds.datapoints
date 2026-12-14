@@ -110,7 +110,10 @@ CSDS, MHSDS and deaths.
 
 - **The patient key is the same everywhere (R82):** `sk_patient_id` is issued to LDS by NHS England,
   and every dataset carries the same value under its own column name (in commissioning data, for
-  example, "NHS number pseudo"). Conforming it is a rename to `patient_id`; no key mapping.
+  example, "NHS number pseudo"). Conforming it is a rename to `patient_id`. The exception is the CDS
+  datasets whose rows carry a dataset-specific `Person_ID` (CSDS, MHSDS and others): the conformed
+  layer maps it to `sk_patient_id` through the dataset's `bridging` table, unless NECS has applied
+  the mapping already (columns ending " Pseudo"; lds.transform.conformed D11).
 - **PDS** holds practice and address relations as history (effective from and to) and the patient's
   details as current state only, so the registration and residence periods conform directly. An
   address relation carries the LSOA and the commissioner PDS derives from the postcode, not the

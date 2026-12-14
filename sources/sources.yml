@@ -36,7 +36,7 @@ sources:
         description: Address relations as periods, with PDS's LSOA and commissioner of residence on current boundaries (conformed D9; R83).
         meta: {external_location: "data/synthetic/pds/patient_lsoa_history.csv"}
       - name: person
-        description: Each patient's current PDS details; date_of_death, and loaded_at when the current row arrived (conformed contract).
+        description: Each patient's current PDS details; date_of_death, and loaded_at when the current row first arrived with that date of death, not moved by later amendments to other columns (conformed contract).
         meta: {external_location: "data/synthetic/pds/person.csv"}
   - name: mhsds
     description: PLACEHOLDER table and columns for the Mental Health Services Data Set (docs/placeholders.md).

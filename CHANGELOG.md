@@ -5,8 +5,9 @@
   `patient_lsoa_history`, `person`), whose enforced contracts carry every column read here; `person`
   is no longer a placeholder. R83 clarified: the commissioner is PDS's on current boundaries (the
   conformed layer's D9). New OQ84: which account the conformed PDS tables are in, if commissioning
-  data is ingested into its own accounts. PDS's database is `data_store_registry` today. No behaviour
-  change.
+  data is ingested into its own accounts. PDS's database is `data_store_registry` today. R82
+  clarified: in CDS datasets `Person_ID` is mapped to `sk_patient_id` through each dataset's
+  `bridging` table, unless NECS has applied it (conformed D11). No behaviour change.
 - R83 (was OQ83): residence in the entitlement timeline takes the commissioner PDS derives from the
   postcode (`commissioner_code` on `pds.patient_lsoa_history`) in place of the current LSOA-to-ICB
   mapping, until one is established. Registration is unchanged. Worked example: p35, in an LSOA the
