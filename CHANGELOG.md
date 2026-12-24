@@ -8,6 +8,7 @@
   data is ingested into its own accounts. PDS's database is `data_store_registry` today. R82
   clarified: in CDS datasets `Person_ID` is mapped to `sk_patient_id` through each dataset's
   `bridging` table, unless NECS has applied it (conformed D11). No behaviour change.
+- Dependencies: ruff 0.17.6 to 0.17.7 (`requirements-dev.txt`).
 - R83 (was OQ83): residence in the entitlement timeline takes the commissioner PDS derives from the
   postcode (`commissioner_code` on `pds.patient_lsoa_history`) in place of the current LSOA-to-ICB
   mapping, until one is established. Registration is unchanged. Worked example: p35, in an LSOA the
