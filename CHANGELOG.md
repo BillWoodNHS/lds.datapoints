@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Dependencies: dbt-duckdb 1.11.1 to 1.12.0 (`requirements.txt`).
 - R84: `source('pds', ...)` reads lds.transform.conformed's PDS tables (`patient_practice_history`,
   `patient_lsoa_history`, `person`), whose enforced contracts carry every column read here; `person`
   is no longer a placeholder. R83 clarified: the commissioner is PDS's on current boundaries (the
