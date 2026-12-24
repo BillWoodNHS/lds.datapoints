@@ -13,6 +13,7 @@
   mapping, until one is established. Registration is unchanged. Worked example: p35, in an LSOA the
   mapping puts in SEL, is resident in NCL per PDS, so is NCL's current patient
   (`expected_current_patients`). `reference.lsoa_icb` is no longer read.
+- Dependencies: PyYAML 6.0.4 to 6.0.5 (`requirements.txt`).
 - R82: `sk_patient_id` is the same value in every source, under differing column names, so the
   conformed layer only renames it; PDS's practice and address histories conform directly into
   periods. The conformed-layer page lists the other sources to conform (PDS, SUS APC, ECDS, CSDS,
